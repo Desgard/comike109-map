@@ -1,7 +1,9 @@
 import { Tabs } from 'expo-router';
+import { NativeTabs } from 'expo-router/unstable-native-tabs';
 import { type ColorValue, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/pixel';
+import { useIsDuo } from '../../lib/layout';
 import { FONT, size, theme } from '../../theme';
 
 const icon = (name: IconName) =>
@@ -13,8 +15,28 @@ const icon = (name: IconName) =>
     );
   };
 
+const duoTabs = [
+  ['index', '展台', require('../../../assets/tabs/shop.png')],
+  ['map', '地图', require('../../../assets/tabs/map.png')],
+  ['favorites', '收藏', require('../../../assets/tabs/heartFill.png')],
+  ['info', '资料', require('../../../assets/tabs/book.png')],
+] as const;
+
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  // iPhone Duo 用系统 UITabBarController:系统按姿态把它竖排到右侧状态图标下方。
+  if (useIsDuo()) {
+    return (
+      <NativeTabs tintColor={theme.accent} labelStyle={{ fontFamily: FONT }}>
+        {duoTabs.map(([name, label, src]) => (
+          <NativeTabs.Trigger key={name} name={name}>
+            <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Icon src={src} renderingMode="template" />
+          </NativeTabs.Trigger>
+        ))}
+      </NativeTabs>
+    );
+  }
   return (
     <Tabs
       screenOptions={{

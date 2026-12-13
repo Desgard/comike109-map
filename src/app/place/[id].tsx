@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '../../components/pixel';
+import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, isWatched, perkKind, roleLabel, timing, zoneName } from '../../lib/model';
@@ -22,6 +23,10 @@ const emptyText: Record<TabKey, string> = {
 };
 
 export default function PlaceScreen() {
+  return <Sides edges={['left', 'right']}><PlaceContent /></Sides>;
+}
+
+function PlaceContent() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: TabKey; day?: string }>();

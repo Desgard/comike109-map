@@ -2,6 +2,7 @@ import { DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsDuo } from '../lib/layout';
 import { DataProvider } from '../state/data';
 import { FavoritesProvider } from '../state/favorites';
 import { FiltersProvider } from '../state/filters';
@@ -13,10 +14,12 @@ const navigation = {
 };
 
 export default function RootLayout() {
-  // iPhone Duo 的状态胶囊在屏幕侧边(左右安全区),这里统一内缩;各页面只管上下
+  // 横屏时左右安全区在这里统一内缩,各页面只管上下。
+  // iPhone Duo 例外:系统要铺到屏幕边缘才会把标签栏放进右侧状态栏区域,见 components/Sides。
   const insets = useSafeAreaInsets();
+  const duo = useIsDuo();
   return (
-    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg, paddingLeft: insets.left, paddingRight: insets.right }}>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg, paddingLeft: duo ? 0 : insets.left, paddingRight: duo ? 0 : insets.right }}>
       <ThemeProvider value={navigation}>
         <DataProvider>
           <FavoritesProvider>

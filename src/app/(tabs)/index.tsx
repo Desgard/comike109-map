@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Mascot, PixelBox, PixelInput, Txt } from '../../components/pixel';
+import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
 import { Thumb } from '../../components/RemoteImage';
 import { Chips, DayPicker, Empty, Segmented, Tag } from '../../components/ui';
@@ -18,6 +19,10 @@ const contents: [Content, string][] = [['', '全部类型'], ['cos', 'COS 出演
 type Item = Place | CoserRow;
 
 export default function ListScreen() {
+  return <Sides><ListContent /></Sides>;
+}
+
+function ListContent() {
   const insets = useSafeAreaInsets();
   const { data, places, offline, refreshing, refresh } = useData();
   const { filters, setFilters } = useFilters();
@@ -47,7 +52,7 @@ export default function ListScreen() {
       <View style={styles.header}>
         <Mascot width={46} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Txt style={styles.title}>C109 <Txt style={[styles.title, { color: theme.accent }]}>MAP</Txt></Txt>
+          <Txt style={styles.title} numberOfLines={1}>コ咪ケ109</Txt>
           <Txt style={styles.updated}>{offline ? '离线 ' : ''}更新 {formatJst(data.updated)}</Txt>
         </View>
         <Segmented

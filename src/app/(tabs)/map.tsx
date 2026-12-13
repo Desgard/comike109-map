@@ -6,6 +6,7 @@ import { BoothSheet, SHEET_HALF } from '../../components/BoothSheet';
 import { type BoothMark, FloorMap } from '../../components/FloorMap';
 import { PhotoAreas } from '../../components/PhotoAreas';
 import { Txt } from '../../components/pixel';
+import { Sides } from '../../components/Sides';
 import { Chips, DayPicker, openUrl, Segmented } from '../../components/ui';
 import { type Content, filterPlaces, summarize } from '../../lib/model';
 import { useLayout } from '../../lib/layout';
@@ -21,6 +22,10 @@ const contents: [Content, string][] = [['', '全部'], ['cos', 'COS'], ['free', 
 const SIDE_WIDTH = 390;
 
 export default function MapScreen() {
+  return <Sides><MapContent /></Sides>;
+}
+
+function MapContent() {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();

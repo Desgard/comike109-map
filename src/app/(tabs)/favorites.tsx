@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '../../components/pixel';
+import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
 import { Card, DayPicker, Empty } from '../../components/ui';
 import { activeOn, agenda, zoneName } from '../../lib/model';
@@ -11,6 +12,10 @@ import { useFavorites } from '../../state/favorites';
 import { hallColor, size, theme } from '../../theme';
 
 export default function FavoritesScreen() {
+  return <Sides><FavoritesContent /></Sides>;
+}
+
+function FavoritesContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { places } = useData();

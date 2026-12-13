@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot, Txt } from '../../components/pixel';
+import { Sides } from '../../components/Sides';
 import { Button, Card, LinkButton, Tag } from '../../components/ui';
 import { normalizeName, zoneName } from '../../lib/model';
 import { site } from '../../lib/site';
@@ -13,6 +14,10 @@ import { size, theme } from '../../theme';
 const originText = { bundled: '安装包内置快照', cache: '本机缓存', network: '刚从网络取得' };
 
 export default function InfoScreen() {
+  return <Sides><InfoContent /></Sides>;
+}
+
+function InfoContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data, places, origin, checkedAt, offline, refreshing, refresh } = useData();

@@ -1,8 +1,8 @@
 {
   "expo": {
-    "name": "C109 MAP",
+    "name": "コ咪ケ109",
     "slug": "c109-map",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -21,7 +21,7 @@
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.c109map.app",
-      "versionCode": 2
+      "versionCode": 3
     },
     "plugins": [
       "expo-router",

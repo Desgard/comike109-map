@@ -1,4 +1,4 @@
-# C109 MAP
+# コ咪ケ109
 
 Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官方应用。支持 Android 和 iOS(含折叠屏 iPhone Duo)。
 
@@ -51,7 +51,7 @@ xcrun devicectl device process launch --device <UDID> com.c109map.app
 
 ## 折叠屏与宽屏
 
-左右安全区在根布局统一内缩(iPhone Duo 的状态胶囊在屏幕侧边)。展开成横屏时:地图上的展台弹窗变成右侧面板,摄影区变成左图右文,详情页限宽。
+左右安全区在根布局统一内缩。iPhone Duo 例外:标签栏用系统原生 `UITabBarController`(需 iOS 27.1+ SDK 构建),系统把它放进右侧状态栏区域;为此页面容器铺到屏幕边缘,左右避让由 `components/Sides.tsx` 在各页面处理。其他设备和 Android 保持原底部标签栏。展开成横屏时:地图上的展台弹窗变成右侧面板,摄影区变成左图右文,详情页限宽。
 
 ## 数据更新
 
