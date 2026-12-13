@@ -1,0 +1,61 @@
+{
+  "expo": {
+    "name": "C109 MAP",
+    "slug": "c109-map",
+    "version": "1.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "bundleIdentifier": "com.c109map.app",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FF8FB1",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "com.c109map.app",
+      "versionCode": 2
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      [
+        "expo-font",
+        {
+          "android": {
+            "fonts": [
+              {
+                "fontFamily": "FusionPixel",
+                "fontDefinitions": [
+                  {
+                    "path": "./assets/fonts/FusionPixel.ttf",
+                    "weight": 400
+                  }
+                ]
+              }
+            ]
+          },
+          "fonts": [
+            "./assets/fonts/FusionPixel.ttf"
+          ]
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 220,
+          "backgroundColor": "#FFF3E4"
+        }
+      ]
+    ],
+    "scheme": "c109map"
+  }
+}

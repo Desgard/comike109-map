@@ -1,0 +1,242 @@
+// 像素风展位图:用 viewBox 做缩放/平移(任何倍率都清晰),点击用坐标命中,一只手可操作。
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
+import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
+import { type Booth, type Camera, clampCamera, fitScale, hitBooth, layoutBooths, parseBox, screenToMap, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
+import { type FloorKey, site } from '../lib/site';
+import { size as fontSize, theme } from '../theme';
+import { Txt } from './pixel';
+import { IconButton } from './ui';
+
+export interface BoothMark {
+  name: string;
+  /** 方块底色;没有则画灰色(当前筛选之外) */
+  color?: string;
+  favorite: boolean;
+}
+
+interface Props {
+  floor: FloorKey;
+  marks: Map<string, BoothMark>;
+  selected: string;
+  /** 变化时把镜头移到 selected */
+  focusToken: string;
+  /** 弹窗盖住的底部比例,选中的展位要挪到它上面 */
+  covered: number;
+  onSelect: (num: string) => void;
+}
+
+/** 放大到这个倍率(屏幕点/地图单位)才叠加名称 */
+const LABEL_AT = 0.9;
+
+// react-native-svg 在安卓上每画一段自定义字体文字都重读字体文件,整张图要十几秒,
+// 所以展位号用自绘的 3x5 点阵数字,中文名称用原生 Text 叠在上面。
+const DIGITS = ['111101101101111', '010110010010111', '111001111100111', '111001111001111', '101101111001001', '111100111001111', '111100111101111', '111001001001001', '111101111101111', '111101111001111'];
+
+function digitsPath(num: string, cx: number, cy: number, u: number) {
+  let x = cx - ((num.length * 4 - 1) * u) / 2;
+  let d = '';
+  for (const ch of num) {
+    const bits = DIGITS[Number(ch)];
+    for (let i = 0; i < 15; i++) if (bits[i] === '1') d += `M${x + (i % 3) * u} ${cy - 2.5 * u + Math.floor(i / 3) * u}h${u}v${u}h${-u}z`;
+    x += 4 * u;
+  }
+  return d;
+}
+
+export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect }: Props) {
+  const def = site.floorDefs[floor];
+  const box = useMemo(() => parseBox(def.box), [def]);
+  const booths = useMemo(
+    () => layoutBooths(Object.entries(site.officialPositions).filter(([, p]) => p[0] === floor).map(([num, [, x, y]]) => ({ num, x, y }))),
+    [floor],
+  );
+  const [view, setView] = useState<Size | null>(null);
+  const [camera, setCamera] = useState<Camera>({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: 0 });
+  const move = (next: (c: Camera) => Camera) => view && setCamera((c) => clampCamera(next(c), box, view));
+
+  // 首次布局、切换楼层时铺满;从别处跳来时对准目标展位。弹窗开合引起的尺寸变化不重置镜头
+  const framed = useRef('');
+  useEffect(() => {
+    if (!view) return;
+    const key = `${floor}|${focusToken}`;
+    if (framed.current === key) return;
+    framed.current = key;
+    const target = focusToken ? booths.find((b) => b.num === selected) : undefined;
+    const fit = fitScale(box, view);
+    setCamera(
+      clampCamera(
+        target ? { cx: target.x, cy: target.y, scale: fit * 3.4 } : { cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: fit },
+        box,
+        view,
+      ),
+    );
+  }, [view, floor, focusToken, selected, booths, box]);
+
+  // 弹窗打开时,把选中展位移到未被遮挡区域的中央(允许超出地图边界)
+  useEffect(() => {
+    const target = booths.find((b) => b.num === selected);
+    if (!view || !target || !covered) return;
+    setCamera((c) => {
+      const scale = Math.max(c.scale, fitScale(box, view) * 2);
+      return { scale, cx: target.x, cy: target.y + (view.height * covered) / 2 / scale };
+    });
+  }, [selected, covered, view, booths, box]);
+
+  const pan = usePanGesture({
+    runOnJS: true,
+    minDistance: 6,
+    averageTouches: true,
+    onUpdate: (e) => move((c) => ({ ...c, cx: c.cx - e.changeX / c.scale, cy: c.cy - e.changeY / c.scale })),
+  });
+  const pinch = usePinchGesture({
+    runOnJS: true,
+    onUpdate: (e) => view && move((c) => zoomAt(c, view, e.scaleChange, e.focalX, e.focalY)),
+  });
+  const tap = useTapGesture({
+    runOnJS: true,
+    maxDistance: 10,
+    onDeactivate: (e) => {
+      if (!view || e.canceled) return;
+      const p = screenToMap(camera, view, e.x, e.y);
+      const hit = hitBooth(booths, p.x, p.y, 22 / camera.scale);
+      onSelect(hit?.num ?? '');
+    },
+  });
+  const gesture = useSimultaneousGestures(pan, pinch, tap);
+
+  const onLayout = (e: LayoutChangeEvent) => {
+    const { width, height } = e.nativeEvent.layout;
+    setView({ width, height });
+  };
+  const zoomButton = (factor: number) => () => view && move((c) => zoomAt(c, view, factor, view.width / 2, view.height / 2));
+
+  return (
+    <View style={{ flex: 1 }}>
+      <GestureDetector gesture={gesture}>
+        <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout} collapsable={false} accessibilityLabel={`${def.label}展位图`}>
+          {view && camera.scale > 0 ? (
+            <Svg width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
+              <FloorShapes floor={floor} />
+              <Booths booths={booths} marks={marks} selected={selected} />
+            </Svg>
+          ) : null}
+          {view && camera.scale > 0 ? <Labels floor={floor} booths={booths} marks={marks} selected={selected} camera={camera} view={view} /> : null}
+        </View>
+      </GestureDetector>
+      <View style={[styles.controls, { bottom: 10 + covered * (view?.height ?? 0) }]}>
+        <IconButton icon="plus" label="放大" onPress={zoomButton(1.6)} />
+        <IconButton icon="minus" label="缩小" onPress={zoomButton(1 / 1.6)} />
+        <IconButton icon="full" label="看全图" onPress={() => move((c) => ({ ...c, scale: 0 }))} />
+      </View>
+    </View>
+  );
+}
+
+const FloorShapes = memo(function FloorShapes({ floor }: { floor: FloorKey }) {
+  return (
+    <G>
+      <Defs>
+        <Pattern id="tiles" x={0} y={0} width={24} height={24} patternUnits="userSpaceOnUse">
+          <Rect x={0} y={0} width={24} height={24} fill={theme.floor} />
+          <Rect x={0} y={0} width={12} height={12} fill={theme.grid} />
+          <Rect x={12} y={12} width={12} height={12} fill={theme.grid} />
+        </Pattern>
+      </Defs>
+      {site.floorDefs[floor].shapes.map(([tag, a, label], i) => {
+        if (tag === 'path') return <Path key={i} d={String(a.d)} fill="url(#tiles)" stroke={theme.ink} strokeWidth={5} />;
+        if (tag === 'rect')
+          return <Rect key={i} x={a.x} y={a.y} width={a.width} height={a.height} fill={theme.sunken} stroke={theme.ink} strokeWidth={2} />;
+        return null;
+      })}
+    </G>
+  );
+});
+
+/** 馆名和放大后的展台名。按重要程度放置,放不下的不显示。 */
+function Labels(props: { floor: FloorKey; booths: Booth[]; marks: Map<string, BoothMark>; selected: string; camera: Camera; view: Size }) {
+  const { floor, booths, marks, selected, camera, view } = props;
+  const toScreen = (x: number, y: number) => ({ left: (x - camera.cx) * camera.scale + view.width / 2, top: (y - camera.cy) * camera.scale + view.height / 2 });
+  const placed: { left: number; top: number; width: number }[] = [];
+  const names: { num: string; name: string; left: number; top: number; width: number }[] = [];
+  if (camera.scale >= LABEL_AT) {
+    const rank = (b: Booth) => (b.num === selected ? 3 : marks.get(b.num)?.favorite ? 2 : marks.get(b.num)?.color ? 1 : 0);
+    for (const b of [...booths].sort((a, z) => rank(z) - rank(a))) {
+      const mark = marks.get(b.num);
+      if (!mark) continue;
+      const chars = [...mark.name];
+      const name = chars.length > 7 ? chars.slice(0, 6).join('') + '…' : mark.name;
+      // 汉字/假名按全宽、拉丁字母按半宽估算
+      const width = Math.ceil([...name].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? fontSize.small : fontSize.small * 0.62), 0)) + 8;
+      const at = toScreen(b.x, b.y + b.size / 2);
+      const left = at.left - width / 2;
+      const top = at.top + 2;
+      if (at.left < 0 || at.left > view.width || top < 0 || top > view.height - 20) continue;
+      if (placed.some((p) => left < p.left + p.width + 2 && left + width + 2 > p.left && Math.abs(top - p.top) < 21)) continue;
+      placed.push({ left, top, width });
+      names.push({ num: b.num, name, left, top, width });
+    }
+  }
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      {site.floorDefs[floor].shapes.map(([tag, a, label], i) =>
+        tag === 'text' ? <Txt key={i} style={[styles.hall, toScreen(Number(a.x), Number(a.y) - 20)]}>{label}</Txt> : null,
+      )}
+      {names.map((n) => (
+        <View key={n.num} style={[styles.label, { left: n.left, top: n.top, width: n.width }]}>
+          <Txt style={styles.labelText} numberOfLines={1}>{n.name}</Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+const Booths = memo(function Booths(props: {
+  booths: ReturnType<typeof layoutBooths>;
+  marks: Map<string, BoothMark>;
+  selected: string;
+}) {
+  const { booths, marks, selected } = props;
+  const chosen = booths.find((b) => b.num === selected);
+  return (
+    <G>
+      {booths.map((b) => {
+        const mark = marks.get(b.num);
+        const half = b.size / 2;
+        const u = b.size / 10;
+        const x = b.x - half;
+        const y = b.y - half;
+        // 缺角方块 + 右下硬阴影
+        const shape = (dx: number) =>
+          `M${x + u + dx} ${y + dx}h${b.size - 2 * u}v${u}h${u}v${b.size - 2 * u}h${-u}v${u}h${-(b.size - 2 * u)}v${-u}h${-u}v${-(b.size - 2 * u)}h${u}z`;
+        const color = mark?.color;
+        const text = color ? '#FFFFFF' : theme.ink;
+        return (
+          <G key={b.num}>
+            <Path d={shape(u)} fill={theme.ink} opacity={0.3} />
+            <Path d={shape(0)} fill={b.num === selected ? theme.yellow : color ?? theme.booth} stroke={theme.ink} strokeWidth={u * 0.8} />
+            <Path
+              d={digitsPath(b.num, b.x, b.y, Math.min((b.size * 0.76) / (b.num.length * 4 - 1), b.size * 0.09))}
+              fill={b.num === selected ? theme.ink : text}
+            />
+            {mark?.favorite ? <Path d={heartAt(x + b.size, y, u * 0.7)} fill={theme.accent} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
+          </G>
+        );
+      })}
+      {chosen ? <Path d={arrowAt(chosen.x, chosen.y - chosen.size / 2 - 3, chosen.size / 8)} fill={theme.accent} stroke={theme.ink} strokeWidth={chosen.size / 16} /> : null}
+    </G>
+  );
+});
+
+const heartAt = (cx: number, cy: number, u: number) =>
+  `M${cx - 3 * u} ${cy - 2 * u}h${2 * u}v${u}h${2 * u}v${-u}h${2 * u}v${u}h${u}v${2 * u}h${-u}v${u}h${-u}v${u}h${-u}v${u}h${-2 * u}v${-u}h${-u}v${-u}h${-u}v${-u}h${-u}v${-2 * u}h${u}z`;
+const arrowAt = (cx: number, tip: number, u: number) =>
+  `M${cx - u} ${tip - 6 * u}h${2 * u}v${3 * u}h${2 * u}v${u}h${-u}v${u}h${-u}v${u}h${-2 * u}v${-u}h${-u}v${-u}h${-u}v${-u}h${2 * u}z`;
+
+const styles = StyleSheet.create({
+  controls: { position: 'absolute', right: 10, flexDirection: 'row', gap: 8 },
+  hall: { position: 'absolute', color: theme.sub, fontSize: fontSize.large },
+  label: { position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.ink },
+  labelText: { fontSize: fontSize.small },
+});

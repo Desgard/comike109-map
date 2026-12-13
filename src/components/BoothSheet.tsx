@@ -1,0 +1,154 @@
+// 点地图展位后弹出的 COS 快览,对应网页的摊位弹窗。
+import { useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { isWatched, type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
+import { site } from '../lib/site';
+import type { Place } from '../lib/types';
+import { size, theme } from '../theme';
+import { Icon, PixelBox, Txt } from './pixel';
+import { CropImage, Thumb } from './RemoteImage';
+import { BoothBadge, Button, DayPicker, FavoriteButton, Tag } from './ui';
+
+export const SHEET_HALF = 0.62;
+
+export function BoothSheet({ place, initialDay, onClose }: { place: Place; initialDay: string; onClose: () => void }) {
+  const router = useRouter();
+  const screen = useWindowDimensions();
+  const [day, setDay] = useState(initialDay);
+  const [full, setFull] = useState(false);
+  const groups = quickGroups(place, day);
+  const s = summarize(place, day);
+  // 两列卡片:屏宽减去面板描边、内边距和列间距
+  const cardWidth = Math.floor((screen.width - 6 - 24 - 8 - 6) / 2);
+
+  useEffect(() => setDay(initialDay), [initialDay]);
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      onClose();
+      return true;
+    });
+    return () => sub.remove();
+  }, [onClose]);
+
+  return (
+    <View style={[styles.sheet, { height: full ? '100%' : `${SHEET_HALF * 100}%` }]}>
+      <PixelBox color={theme.bg} unit={3} style={styles.fill} contentStyle={styles.fill}>
+        <View style={styles.head}>
+          <BoothBadge place={place} />
+          <View style={{ flex: 1, gap: 4 }}>
+            <Txt style={{ fontSize: size.large }} numberOfLines={2}>{place.name}</Txt>
+            <Txt style={styles.sub} numberOfLines={1}>{zoneName(place.hall)} · #{place.booth}{place.original ? ` · ${place.original}` : ''}</Txt>
+          </View>
+          <FavoriteButton id={place.id} />
+          <Pressable accessibilityRole="button" accessibilityLabel={full ? '半屏' : '展开'} hitSlop={8} onPress={() => setFull(!full)}>
+            <Icon name={full ? 'down' : 'up'} size={28} />
+          </Pressable>
+          <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={8} onPress={onClose}>
+            <Icon name="close" size={28} />
+          </Pressable>
+        </View>
+        <ScrollView key={`${day}`} contentContainerStyle={styles.content}>
+          <DayPicker day={day} onChange={setDay} />
+          {s.free || s.photo || s.event ? (
+            <View style={styles.tags}>
+              {s.free ? <Tag label="有无料" color={theme.free} /> : null}
+              {s.photo ? <Tag label="可合照" color={theme.photo} /> : null}
+              {s.event ? <Tag label="活动/特典" color={theme.event} /> : null}
+              <Txt style={styles.sub}>详情见下方按钮</Txt>
+            </View>
+          ) : null}
+          {!groups.length ? <Txt style={styles.empty}>尚未公布 COS 出演。</Txt> : null}
+          {groups.map((g) => (
+            <View key={g.title} style={{ gap: 6 }}>
+              {!day ? <Txt style={styles.day}>▶ {g.title}</Txt> : null}
+              {g.cards.length ? (
+                <View style={styles.grid}>
+                  {g.cards.map((c) => <CosCard key={c.key} card={c} width={cardWidth} />)}
+                </View>
+              ) : (
+                <Txt style={styles.empty}>12/{g.day} 暂无已确认名单。</Txt>
+              )}
+            </View>
+          ))}
+          <Button label="查看展台详情" color={theme.yellow} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id, day } })} />
+        </ScrollView>
+      </PixelBox>
+    </View>
+  );
+}
+
+function CosCard({ card, width }: { card: QuickCard; width: number }) {
+  const e = card.event;
+  const [open, setOpen] = useState(false);
+  const inner = width - 3 * 2 - 6 * 2;
+  const personWidth = Math.floor((inner - 4) * 0.55);
+  const roleWidth = inner - 4 - personWidth;
+  const height = Math.round(personWidth * 1.2);
+  const crop = e.booth === '1111' ? site.yostarCrops[e.coser] : undefined;
+  // 合图/海报不当作个人照
+  const photo = e.photo && !/合图|阵容图|海报|群像|非 Coser|不是 Coser/.test(e.photoLabel) ? e.photo : '';
+  const role = e.characterImage && e.characterImage !== e.photo ? e.characterImage : '';
+  const cn = chineseRole(e);
+  const fresh = !!e.updatedAt && Date.now() - Date.parse(e.updatedAt) < 48 * 3600_000;
+  return (
+    <Pressable style={{ width }} onPress={() => setOpen(!open)}>
+      <PixelBox contentStyle={styles.card}>
+        {crop ? (
+          <View style={styles.faces}>
+            <CropImage url={site.yostarPhoto} source={[1200, 625]} box={crop[0]} width={personWidth} />
+            <CropImage url={site.yostarPhoto} source={[1200, 625]} box={crop[1]} width={roleWidth} />
+          </View>
+        ) : photo || role ? (
+          <View style={styles.faces}>
+            {photo ? <Thumb url={photo} style={{ width: role ? personWidth : inner, height }} /> : null}
+            {role ? <Thumb url={role} fit="contain" style={{ width: photo ? roleWidth : inner, height }} /> : null}
+          </View>
+        ) : null}
+        <Txt style={styles.name}>{card.notice ? 'Coser 名单待公布' : e.coser}</Txt>
+        {e.character ? (
+          <View style={{ gap: 2 }}>
+            <Txt>{cn || e.character}</Txt>
+            {cn ? <Txt style={styles.sub}>{e.character}</Txt> : null}
+          </View>
+        ) : card.notice ? null : (
+          <Txt style={styles.sub}>角色待公布</Txt>
+        )}
+        <View style={styles.time}>
+          <Icon name="clock" size={12} color={theme.cos} />
+          <Txt style={styles.slot}>
+            {card.slots.length
+              ? card.slots.map((x) => x.slice(3)).join('\n')
+              : e.dates.length ? '时段待公布' : '日期待公布'}
+          </Txt>
+        </View>
+        <View style={styles.tags}>
+          <Tag label="已确认" color={theme.south} />
+          {!card.notice && isWatched(e.coser) ? <Tag label="关注" color={theme.accent} /> : null}
+          {fresh ? <Tag label="NEW" color={theme.free} /> : null}
+        </View>
+        {e.notes ? (
+          <Txt style={styles.notes} numberOfLines={open ? undefined : 2}>{e.notes}</Txt>
+        ) : null}
+      </PixelBox>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  sheet: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  fill: { flex: 1 },
+  head: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 9 },
+  content: { paddingHorizontal: 12, paddingBottom: 20, gap: 10 },
+  sub: { color: theme.sub, fontSize: size.small },
+  day: { fontSize: size.large, color: theme.accent },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  empty: { color: theme.sub, paddingVertical: 6 },
+  card: { padding: 6, gap: 5 },
+  faces: { flexDirection: 'row', gap: 4, alignItems: 'flex-start' },
+  name: { fontSize: size.large, lineHeight: 24 },
+  time: { flexDirection: 'row', gap: 5 },
+  slot: { color: theme.cos, fontSize: size.small, flex: 1, lineHeight: 18 },
+  tags: { flexDirection: 'row', flexWrap: 'wrap', gap: 5, alignItems: 'center' },
+  notes: { color: theme.sub, fontSize: size.small, lineHeight: 20 },
+});

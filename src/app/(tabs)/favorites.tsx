@@ -1,0 +1,70 @@
+import { useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Txt } from '../../components/pixel';
+import { PlaceCard } from '../../components/PlaceCard';
+import { Card, DayPicker, Empty } from '../../components/ui';
+import { activeOn, agenda, zoneName } from '../../lib/model';
+import { useData } from '../../state/data';
+import { useFavorites } from '../../state/favorites';
+import { hallColor, size, theme } from '../../theme';
+
+export default function FavoritesScreen() {
+  const insets = useSafeAreaInsets();
+  const router = useRouter();
+  const { places } = useData();
+  const { ids } = useFavorites();
+  const [day, setDay] = useState('29');
+  const all = places.filter((p) => ids.has(p.id));
+  const list = all.filter((p) => p.entries.some((e) => activeOn(e, day)));
+  const items = day ? agenda(all, day) : [];
+
+  return (
+    <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
+      <Txt style={styles.title}>♥ 我的收藏</Txt>
+      <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
+        <DayPicker day={day} onChange={setDay} />
+      </View>
+      <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        {!all.length ? (
+          <Empty text={'还没有收藏\n在列表、地图或详情页点爱心\n这里会排出当天时间表'} />
+        ) : (
+          <>
+            {items.length ? (
+              <Card style={styles.agenda} contentStyle={{ gap: 12 }}>
+                <Txt style={styles.sub}>12/{day} 已公布时段(日本时间)</Txt>
+                {items.map((i) => (
+                  <Pressable key={i.key} style={styles.slot} onPress={() => router.push({ pathname: '/place/[id]', params: { id: i.place.id } })}>
+                    <View style={{ width: 50, gap: 4 }}>
+                      <Txt>{i.start}</Txt>
+                      <Txt style={styles.sub}>~{i.end}</Txt>
+                    </View>
+                    <View style={[styles.rail, { backgroundColor: hallColor(i.place.hall) }]} />
+                    <View style={{ flex: 1, gap: 4 }}>
+                      <Txt numberOfLines={2}>{i.title}</Txt>
+                      <Txt style={styles.sub} numberOfLines={1}>
+                        {zoneName(i.place.hall)}{i.place.booth ? ` #${i.place.booth}` : ''} · {i.place.name}
+                      </Txt>
+                    </View>
+                  </Pressable>
+                ))}
+              </Card>
+            ) : null}
+            <Txt style={styles.section}>▶ 展台 · {list.length}</Txt>
+            {list.map((p) => <PlaceCard key={p.id} place={p} day={day} />)}
+          </>
+        )}
+      </ScrollView>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  title: { fontSize: size.title, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10 },
+  agenda: { marginLeft: 14, marginRight: 11, marginBottom: 6 },
+  slot: { flexDirection: 'row', gap: 10, minHeight: 40 },
+  rail: { width: 6, borderWidth: 1, borderColor: theme.ink },
+  sub: { color: theme.sub, fontSize: size.small },
+  section: { color: theme.sub, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
+});
