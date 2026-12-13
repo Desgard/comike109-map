@@ -1,3 +1,4 @@
+import { Platform } from 'react-native';
 // 动漫像素风配色。只做一套浅色:像素描边和色块是按奶油底设计的。
 export const theme = {
   bg: '#FFF3E4',
@@ -22,7 +23,8 @@ export const theme = {
 
 export type Theme = typeof theme;
 
-export const FONT = 'FusionPixel';
+// 安卓按注册的字体族名引用,iOS 按字体文件里的 PostScript 名引用
+export const FONT = Platform.OS === 'ios' ? 'Fusion-Pixel-12px-Prop-zh-Hans-Regular' : 'FusionPixel';
 /** 像素字号:最小 14,手机上看得清 */
 export const size = { small: 14, body: 16, large: 19, title: 24, hero: 30 };
 

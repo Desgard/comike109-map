@@ -22,6 +22,7 @@ export default function TabsLayout() {
         tabBarActiveTintColor: theme.ink,
         tabBarInactiveTintColor: theme.sub,
         tabBarStyle: { backgroundColor: theme.card, borderTopWidth: 3, borderTopColor: theme.ink, height: 66 + insets.bottom, paddingTop: 5 },
+        tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: { fontFamily: FONT, fontSize: size.small, fontWeight: '400', marginTop: 4 },
       }}
     >

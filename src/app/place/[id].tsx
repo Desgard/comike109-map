@@ -196,7 +196,7 @@ function Links({ e }: { e: EventRecord }) {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 6 },
   barTitle: { flex: 1, color: theme.sub },
-  content: { padding: 14, gap: 10 },
+  content: { padding: 14, gap: 10, width: '100%', maxWidth: 640, alignSelf: 'center' },
   head: { flexDirection: 'row', gap: 12, alignItems: 'center' },
   title: { fontSize: size.title, lineHeight: 31 },
   sub: { color: theme.sub, fontSize: size.small },

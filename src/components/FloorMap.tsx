@@ -58,10 +58,21 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
 
   // 首次布局、切换楼层时铺满;从别处跳来时对准目标展位。弹窗开合引起的尺寸变化不重置镜头
   const framed = useRef('');
+  const framedWidth = useRef(0);
   useEffect(() => {
     if (!view) return;
     const key = `${floor}|${focusToken}`;
-    if (framed.current === key) return;
+    const resized = framedWidth.current !== view.width;
+    framedWidth.current = view.width;
+    if (framed.current === key) {
+      // 折叠/展开或侧边面板开合改变了宽度:收回到合法范围,有选中展位就对准它
+      if (!resized) return;
+      const chosen = booths.find((b) => b.num === selected);
+      setCamera((c) =>
+        clampCamera(chosen ? { cx: chosen.x, cy: chosen.y, scale: Math.max(c.scale, fitScale(box, view) * 2) } : c, box, view),
+      );
+      return;
+    }
     framed.current = key;
     const target = focusToken ? booths.find((b) => b.num === selected) : undefined;
     const fit = fitScale(box, view);

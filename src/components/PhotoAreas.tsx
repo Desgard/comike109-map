@@ -1,10 +1,11 @@
 // 会场内外的 COS 摄影区:官方区域图按区域放大查看,场外防灾公园是另画的位置示意。
 import { Image } from 'expo-image';
 import { useEffect, useState } from 'react';
-import { type LayoutChangeEvent, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { type LayoutChangeEvent, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures } from 'react-native-gesture-handler';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { type Box, type Camera, clampCamera, fitScale, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
+import { useLayout } from '../lib/layout';
 import { areaCast, timing } from '../lib/model';
 import { site } from '../lib/site';
 import { useData } from '../state/data';
@@ -21,7 +22,7 @@ const PARK_LABELS: [number, number, string][] = [
 ];
 
 export function PhotoAreas() {
-  const screen = useWindowDimensions();
+  const { height, wide } = useLayout();
   const { data } = useData();
   const [key, setKey] = useState('all');
   const area = site.areas[key];
@@ -31,8 +32,11 @@ export function PhotoAreas() {
   return (
     <View style={{ flex: 1 }}>
       <Chips value={key} options={Object.entries(site.areas).map(([k, a]): [string, string] => [k, a.name])} onChange={setKey} />
-      <AreaView key={key} area={key} height={Math.round(screen.height * 0.38)} />
-      <ScrollView key={`info-${key}`} contentContainerStyle={styles.info}>
+      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
+      <View style={wide ? { flex: 1 } : null}>
+        <AreaView key={key} area={key} height={Math.round(height * (wide ? 0.6 : 0.38))} />
+      </View>
+      <ScrollView key={`info-${key}`} style={wide ? { flexGrow: 0, width: 360 } : null} contentContainerStyle={styles.info}>
         <Card>
           <Txt style={styles.title}>{area.name}</Txt>
           {area.where ? <Txt>{area.where}</Txt> : null}
@@ -84,6 +88,7 @@ export function PhotoAreas() {
           </Card>
         )}
       </ScrollView>
+      </View>
     </View>
   );
 }

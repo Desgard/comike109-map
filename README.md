@@ -1,6 +1,6 @@
 # C109 MAP
 
-Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官方应用。当前以 Android 为准(iOS 代码仍在,本版未验证)。
+Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官方应用。支持 Android 和 iOS(含折叠屏 iPhone Duo)。
 
 功能:展台/出演列表与筛选(日期、馆、类型、搜索)、展台详情(COS / 无料 / 活动 / 合照)、西 3/4 与南 3/4 展位地图(点展位弹出当天的 Coser、角色、时段和状态)、会场内外 COS 摄影区地图(开放时间和已公开的出场名单)、收藏与当日时间表、离线可用。
 
@@ -32,29 +32,26 @@ npm run apk        # 产物:dist/c109-map-<版本>.apk
 - 首次打包会在 `credentials/` 生成签名密钥(已 gitignore)。**请备份**:以后的更新必须用同一把,否则朋友要卸载重装(收藏会丢)。
 - 发新版前把 `app.json` 的 `expo.version` 调高,并加上/调高 `expo.android.versionCode`。
 
-## iOS:装到自己的 iPhone(可选)
+## iOS:装到自己的 iPhone
 
-本版只在 Android 上验证过。iOS 需要 Xcode 和 CocoaPods。不走 TestFlight,也不上架。用 Xcode 直接签名安装:
+不走 TestFlight,也不上架。需要 Xcode、CocoaPods 和已登录 Xcode 的 Apple ID(付费开发者团队签的包有效期 1 年,免费账号只有 7 天)。
 
-1. Xcode → Settings → Accounts 登录 Apple ID。付费开发者账号签的包有效期 1 年;免费账号只有 **7 天**,过期要重装(活动在 12/29–31,免费账号请在 12/25 之后再装)。
-2. iPhone 用数据线连 Mac,手机上点"信任";打开 设置 → 隐私与安全性 → 开发者模式(会重启)。
-3. 生成原生工程并在 Xcode 里选团队:
+```sh
+npx expo prebuild -p ios --clean
+cd ios
+xcrun devicectl list devices        # 找到自己手机的 UDID
+xcodebuild -workspace C109MAP.xcworkspace -scheme C109MAP -configuration Release \
+  -destination 'id=<UDID>' -derivedDataPath build -allowProvisioningUpdates \
+  DEVELOPMENT_TEAM=<团队ID> CODE_SIGN_STYLE=Automatic build
+xcrun devicectl device install app --device <UDID> build/Build/Products/Release-iphoneos/C109MAP.app
+xcrun devicectl device process launch --device <UDID> com.c109map.app
+```
 
-   ```sh
-   npx expo prebuild -p ios
-   open ios/C109MAP.xcworkspace
-   ```
+装出来的是独立 Release 包,不需要开发服务器。手机要解锁、开启开发者模式(设置 → 隐私与安全性);首次安装如提示未受信任,在 设置 → 通用 → VPN 与设备管理 里信任证书。Bundle ID 被占用时改 `app.json` 的 `ios.bundleIdentifier`。
 
-   在 target C109MAP → Signing & Capabilities 勾选 *Automatically manage signing*,Team 选自己的账号。
-4. 回到终端装 release 版(不需要开发服务器):
+## 折叠屏与宽屏
 
-   ```sh
-   npx expo run:ios --device --configuration Release
-   ```
-
-5. 免费账号首次打开前,在 设置 → 通用 → VPN 与设备管理 里信任开发者证书。
-
-如果 `com.c109map.app` 这个 Bundle ID 提示已被占用,改 `app.json` 的 `ios.bundleIdentifier` 后从第 3 步重来。
+左右安全区在根布局统一内缩(iPhone Duo 的状态胶囊在屏幕侧边)。展开成横屏时:地图上的展台弹窗变成右侧面板,摄影区变成左图右文,详情页限宽。
 
 ## 数据更新
 

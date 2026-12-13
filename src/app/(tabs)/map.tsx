@@ -8,6 +8,7 @@ import { PhotoAreas } from '../../components/PhotoAreas';
 import { Txt } from '../../components/pixel';
 import { Chips, DayPicker, openUrl, Segmented } from '../../components/ui';
 import { type Content, filterPlaces, summarize } from '../../lib/model';
+import { useLayout } from '../../lib/layout';
 import { type FloorKey, site } from '../../lib/site';
 import { useData } from '../../state/data';
 import { useFavorites } from '../../state/favorites';
@@ -16,8 +17,12 @@ import { size, theme } from '../../theme';
 
 const contents: [Content, string][] = [['', '全部'], ['cos', 'COS'], ['free', '无料'], ['photo', '合照'], ['event', '活动'], ['purchase', '特典']];
 
+/** 宽屏时右侧展台面板的宽度 */
+const SIDE_WIDTH = 390;
+
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
+  const { wide } = useLayout();
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const { places, data } = useData();
   const { ids } = useFavorites();
@@ -105,9 +110,9 @@ export default function MapScreen() {
           </View>
         </>
       )}
-      <View style={{ flex: 1 }}>
-        <FloorMap floor={floor} marks={marks} selected={selected} focusToken={focusToken} covered={place ? SHEET_HALF : 0} onSelect={setSelected} />
-        {place ? <BoothSheet key={place.id} place={place} initialDay={filters.day} onClose={close} /> : null}
+      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
+        <FloorMap floor={floor} marks={marks} selected={selected} focusToken={focusToken} covered={place && !wide ? SHEET_HALF : 0} onSelect={setSelected} />
+        {place ? <BoothSheet key={place.id} place={place} initialDay={filters.day} onClose={close} side={wide ? SIDE_WIDTH : 0} /> : null}
       </View>
       {place ? null : (
         <Pressable

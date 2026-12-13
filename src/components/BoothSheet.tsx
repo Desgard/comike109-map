@@ -1,7 +1,8 @@
 // 点地图展位后弹出的 COS 快览,对应网页的摊位弹窗。
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { BackHandler, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useLayout } from '../lib/layout';
 import { isWatched, type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
 import { site } from '../lib/site';
 import type { Place } from '../lib/types';
@@ -12,15 +13,16 @@ import { BoothBadge, Button, DayPicker, FavoriteButton, Tag } from './ui';
 
 export const SHEET_HALF = 0.62;
 
-export function BoothSheet({ place, initialDay, onClose }: { place: Place; initialDay: string; onClose: () => void }) {
+/** side > 0:宽屏右侧面板(值是面板宽度);否则是盖在地图下半部的弹窗 */
+export function BoothSheet({ place, initialDay, onClose, side }: { place: Place; initialDay: string; onClose: () => void; side: number }) {
   const router = useRouter();
-  const screen = useWindowDimensions();
+  const screen = useLayout();
   const [day, setDay] = useState(initialDay);
   const [full, setFull] = useState(false);
   const groups = quickGroups(place, day);
   const s = summarize(place, day);
   // 两列卡片:屏宽减去面板描边、内边距和列间距
-  const cardWidth = Math.floor((screen.width - 6 - 24 - 8 - 6) / 2);
+  const cardWidth = Math.floor(((side || screen.width) - 6 - 24 - 8 - 6) / 2);
 
   useEffect(() => setDay(initialDay), [initialDay]);
   useEffect(() => {
@@ -32,7 +34,7 @@ export function BoothSheet({ place, initialDay, onClose }: { place: Place; initi
   }, [onClose]);
 
   return (
-    <View style={[styles.sheet, { height: full ? '100%' : `${SHEET_HALF * 100}%` }]}>
+    <View style={side ? { width: side } : [styles.sheet, { height: full ? '100%' : `${SHEET_HALF * 100}%` }]}>
       <PixelBox color={theme.bg} unit={3} style={styles.fill} contentStyle={styles.fill}>
         <View style={styles.head}>
           <BoothBadge place={place} />
@@ -41,9 +43,11 @@ export function BoothSheet({ place, initialDay, onClose }: { place: Place; initi
             <Txt style={styles.sub} numberOfLines={1}>{zoneName(place.hall)} · #{place.booth}{place.original ? ` · ${place.original}` : ''}</Txt>
           </View>
           <FavoriteButton id={place.id} />
-          <Pressable accessibilityRole="button" accessibilityLabel={full ? '半屏' : '展开'} hitSlop={8} onPress={() => setFull(!full)}>
-            <Icon name={full ? 'down' : 'up'} size={28} />
-          </Pressable>
+          {side ? null : (
+            <Pressable accessibilityRole="button" accessibilityLabel={full ? '半屏' : '展开'} hitSlop={8} onPress={() => setFull(!full)}>
+              <Icon name={full ? 'down' : 'up'} size={28} />
+            </Pressable>
+          )}
           <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={8} onPress={onClose}>
             <Icon name="close" size={28} />
           </Pressable>
