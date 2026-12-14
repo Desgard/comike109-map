@@ -1,6 +1,7 @@
 import * as Linking from 'expo-linking';
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
+import type { SavedCoser } from '../lib/favorites';
 import { DAYS, WEEKDAY } from '../lib/model';
 import type { Place } from '../lib/types';
 import { useFavorites } from '../state/favorites';
@@ -82,11 +83,20 @@ export function BoothBadge({ place, large }: { place: Place; large?: boolean }) 
   );
 }
 
-export function FavoriteButton({ id, size: s = 26 }: { id: string; size?: number }) {
+export function FavoriteButton({ id, size }: { id: string; size?: number }) {
   const { ids, toggle } = useFavorites();
-  const on = ids.has(id);
+  return <HeartButton on={ids.has(id)} size={size} onPress={() => toggle(id)} />;
+}
+
+export function CoserFavoriteButton({ coser, size }: { coser: SavedCoser; size?: number }) {
+  const { cosers, toggleCoser } = useFavorites();
+  const on = cosers.some((c) => c.key === coser.key);
+  return <HeartButton on={on} name={coser.name} size={size} onPress={() => toggleCoser(coser)} />;
+}
+
+function HeartButton({ on, name = '', size: s = 26, onPress }: { on: boolean; name?: string; size?: number; onPress: () => void }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={on ? '取消收藏' : '收藏'} hitSlop={12} onPress={() => toggle(id)}>
+    <Pressable accessibilityRole="button" accessibilityLabel={(on ? '取消收藏' : '收藏') + name} hitSlop={12} onPress={onPress}>
       <Icon name={on ? 'heartFill' : 'heart'} size={s} color={on ? theme.accent : theme.sub} />
     </Pressable>
   );

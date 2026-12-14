@@ -81,9 +81,6 @@ export function timing(e: EventRecord, day: string): string {
 
 export const normalizeName = (s: string) => (s ?? '').normalize('NFKC').replace(/[\s・]/g, '').toLowerCase();
 
-const watchNames = new Set(site.watch.map(([name]) => normalizeName(name)));
-export const isWatched = (coser: string) => watchNames.has(normalizeName(coser));
-
 export function kindOf(hall: string): PlaceKind {
   if (hall === 'circle') return 'circle';
   if (hall.startsWith('west') || hall.startsWith('south')) return 'corp';
@@ -166,7 +163,6 @@ export interface PlaceSummary {
   free: boolean;
   photo: boolean;
   event: boolean;
-  watched: boolean;
 }
 
 export function summarize(p: Place, day: string): PlaceSummary {
@@ -179,7 +175,6 @@ export function summarize(p: Place, day: string): PlaceSummary {
     free: perks.has('free'),
     photo: perks.has('photo'),
     event: perks.has('event'),
-    watched: people.some((e) => isWatched(e.coser)),
   };
 }
 
@@ -191,7 +186,6 @@ export interface CoserRow {
   dates: string[];
   slots: string[];
   photo: string;
-  watched: boolean;
 }
 
 /** 按「人 + 展台」归并出演记录(同一人分日会有多条)。 */
@@ -203,7 +197,7 @@ export function coserRows(places: Place[], day: string): CoserRow[] {
       const key = `${place.id}|${normalizeName(e.coser)}`;
       let row = rows.get(key);
       if (!row) {
-        row = { key, name: e.coser, characters: [], place, dates: [], slots: [], photo: '', watched: isWatched(e.coser) };
+        row = { key, name: e.coser, characters: [], place, dates: [], slots: [], photo: '' };
         rows.set(key, row);
       }
       const role = chineseRole(e) || e.character;
@@ -217,7 +211,7 @@ export function coserRows(places: Place[], day: string): CoserRow[] {
     r.dates.sort();
     r.slots.sort();
   }
-  return [...rows.values()].sort((a, b) => Number(b.watched) - Number(a.watched));
+  return [...rows.values()];
 }
 
 export interface AgendaItem {

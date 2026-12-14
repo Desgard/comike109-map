@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLayout } from '../lib/layout';
-import { isWatched, type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
+import { type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
 import { sortPeople } from '../lib/search';
 import { site } from '../lib/site';
 import { useFilters } from '../state/filters';
@@ -135,7 +135,6 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
         </View>
         <View style={styles.tags}>
           <Tag label="已确认" color={theme.south} />
-          {!card.notice && isWatched(e.coser) ? <Tag label="关注" color={theme.accent} /> : null}
           {fresh ? <Tag label="NEW" color={theme.free} /> : null}
         </View>
         {e.notes ? (

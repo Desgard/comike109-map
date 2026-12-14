@@ -25,7 +25,6 @@ export const PlaceCard = memo(function PlaceCard({ place, day }: { place: Place;
             <Txt style={styles.name} numberOfLines={2}>{place.name}</Txt>
             <Txt style={styles.sub} numberOfLines={1}>{place.original || zoneName(place.hall)}</Txt>
             <View style={styles.tags}>
-              {s.watched ? <Tag label="重点关注" color={theme.accent} /> : null}
               {s.cosers ? <Tag label={`COS ${s.cosers}人`} color={theme.cos} /> : s.cos ? <Tag label="COS待公布" color={theme.cos} /> : null}
               {s.free ? <Tag label="无料" color={theme.free} /> : null}
               {s.photo ? <Tag label="合照" color={theme.photo} /> : null}

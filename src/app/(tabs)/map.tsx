@@ -55,7 +55,7 @@ function MapContent() {
       const s = summarize(p, filters.day);
       const color = !hits.has(p.id)
         ? undefined
-        : s.watched ? theme.accent : filters.content === 'free' ? theme.free : filters.content === 'photo' ? theme.photo
+        : filters.content === 'free' ? theme.free : filters.content === 'photo' ? theme.photo
         : s.cos ? theme.cos : s.free || s.photo || s.event ? theme.free : filters.content || filters.day || filters.query || filters.region ? theme.other : undefined;
       result.set(num, { name: p.name, color, favorite: ids.has(p.id) });
     }
@@ -106,7 +106,7 @@ function MapContent() {
             </Pressable>
           ) : null}
           <View style={styles.legend}>
-            {([[theme.cos, 'COS'], [theme.free, '无料/活动'], [theme.accent, '关注']] as const).map(([color, label]) => (
+            {([[theme.cos, 'COS'], [theme.free, '无料/活动']] as const).map(([color, label]) => (
               <View key={label} style={styles.legendItem}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
                 <Txt style={styles.small}>{label}</Txt>

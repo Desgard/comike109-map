@@ -2,7 +2,7 @@
   "expo": {
     "name": "コ咪ケ109",
     "slug": "c109-map",
-    "version": "1.3.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -22,7 +22,7 @@
       "predictiveBackGestureEnabled": false,
       "package": "com.c109map.app",
       "permissions": ["android.permission.REQUEST_INSTALL_PACKAGES"],
-      "versionCode": 5
+      "versionCode": 6
     },
     "plugins": [
       "expo-router",

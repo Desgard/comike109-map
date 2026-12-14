@@ -5,7 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, Txt } from '../../components/pixel';
 import { Photo } from '../../components/RemoteImage';
 import { Sides } from '../../components/Sides';
-import { Button, Card, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
+import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
 import { activeOn, isActiveState, roleLabel, timing, zoneName } from '../../lib/model';
 import { type Account, accountHandle, accountsFor, type Appearance, personMeta, portraitOf, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
@@ -50,10 +50,12 @@ function CoserContent() {
       {bar}
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={{ gap: 6 }}>
-          <Txt style={styles.title}>{profile.name}</Txt>
+          <View style={styles.name}>
+            <Txt style={[styles.title, { flex: 1 }]}>{profile.name}</Txt>
+            <CoserFavoriteButton coser={profile} size={32} />
+          </View>
           {alternate && alternate.toLowerCase() !== profile.name.toLowerCase() ? <Txt style={styles.sub}>{alternate}</Txt> : null}
           <View style={styles.tags}>
-            {profile.watchLink ? <Tag label="重点关注" color={theme.accent} /> : null}
             {profile.events.some((a) => a.event.state === 'confirmed') ? (
               <Tag label="C109 已有公开出展记录" color={theme.cos} />
             ) : (
@@ -161,6 +163,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 14, paddingBottom: 6 },
   barTitle: { flex: 1, color: theme.sub },
   content: { padding: 14, gap: 10, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  name: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontSize: size.title, lineHeight: 31 },
   heading: { fontSize: size.large },
   sub: { color: theme.sub, fontSize: size.small },

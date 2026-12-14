@@ -12,8 +12,8 @@ export interface Profile {
   key: string;
   name: string;
   events: Appearance[];
-  /** 重点关注名单里的主页;不在名单上为空 */
-  watchLink: string;
+  /** 来源页名单里登记的个人主页;没有为空 */
+  homepage: string;
 }
 export interface Account {
   url: string;
@@ -74,7 +74,7 @@ export function accountsFor(p: Profile): Account[] {
   const links: [string, string][] = [
     ...(Object.hasOwn(site.checkedSocials, p.name) ? site.checkedSocials[p.name] : []),
     ...p.events.map(({ event: e }): [string, string] => [e.profile, e.source]).filter(([url]) => platformFor(url)),
-    ...(p.watchLink ? [[p.watchLink, ''] as [string, string]] : []),
+    ...(p.homepage ? [[p.homepage, ''] as [string, string]] : []),
   ];
   const found = new Map<string, Account>();
   for (const [raw, source] of links) {
@@ -122,7 +122,7 @@ export function profileIndex(places: Place[]): ProfileIndex {
     for (const row of data.rows) {
       const key = data.accounts.size > 1 ? `${base}~${handleName(row.account).toLowerCase() || row.place.id}` : base;
       let profile = all.get(key);
-      if (!profile) all.set(key, (profile = { key, name: data.name, events: [], watchLink: '' }));
+      if (!profile) all.set(key, (profile = { key, name: data.name, events: [], homepage: '' }));
       profile.events.push({ place: row.place, event: row.event });
       byEvent.set(row.event.id, key);
     }
@@ -132,11 +132,11 @@ export function profileIndex(places: Place[]): ProfileIndex {
     const handle = handleName(url).toLowerCase();
     const known = all.get(base) ?? all.get(`${base}~${handle}`);
     if (known) {
-      known.watchLink = url;
+      known.homepage = url;
       continue;
     }
     const key = all.has(base) ? `${base}~${handle}` : base;
-    all.set(key, { key, name: canonicalPerson(name), events: [], watchLink: url });
+    all.set(key, { key, name: canonicalPerson(name), events: [], homepage: url });
   }
   index = { all, byEvent };
   cache.set(places, index);

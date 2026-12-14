@@ -7,7 +7,7 @@ import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
-import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, isWatched, perkKind, roleLabel, timing, zoneName } from '../../lib/model';
+import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, roleLabel, timing, zoneName } from '../../lib/model';
 import { sortPeople } from '../../lib/search';
 import { site } from '../../lib/site';
 import type { EventRecord, Place } from '../../lib/types';
@@ -147,7 +147,6 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
           <Card key={e.id}>
             <View style={styles.entryHead}>
               <CoserName event={e} style={styles.coser} />
-              {person && isWatched(e.coser) ? <Tag label="重点关注" color={theme.accent} /> : null}
               {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
             </View>
             {person ? <Txt>角色 · {roleLabel(e) || '待公布'}</Txt> : null}

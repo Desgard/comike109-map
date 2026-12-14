@@ -47,7 +47,7 @@ test('A–Z 和五十音排序,没有读音的排末尾', () => {
   assert.equal(personKeys('伊織もえ')[0], 'iorimoe');
 });
 
-test('Coser 名单:每人一份,覆盖关注名单', () => {
+test('Coser 名单:每人一份,覆盖来源页主页名单', () => {
   const { all, byEvent } = profileIndex(places);
   const list = sortProfiles([...all.values()], 'az');
   assert.equal(list.length, all.size);

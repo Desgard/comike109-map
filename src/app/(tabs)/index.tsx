@@ -5,12 +5,13 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOpenProfile } from '../../components/CoserName';
 import { Icon, Mascot, PixelBox, PixelInput, Txt } from '../../components/pixel';
 import { Portrait } from '../../components/Portrait';
+import { ProfileCard } from '../../components/ProfileCard';
 import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
-import { Chips, DayPicker, Empty, LinkButton, Segmented, Tag } from '../../components/ui';
+import { Chips, CoserFavoriteButton, DayPicker, Empty, LinkButton, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
-import { portraitOf, type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
+import { type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, sortProfiles, suggest, type Suggestion } from '../../lib/search';
 import { site } from '../../lib/site';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
@@ -64,8 +65,7 @@ function ListContent() {
     const add = (title: string, item: Item) => (groups.get(title) ?? groups.set(title, []).get(title)!).push(item);
     if (view === 'roster') for (const p of roster) add('Coser 名单', p);
     else if (view === 'cosers') {
-      for (const r of rows) if (r.watched) add('重点关注', r);
-      for (const r of rows) if (!r.watched) add('出演阵容', r);
+      for (const r of rows) add('出演阵容', r);
     } else if (sort.booth === 'default') for (const p of visible) add(zoneName(p.hall), p);
     else {
       const title = `企业展台 · ${sort.booth === 'az' ? 'A–Z' : '五十音'}`;
@@ -205,22 +205,6 @@ function Suggestions({ items, onPick, onClose }: { items: Suggestion[]; onPick: 
   );
 }
 
-function ProfileCard({ profile }: { profile: Profile }) {
-  const open = useOpenProfile();
-  return (
-    <Pressable accessibilityRole="button" onPress={() => open(profile.key)} style={styles.coserWrap}>
-      <PixelBox shadow contentStyle={styles.coser}>
-        <Portrait url={portraitOf(profile)?.photo} name={profile.name} />
-        <View style={{ flex: 1, gap: 5 }}>
-          <Txt style={{ fontSize: size.large }}>{profile.name}</Txt>
-          <Txt style={styles.meta}>{profile.events.length ? `${profile.events.length} 项公开记录` : 'C109 待核实'}</Txt>
-        </View>
-        {profile.watchLink ? <Tag label="关注" color={theme.accent} /> : null}
-      </PixelBox>
-    </Pressable>
-  );
-}
-
 function CoserCard({ row }: { row: CoserRow }) {
   const router = useRouter();
   const openProfile = useOpenProfile();
@@ -249,7 +233,7 @@ function CoserCard({ row }: { row: CoserRow }) {
             {row.slots.length ? row.slots.map((s) => '12/' + s).join(' · ') : row.dates.length ? row.dates.map((d) => '12/' + d).join('、') : '日期待公布'}
           </Txt>
         </View>
-        {row.watched ? <Tag label="关注" color={theme.accent} /> : null}
+        {key ? <CoserFavoriteButton coser={{ key, name: row.name }} /> : null}
       </PixelBox>
     </Pressable>
   );

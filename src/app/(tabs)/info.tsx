@@ -1,15 +1,11 @@
 import { Image } from 'expo-image';
-import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useOpenProfile } from '../../components/CoserName';
 import { Mascot, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
-import { Button, Card, LinkButton, Tag } from '../../components/ui';
+import { Button, Card, LinkButton } from '../../components/ui';
 import { VersionCard } from '../../components/Update';
-import { normalizeName, zoneName } from '../../lib/model';
-import { profileKeyFor } from '../../lib/profiles';
 import { site } from '../../lib/site';
 import { formatJst, useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -22,9 +18,7 @@ export default function InfoScreen() {
 
 function InfoContent() {
   const insets = useSafeAreaInsets();
-  const router = useRouter();
-  const openProfile = useOpenProfile();
-  const { data, places, origin, checkedAt, offline, refreshing, refresh } = useData();
+  const { data, origin, checkedAt, offline, refreshing, refresh } = useData();
   const [download, setDownload] = useState('');
 
   const images = [
@@ -76,38 +70,6 @@ function InfoContent() {
       <VersionCard />
 
       <Card>
-        <Txt style={styles.heading}>重点关注({site.watch.length}人)</Txt>
-        {site.watch.map(([name, url]) => {
-          const hits = places.filter((p) => p.entries.some((e) => e.state === 'confirmed' && normalizeName(e.coser) === normalizeName(name)));
-          return (
-            <View key={name} style={styles.watch}>
-              <View style={styles.watchHead}>
-                <Pressable
-                  accessibilityRole="link"
-                  accessibilityLabel={`${name}的资料`}
-                  hitSlop={6}
-                  style={{ flex: 1 }}
-                  onPress={() => {
-                    const key = profileKeyFor(places, { coser: name });
-                    if (key) openProfile(key);
-                  }}
-                >
-                  <Txt style={{ color: theme.accent }}>{name} ›</Txt>
-                </Pressable>
-                <Tag label={hits.length ? '已确认' : '待核实'} color={hits.length ? theme.cos : theme.sub} />
-              </View>
-              {hits.map((p) => (
-                <Pressable key={p.id} style={styles.watchPlace} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id } })}>
-                  <Txt style={{ color: theme.accent, fontSize: size.small }}>{zoneName(p.hall)}{p.booth ? ` #${p.booth}` : ''} · {p.name} ›</Txt>
-                </Pressable>
-              ))}
-              {url ? <View style={{ alignSelf: 'flex-start' }}><LinkButton label="个人主页" url={url} /></View> : null}
-            </View>
-          );
-        })}
-      </Card>
-
-      <Card>
         <Txt style={styles.heading}>官方资料</Txt>
         <View style={styles.links}>
           {sources.map(([label, url]) => <LinkButton key={label} label={label} url={url} />)}
@@ -127,8 +89,5 @@ const styles = StyleSheet.create({
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { fontSize: size.large },
   body: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
-  watch: { borderTopWidth: 2, borderTopColor: theme.sunken, paddingTop: 9, gap: 6 },
-  watchHead: { flexDirection: 'row', alignItems: 'center' },
-  watchPlace: { minHeight: 24, justifyContent: 'center' },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
 });

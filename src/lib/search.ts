@@ -12,7 +12,7 @@ export interface Suggestion {
   label: string;
   meta: string;
   terms: string[];
-  /** 只在关注名单上、没有出演记录的人为空 */
+  /** 只在来源页名单上、没有出演记录的人为空 */
   place?: Place;
   event?: EventRecord;
 }
@@ -61,7 +61,7 @@ export function suggest(places: Place[], query: string, limit = 10): Suggestion[
   for (const [name, url] of site.watch) {
     if (all.some((x) => x.kind === 'Coser' && fold(x.label) === fold(name))) continue;
     const [jp, other] = personMeta(name);
-    all.push({ key: `watch|${name}`, kind: 'Coser', label: name, meta: '重点关注 · 出展待核实', terms: searchTerms(name, jp, splitAliases(other), handleName(url)) });
+    all.push({ key: `watch|${name}`, kind: 'Coser', label: name, meta: '出展待核实', terms: searchTerms(name, jp, splitAliases(other), handleName(url)) });
   }
   return all
     .map((x) => ({ x, n: rankSearch(q, x.terms) }))
@@ -135,4 +135,4 @@ export const sortPeople = <T extends { coser: string; profile: string }>(list: T
   sortBy(list, (e) => personKeys(e.coser, e.profile), mode);
 
 export const sortProfiles = (list: Profile[], mode: CosSort) =>
-  sortBy(list, (p) => personKeys(p.name, p.watchLink || p.events[0]?.event.profile), mode);
+  sortBy(list, (p) => personKeys(p.name, p.homepage || p.events[0]?.event.profile), mode);

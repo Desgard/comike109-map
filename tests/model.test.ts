@@ -42,7 +42,6 @@ test('出演按人和展台归并', () => {
   const rows = coserRows(places, '');
   assert.equal(new Set(rows.map((r) => r.key)).size, rows.length);
   assert.deepEqual(rows.find((r) => r.name === 'かりんちゃま')!.dates, ['29', '30', '31']);
-  assert.ok(rows[0].watched);
 });
 
 test('时段文字和收藏时间表', () => {
