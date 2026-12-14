@@ -91,16 +91,16 @@ export function FavoriteButton({ id, size }: { id: string; size?: number }) {
   return <HeartButton on={ids.has(id)} size={size} onPress={() => toggle(id)} />;
 }
 
-export function CoserFavoriteButton({ coser, size }: { coser: SavedCoser; size?: number }) {
+export function CoserFavoriteButton({ coser, size, style }: { coser: SavedCoser; size?: number; style?: StyleProp<ViewStyle> }) {
   const { cosers, toggleCoser } = useFavorites();
   const on = cosers.some((c) => c.key === coser.key);
-  return <HeartButton on={on} name={coser.name} size={size} onPress={() => toggleCoser(coser)} />;
+  return <HeartButton on={on} name={coser.name} size={size} style={style} onPress={() => toggleCoser(coser)} />;
 }
 
-function HeartButton({ on, name = '', size: s = 26, onPress }: { on: boolean; name?: string; size?: number; onPress: () => void }) {
+function HeartButton({ on, name = '', size: s = 26, style, onPress }: { on: boolean; name?: string; size?: number; style?: StyleProp<ViewStyle>; onPress: () => void }) {
   const { t } = useI18n();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={(on ? t.unfavorite : t.favorite)(name)} hitSlop={12} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={(on ? t.unfavorite : t.favorite)(name)} hitSlop={style ? 4 : 12} onPress={onPress} style={style}>
       <Icon name={on ? 'heartFill' : 'heart'} size={s} color={on ? theme.accent : theme.sub} />
     </Pressable>
   );

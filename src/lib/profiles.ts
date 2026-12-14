@@ -150,6 +150,12 @@ export function profileKeyFor(places: Place[], e: { id?: string; coser: string }
   return all.has(key) ? key : undefined;
 }
 
+/** 出演记录上点得进去、也能收藏的那个人;占位名单和企划没有 */
+export function profileOfEvent(places: Place[], e: EventRecord): Profile | undefined {
+  const key = isNamedPerson(e) ? profileKeyFor(places, e) : undefined;
+  return key ? profileIndex(places).all.get(key) : undefined;
+}
+
 export function profileMatches(p: Profile, query: string): boolean {
   const q = fold(query);
   if (!q) return true;

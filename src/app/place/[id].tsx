@@ -6,8 +6,9 @@ import { CoserName } from '../../components/CoserName';
 import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
-import { BoothBadge, Button, Card, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
+import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
+import { profileOfEvent } from '../../lib/profiles';
 import { sortPeople } from '../../lib/search';
 import { site } from '../../lib/site';
 import type { EventRecord, Place } from '../../lib/types';
@@ -128,6 +129,7 @@ function PlaceContent() {
 const isNew = (e: EventRecord) => !!e.updatedAt && Date.now() - Date.parse(e.updatedAt) < 48 * 3600_000;
 
 function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day: string }) {
+  const { places } = useData();
   const { sort } = useFilters();
   const { t, label: fixed, roleName } = useI18n();
   const promos = new Map((site.icons[place.id] ?? []).map(([label, url]) => [url, label]));
@@ -142,11 +144,18 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
       {sortPeople(rows, sort.cos).map((e) => {
         const person = !isProgram(e);
         const photo = e.photo && !promos.has(e.photo) ? e.photo : '';
+        const profile = profileOfEvent(places, e);
         return (
           <Card key={e.id}>
             <View style={styles.entryHead}>
-              <CoserName event={e} style={styles.coser} />
-              {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
+              {/* 名字和 NEW 在左侧换行,爱心固定在右端,长名字挤不掉 */}
+              <View style={styles.entryName}>
+                <View style={{ flexShrink: 1 }}>
+                  <CoserName event={e} style={styles.coser} />
+                </View>
+                {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
+              </View>
+              {profile ? <CoserFavoriteButton coser={profile} style={styles.entryHeart} /> : null}
             </View>
             {person ? <Txt>{t.roleLine(roleName(e) || t.tba)}</Txt> : null}
             <Time e={e} day={day} />
@@ -211,6 +220,9 @@ const styles = StyleSheet.create({
   sub: { color: theme.sub, fontSize: size.small },
   actions: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   entryHead: { flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  entryName: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 7, flexWrap: 'wrap' },
+  // 44pt 点按区,负边距让标题行不因此变高
+  entryHeart: { width: 44, height: 44, marginVertical: -8, marginRight: -6, alignItems: 'center', justifyContent: 'center' },
   coser: { fontSize: size.large, lineHeight: 25 },
   notes: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   time: { flexDirection: 'row', gap: 6 },
