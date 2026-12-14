@@ -16,6 +16,18 @@ export const site = raw as unknown as {
   jpNames: Record<string, string>;
   /** 展台号 -> 日文角色名 -> 中文角色名 */
   localizedRoles: Record<string, Record<string, string>>;
+  /** 展台号 -> [假名读音, 别名(| 分隔)] */
+  boothSearch: Record<string, string[]>;
+  /** Coser -> [假名读音, 别名] */
+  peopleSearch: Record<string, string[]>;
+  /** 日文角色名 -> 其他语言写法 */
+  roleSearch: Record<string, string>;
+  /** Coser -> [账号链接, 核实来源] */
+  checkedSocials: Record<string, [string, string][]>;
+  /** 同一人的不同写法 -> 主名字 */
+  personAliases: Record<string, string>;
+  /** 首页的站主社交账号 */
+  ownerLinks: [string, string][];
   yostarPhoto: string;
   /** Coser -> [人像裁切框, 角色图裁切框],坐标基于 1200x625 海报 */
   yostarCrops: Record<string, [number[], number[]]>;

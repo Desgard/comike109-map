@@ -3,10 +3,12 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useOpenProfile } from '../../components/CoserName';
 import { Mascot, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Button, Card, LinkButton, Tag } from '../../components/ui';
 import { normalizeName, zoneName } from '../../lib/model';
+import { profileKeyFor } from '../../lib/profiles';
 import { site } from '../../lib/site';
 import { formatJst, useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -20,6 +22,7 @@ export default function InfoScreen() {
 function InfoContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const openProfile = useOpenProfile();
   const { data, places, origin, checkedAt, offline, refreshing, refresh } = useData();
   const [download, setDownload] = useState('');
 
@@ -76,7 +79,18 @@ function InfoContent() {
           return (
             <View key={name} style={styles.watch}>
               <View style={styles.watchHead}>
-                <Txt style={{ flex: 1 }}>{name}</Txt>
+                <Pressable
+                  accessibilityRole="link"
+                  accessibilityLabel={`${name}的资料`}
+                  hitSlop={6}
+                  style={{ flex: 1 }}
+                  onPress={() => {
+                    const key = profileKeyFor(places, { coser: name });
+                    if (key) openProfile(key);
+                  }}
+                >
+                  <Txt style={{ color: theme.accent }}>{name} ›</Txt>
+                </Pressable>
                 <Tag label={hits.length ? '已确认' : '待核实'} color={hits.length ? theme.cos : theme.sub} />
               </View>
               {hits.map((p) => (

@@ -158,20 +158,6 @@ export function hasContent(e: EventRecord, p: Place, content: Content): boolean 
   return perkKind(e) === content;
 }
 
-export function filterPlaces(places: Place[], f: Filters): Place[] {
-  const query = f.query.trim().toLocaleLowerCase();
-  return places.filter(
-    (p) =>
-      inRegion(p, f.region) &&
-      p.entries.some((e) => !isPin(e) && activeOn(e, f.day) && hasContent(e, p, f.content)) &&
-      (!query ||
-        [p.name, p.original, p.booth, zoneName(p.hall), ...p.entries.flatMap((e) => [e.brand, e.coser, e.character, chineseRole(e), e.notes])]
-          .join(' ')
-          .toLocaleLowerCase()
-          .includes(query)),
-  );
-}
-
 export interface PlaceSummary {
   /** 当天列出的具体 Coser 人数 */
   cosers: number;

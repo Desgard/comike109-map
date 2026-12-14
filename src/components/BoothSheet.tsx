@@ -4,9 +4,12 @@ import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLayout } from '../lib/layout';
 import { isWatched, type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
+import { sortPeople } from '../lib/search';
 import { site } from '../lib/site';
+import { useFilters } from '../state/filters';
 import type { Place } from '../lib/types';
 import { size, theme } from '../theme';
+import { CoserName } from './CoserName';
 import { Icon, PixelBox, Txt } from './pixel';
 import { CropImage, Thumb } from './RemoteImage';
 import { BoothBadge, Button, DayPicker, FavoriteButton, Tag } from './ui';
@@ -19,7 +22,11 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
   const screen = useLayout();
   const [day, setDay] = useState(initialDay);
   const [full, setFull] = useState(false);
-  const groups = quickGroups(place, day);
+  const { sort } = useFilters();
+  const groups = quickGroups(place, day).map((g) => {
+    const order = sortPeople(g.cards.map((c) => c.event), sort.cos);
+    return { ...g, cards: order.map((e) => g.cards.find((c) => c.event === e)!) };
+  });
   const s = summarize(place, day);
   // 两列卡片:屏宽减去面板描边、内边距和列间距
   const cardWidth = Math.floor(((side || screen.width) - 6 - 24 - 8 - 6) / 2);
@@ -109,7 +116,7 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
             {role ? <Thumb url={role} fit="contain" style={{ width: photo ? roleWidth : inner, height }} /> : null}
           </View>
         ) : null}
-        <Txt style={styles.name}>{card.notice ? 'Coser 名单待公布' : e.coser}</Txt>
+        {card.notice ? <Txt style={styles.name}>Coser 名单待公布</Txt> : <CoserName event={e} style={styles.name} />}
         {e.character ? (
           <View style={{ gap: 2 }}>
             <Txt>{cn || e.character}</Txt>

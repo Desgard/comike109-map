@@ -1,0 +1,25 @@
+// 点名字进 Coser 资料页;没有资料的(占位名单)按普通文字显示。
+import { useRouter } from 'expo-router';
+import { Pressable, type StyleProp, type TextStyle } from 'react-native';
+import { isNamedPerson, profileKeyFor } from '../lib/profiles';
+import type { EventRecord } from '../lib/types';
+import { useData } from '../state/data';
+import { theme } from '../theme';
+import { Txt } from './pixel';
+
+export function useOpenProfile() {
+  const router = useRouter();
+  return (key: string) => router.push({ pathname: '/coser/[key]', params: { key } });
+}
+
+export function CoserName({ event, style }: { event: EventRecord; style?: StyleProp<TextStyle> }) {
+  const { places } = useData();
+  const open = useOpenProfile();
+  const key = isNamedPerson(event) ? profileKeyFor(places, event) : undefined;
+  if (!key) return <Txt style={style}>{event.coser}</Txt>;
+  return (
+    <Pressable accessibilityRole="link" accessibilityLabel={`${event.coser}的资料`} hitSlop={6} onPress={() => open(key)}>
+      <Txt style={[style, { color: theme.accent }]}>{event.coser} ›</Txt>
+    </Pressable>
+  );
+}

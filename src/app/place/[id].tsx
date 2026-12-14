@@ -2,11 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CoserName } from '../../components/CoserName';
 import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, isWatched, perkKind, roleLabel, timing, zoneName } from '../../lib/model';
+import { sortPeople } from '../../lib/search';
 import { site } from '../../lib/site';
 import type { EventRecord, Place } from '../../lib/types';
 import { useData } from '../../state/data';
@@ -128,6 +130,7 @@ function PlaceContent() {
 const isNew = (e: EventRecord) => !!e.updatedAt && Date.now() - Date.parse(e.updatedAt) < 48 * 3600_000;
 
 function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day: string }) {
+  const { sort } = useFilters();
   const promos = new Map((site.icons[place.id] ?? []).map(([label, url]) => [url, label]));
   for (const e of rows) if (e.photo && /合图|宣传|阵容图|群像/.test(e.photoLabel)) promos.set(e.photo, e.photoLabel);
   return (
@@ -137,13 +140,13 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
           {[...promos].map(([url, label]) => <Photo key={url} url={url} caption={label} />)}
         </Card>
       ) : null}
-      {rows.map((e) => {
+      {sortPeople(rows, sort.cos).map((e) => {
         const person = !isProgram(e);
         const photo = e.photo && !promos.has(e.photo) ? e.photo : '';
         return (
           <Card key={e.id}>
             <View style={styles.entryHead}>
-              <Txt style={styles.coser}>{e.coser}</Txt>
+              <CoserName event={e} style={styles.coser} />
               {person && isWatched(e.coser) ? <Tag label="重点关注" color={theme.accent} /> : null}
               {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
             </View>

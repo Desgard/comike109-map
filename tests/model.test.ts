@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import snapshot from '../src/data/snapshot.json';
 import { clampCamera, fitScale, hitBooth, layoutBooths, screenToMap, zoomAt, parseBox } from '../src/lib/mapGeometry';
-import { agenda, buildPlaces, coserRows, filterPlaces, isNewer, parseDataset, quickGroups, summarize, timing } from '../src/lib/model';
+import { agenda, buildPlaces, coserRows, isNewer, parseDataset, quickGroups, summarize, timing } from '../src/lib/model';
+import { filterPlaces } from '../src/lib/search';
 import { site } from '../src/lib/site';
 
 const data = parseDataset(snapshot);

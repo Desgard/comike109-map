@@ -51,7 +51,9 @@ function walk(node, visit) {
 }
 
 function extractSite(html) {
-  const wanted = ['zones', 'officialPositions', 'declared', 'icons', 'sources', 'watch', 'cnNames', 'jpNames', 'floorDefs', 'localizedRoles', 'yostarPhoto', 'yostarCrops'];
+  const wanted = ['zones', 'officialPositions', 'declared', 'icons', 'sources', 'watch', 'cnNames', 'jpNames', 'floorDefs', 'localizedRoles', 'yostarPhoto', 'yostarCrops',
+    // 多语言搜索、排序读音和 Coser 资料
+    'boothSearch', 'peopleSearch', 'roleSearch', 'checkedSocials', 'personAliases'];
   const found = {};
   for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     let ast;
@@ -82,7 +84,11 @@ function extractSite(html) {
       }
     });
   }
-  const missing = [...wanted, 'aliases', 'areas', 'areaLinks'].filter((k) => !(k in found));
+  // 首页的站主社交账号写在 HTML 里
+  const social = /<nav class="site-social"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
+  const ownerLinks = [...social.matchAll(/<a href="(https:\/\/[^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, url, label]) => [label, url]);
+  if (ownerLinks.length) found.ownerLinks = ownerLinks;
+  const missing = [...wanted, 'aliases', 'areas', 'areaLinks', 'ownerLinks'].filter((k) => !(k in found));
   if (missing.length) throw new Error(`页面结构变了,找不到: ${missing.join(', ')}`);
   return found;
 }
