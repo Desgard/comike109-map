@@ -26,7 +26,7 @@ export const site = raw as unknown as {
   checkedSocials: Record<string, [string, string][]>;
   /** 同一人的不同写法 -> 主名字 */
   personAliases: Record<string, string>;
-  /** 首页的站主社交账号 */
+  /** 站主社交账号,显示在资料页 */
   ownerLinks: [string, string][];
   yostarPhoto: string;
   /** Coser -> [人像裁切框, 角色图裁切框],坐标基于 1200x625 海报 */

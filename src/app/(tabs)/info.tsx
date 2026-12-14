@@ -70,6 +70,13 @@ function InfoContent() {
       <VersionCard />
 
       <Card>
+        <Txt style={styles.heading}>站主账号</Txt>
+        <View style={styles.links}>
+          {site.ownerLinks.map(([label, url]) => <LinkButton key={url} label={label} url={url} />)}
+        </View>
+      </Card>
+
+      <Card>
         <Txt style={styles.heading}>官方资料</Txt>
         <View style={styles.links}>
           {sources.map(([label, url]) => <LinkButton key={label} label={label} url={url} />)}

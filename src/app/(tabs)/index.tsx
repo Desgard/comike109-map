@@ -8,7 +8,7 @@ import { Portrait } from '../../components/Portrait';
 import { ProfileCard } from '../../components/ProfileCard';
 import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
-import { Chips, CoserFavoriteButton, DayPicker, Empty, LinkButton, Segmented } from '../../components/ui';
+import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
 import { type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
@@ -144,7 +144,6 @@ function ListContent() {
         ListHeaderComponent={
           <View style={{ gap: 6, paddingTop: 4 }}>
             <UpdateBanner />
-            {query ? null : <OwnerLinks />}
             {suggesting && query ? <Suggestions items={suggestions} onPick={pick} onClose={() => setSuggesting(false)} /> : null}
             {view === 'roster' ? null : (
               <>
@@ -239,15 +238,6 @@ function CoserCard({ row }: { row: CoserRow }) {
   );
 }
 
-function OwnerLinks() {
-  return (
-    <View style={styles.owner}>
-      <Txt style={styles.meta}>站主账号</Txt>
-      {site.ownerLinks.map(([label, url]) => <LinkButton key={url} label={label} url={url} />)}
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 },
   title: { fontSize: size.title },
@@ -265,5 +255,4 @@ const styles = StyleSheet.create({
   coserWrap: { marginLeft: 14, marginRight: 11, marginBottom: 7 },
   coser: { flexDirection: 'row', gap: 10, padding: 8, alignItems: 'center' },
   meta: { color: theme.sub, fontSize: size.small },
-  owner: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8, paddingHorizontal: 14 },
 });
