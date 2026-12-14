@@ -19,11 +19,8 @@ import type { Place } from '../../lib/types';
 import { formatJst, useData } from '../../state/data';
 import { useFilters } from '../../state/filters';
 import { hallColor, size, theme } from '../../theme';
+import { useI18n } from '../../state/lang';
 
-const regions: [Region, string][] = [['', '全部馆'], ['west', '西馆'], ['south', '南馆'], ['other', '摄影区/同人']];
-const contents: [Content, string][] = [['', '全部类型'], ['cos', 'COS 出演'], ['free', '无料'], ['photo', '合照'], ['instant', '拍立得'], ['event', '现场活动'], ['purchase', '购买特典']];
-const boothSorts: [BoothSort, string][] = [['default', '按展馆'], ['az', '企业 A–Z'], ['kana', '企业五十音']];
-const cosSorts: [CosSort, string][] = [['az', 'Coser A–Z'], ['kana', 'Coser 五十音']];
 
 type View_ = 'places' | 'cosers' | 'roster';
 type Item = Place | CoserRow | Profile;
@@ -37,6 +34,11 @@ function ListContent() {
   const router = useRouter();
   const openProfile = useOpenProfile();
   const { data, places, offline, refreshing, refresh } = useData();
+  const { t, label } = useI18n();
+  const regions: [Region, string][] = [['', t.allHalls], ['west', t.westHalls], ['south', t.southHalls], ['other', t.otherHalls]];
+  const contents: [Content, string][] = [['', t.allTypes], ['cos', t.cosAppearance], ['free', t.free], ['photo', t.groupPhoto], ['instant', t.instantPhoto], ['event', t.liveEvent], ['purchase', t.purchaseBonus]];
+  const boothSorts: [BoothSort, string][] = [['default', t.byHall], ['az', t.boothAz], ['kana', t.boothKana]];
+  const cosSorts: [CosSort, string][] = [['az', t.coserAz], ['kana', t.coserKana]];
   const { filters, setFilters, sort, setSort } = useFilters();
   const [view, setView] = useState<View_>('places');
   const [pulling, setPulling] = useState(false);
@@ -63,22 +65,22 @@ function ListContent() {
   const sections = useMemo(() => {
     const groups = new Map<string, Item[]>();
     const add = (title: string, item: Item) => (groups.get(title) ?? groups.set(title, []).get(title)!).push(item);
-    if (view === 'roster') for (const p of roster) add('Coser 名单', p);
+    if (view === 'roster') for (const p of roster) add(t.sectionRoster, p);
     else if (view === 'cosers') {
-      for (const r of rows) add('出演阵容', r);
-    } else if (sort.booth === 'default') for (const p of visible) add(zoneName(p.hall), p);
+      for (const r of rows) add(t.sectionCast, r);
+    } else if (sort.booth === 'default') for (const p of visible) add(label(zoneName(p.hall)), p);
     else {
-      const title = `企业展台 · ${sort.booth === 'az' ? 'A–Z' : '五十音'}`;
+      const title = t.sectionCorp(sort.booth);
       for (const p of sortBy(visible.filter((p) => p.kind === 'corp'), placeKeys, sort.booth)) add(title, p);
-      for (const p of visible) if (p.kind !== 'corp') add('公开拍摄区及其他', p);
+      for (const p of visible) if (p.kind !== 'corp') add(t.sectionOther, p);
     }
     return [...groups].map(([title, items]) => ({ title, data: items }));
-  }, [view, visible, rows, roster, sort.booth]);
+  }, [view, visible, rows, roster, sort.booth, t, label]);
 
   const pick = (s: Suggestion) => {
     Keyboard.dismiss();
     setSuggesting(false);
-    if (s.kind === 'Coser') {
+    if (s.kind === 'coser') {
       const key = profileKeyFor(places, s.event ?? { coser: s.label });
       if (key) openProfile(key);
       return;
@@ -99,13 +101,13 @@ function ListContent() {
         <Mascot width={40} />
         <View style={{ flex: 1, gap: 4 }}>
           <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ咪ケ109</Txt>
-          <Txt style={styles.updated} numberOfLines={1}>{offline ? '离线 ' : ''}更新 {formatJst(data.updated)}</Txt>
+          <Txt style={styles.updated} numberOfLines={1}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
         </View>
         <Segmented<View_>
           style={{ width: 174 }}
           value={view}
           onChange={setView}
-          options={[{ value: 'places', label: '展台' }, { value: 'cosers', label: '出演' }, { value: 'roster', label: '名单' }]}
+          options={[{ value: 'places', label: t.viewBooths }, { value: 'cosers', label: t.viewCast }, { value: 'roster', label: t.viewRoster }]}
         />
       </View>
       <View style={styles.filters}>
@@ -116,13 +118,13 @@ function ListContent() {
             onChangeText={search}
             onFocus={() => setSuggesting(!!filters.query)}
             onSubmitEditing={() => setSuggesting(false)}
-            placeholder={view === 'roster' ? '艺名、罗马字或账号' : '展台/Coser/角色,中日英都行'}
+            placeholder={view === 'roster' ? t.searchRoster : t.searchAll}
             returnKeyType="search"
             autoCorrect={false}
             style={styles.input}
           />
           {filters.query ? (
-            <Pressable hitSlop={12} accessibilityLabel="清除搜索" onPress={() => search('')}>
+            <Pressable hitSlop={12} accessibilityLabel={t.clearSearch} onPress={() => search('')}>
               <Icon name="close" size={22} color={theme.sub} />
             </Pressable>
           ) : null}
@@ -156,7 +158,7 @@ function ListContent() {
             ) : (
               <Chips value={sort.cos} options={cosSorts} onChange={(cos) => setSort({ cos })} />
             )}
-            {view !== 'places' && sort.cos === 'kana' ? <Txt style={styles.note}>没有可靠日文读音的名字排在末尾。</Txt> : null}
+            {view !== 'places' && sort.cos === 'kana' ? <Txt style={styles.note}>{t.kanaNote}</Txt> : null}
           </View>
         }
         refreshControl={
@@ -176,30 +178,43 @@ function ListContent() {
         renderItem={({ item }) =>
           'events' in item ? <ProfileCard profile={item} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
         }
-        ListEmptyComponent={<Empty text={view === 'roster' ? '没有符合条件的 Coser' : '没有符合条件的结果\n换个日期或类型试试'} />}
+        ListEmptyComponent={<Empty text={view === 'roster' ? t.emptyRoster : t.emptyList} />}
       />
     </View>
   );
 }
 
 function Suggestions({ items, onPick, onClose }: { items: Suggestion[]; onPick: (s: Suggestion) => void; onClose: () => void }) {
+  const { t, label, placeName, roleName } = useI18n();
+  const kinds = { booth: t.kindBooth, area: t.kindArea, coser: t.kindCoser, role: t.kindRole };
+  const describe = (s: Suggestion): [string, string] => {
+    const p = s.place;
+    if (!p) return [s.label, t.unconfirmed];
+    const location = [label(zoneName(p.hall)), p.booth ? (p.kind === 'circle' ? p.booth : `#${p.booth}`) : ''].filter(Boolean).join(' · ');
+    if (s.kind === 'booth' || s.kind === 'area') return [placeName(p), location];
+    const brief = `${placeName(p)} · ${location}`;
+    return s.kind === 'role' ? [roleName(s.event!), `${s.event!.coser} · ${brief}`] : [s.label, brief];
+  };
   return (
     <PixelBox shadow style={styles.suggestions} contentStyle={{ paddingVertical: 2 }}>
       <View style={styles.suggestHead}>
-        <Txt style={[styles.meta, { flex: 1 }]}>{items.length ? '联想结果' : '没有联想结果,可换用简称、罗马字或展台编号'}</Txt>
-        <Pressable accessibilityRole="button" accessibilityLabel="收起联想" hitSlop={10} onPress={onClose}>
+        <Txt style={[styles.meta, { flex: 1 }]}>{items.length ? t.suggestions : t.noSuggestions}</Txt>
+        <Pressable accessibilityRole="button" accessibilityLabel={t.closeSuggestions} hitSlop={10} onPress={onClose}>
           <Icon name="close" size={18} color={theme.sub} />
         </Pressable>
       </View>
-      {items.map((s) => (
+      {items.map((s) => {
+        const [name, meta] = describe(s);
+        return (
         <Pressable key={s.key} accessibilityRole="button" style={({ pressed }) => [styles.suggestion, pressed && { backgroundColor: theme.sunken }]} onPress={() => onPick(s)}>
-          <Txt style={styles.kind}>{s.kind}</Txt>
+          <Txt style={styles.kind}>{kinds[s.kind]}</Txt>
           <View style={{ flex: 1, gap: 2 }}>
-            <Txt>{s.label}</Txt>
-            <Txt style={styles.meta} numberOfLines={1}>{s.meta}</Txt>
+            <Txt>{name}</Txt>
+            <Txt style={styles.meta} numberOfLines={1}>{meta}</Txt>
           </View>
         </Pressable>
-      ))}
+        );
+      })}
     </PixelBox>
   );
 }
@@ -208,6 +223,8 @@ function CoserCard({ row }: { row: CoserRow }) {
   const router = useRouter();
   const openProfile = useOpenProfile();
   const { places } = useData();
+  const { t, lang, label, placeName } = useI18n();
+  const characters = lang === 'zh' ? row.characters : row.originals;
   const key = profileKeyFor(places, { id: row.place.entries.find((e) => e.coser === row.name)?.id, coser: row.name });
   return (
     <Pressable
@@ -217,19 +234,19 @@ function CoserCard({ row }: { row: CoserRow }) {
     >
       <PixelBox shadow contentStyle={styles.coser}>
         {/* 点头像或名字进资料页,点卡片其余部分进展台 */}
-        <Pressable accessibilityRole="link" accessibilityLabel={`${row.name}的资料`} onPress={() => key && openProfile(key)}>
+        <Pressable accessibilityRole="link" accessibilityLabel={t.profileOf(row.name)} onPress={() => key && openProfile(key)}>
           <Portrait url={row.photo} name={row.name} />
         </Pressable>
         <View style={{ flex: 1, gap: 5 }}>
           <Pressable accessibilityRole="link" hitSlop={6} style={{ alignSelf: 'flex-start' }} onPress={() => key && openProfile(key)}>
             <Txt style={{ fontSize: size.large, color: theme.accent }}>{row.name} ›</Txt>
           </Pressable>
-          <Txt style={styles.meta} numberOfLines={1}>{row.characters.join('、') || '角色待公布'}</Txt>
+          <Txt style={styles.meta} numberOfLines={1}>{characters.join(t.sep) || t.roleTba}</Txt>
           <Txt style={[styles.meta, { color: hallColor(row.place.hall) }]} numberOfLines={1}>
-            {zoneName(row.place.hall)}{row.place.booth ? ` #${row.place.booth}` : ''} · {row.place.name}
+            {label(zoneName(row.place.hall))}{row.place.booth ? ` #${row.place.booth}` : ''} · {placeName(row.place)}
           </Txt>
           <Txt style={styles.meta} numberOfLines={2}>
-            {row.slots.length ? row.slots.map((s) => '12/' + s).join(' · ') : row.dates.length ? row.dates.map((d) => '12/' + d).join('、') : '日期待公布'}
+            {row.slots.length ? row.slots.map((s) => '12/' + s).join(' · ') : row.dates.length ? row.dates.map((d) => '12/' + d).join(t.sep) : t.dateTba}
           </Txt>
         </View>
         {key ? <CoserFavoriteButton coser={{ key, name: row.name }} /> : null}
@@ -250,7 +267,7 @@ const styles = StyleSheet.create({
   suggestions: { marginLeft: 14, marginRight: 11 },
   suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6 },
   suggestion: { flexDirection: 'row', gap: 10, paddingHorizontal: 10, paddingVertical: 8, borderTopWidth: 2, borderTopColor: theme.sunken },
-  kind: { color: theme.cos, fontSize: size.small, width: 48 },
+  kind: { color: theme.cos, fontSize: size.small, width: 56 },
   section: { color: theme.sub, backgroundColor: theme.bg, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
   coserWrap: { marginLeft: 14, marginRight: 11, marginBottom: 7 },
   coser: { flexDirection: 'row', gap: 10, padding: 8, alignItems: 'center' },

@@ -32,9 +32,9 @@ test('中日英别名都能搜到展台', () => {
 test('搜索联想带类别,最多 10 条', () => {
   const found = suggest(places, '伊织萌');
   assert.ok(found.length && found.length <= 10);
-  assert.ok(found.some((s) => s.kind === 'Coser' && s.label === '伊織もえ'));
-  assert.ok(suggest(places, 'nikke').some((s) => s.kind === '展台'));
-  assert.ok(suggest(places, 'ellen').some((s) => s.kind === '角色'));
+  assert.ok(found.some((s) => s.kind === 'coser' && s.label === '伊織もえ'));
+  assert.ok(suggest(places, 'nikke').some((s) => s.kind === 'booth'));
+  assert.ok(suggest(places, 'ellen').some((s) => s.kind === 'role'));
   assert.deepEqual(suggest(places, '  '), []);
 });
 

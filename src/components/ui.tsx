@@ -2,11 +2,12 @@ import * as Linking from 'expo-linking';
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 import type { SavedCoser } from '../lib/favorites';
-import { DAYS, WEEKDAY } from '../lib/model';
+import { DAYS } from '../lib/model';
 import type { Place } from '../lib/types';
 import { useFavorites } from '../state/favorites';
 import { hallColor, size, theme } from '../theme';
 import { Icon, type IconName, Mascot, PixelBox, Txt } from './pixel';
+import { useI18n } from '../state/lang';
 
 export function Segmented<T extends string>(props: {
   value: T;
@@ -26,7 +27,7 @@ export function Segmented<T extends string>(props: {
             onPress={() => props.onChange(o.value)}
             style={[styles.segment, active && { backgroundColor: theme.ink }]}
           >
-            <Txt numberOfLines={1} style={{ color: active ? theme.card : theme.ink }}>{o.label}</Txt>
+            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ color: active ? theme.card : theme.ink }}>{o.label}</Txt>
             {o.sub ? <Txt style={{ color: active ? theme.yellow : theme.sub, fontSize: size.small }}>{o.sub}</Txt> : null}
           </Pressable>
         );
@@ -36,11 +37,12 @@ export function Segmented<T extends string>(props: {
 }
 
 export function DayPicker({ day, onChange }: { day: string; onChange: (d: string) => void }) {
+  const { t } = useI18n();
   return (
     <Segmented
       value={day}
       onChange={onChange}
-      options={[{ value: '', label: '三天', sub: '总览' }, ...DAYS.map((d) => ({ value: d as string, label: `12/${d}`, sub: WEEKDAY[d] }))]}
+      options={[{ value: '', label: t.allDays, sub: t.overview }, ...DAYS.map((d) => ({ value: d as string, label: `12/${d}`, sub: t.weekday[d] }))]}
     />
   );
 }
@@ -71,8 +73,9 @@ export function Tag({ label, color }: { label: string; color: string }) {
 }
 
 export function BoothBadge({ place, large }: { place: Place; large?: boolean }) {
-  const zone = place.hall.startsWith('west') ? '西' : place.hall.startsWith('south') ? '南' : place.kind === 'circle' ? '同人' : '摄影';
-  const number = place.booth || (place.kind === 'area' ? '区' : '?');
+  const { lang } = useI18n();
+  const zone = place.hall.startsWith('west') ? (lang === 'en' ? 'W' : '西') : place.hall.startsWith('south') ? (lang === 'en' ? 'S' : '南') : place.kind === 'circle' ? (lang === 'en' ? 'Circle' : '同人') : lang === 'en' ? 'Photo' : lang === 'ja' ? '撮影' : '摄影';
+  const number = place.booth || (place.kind === 'area' ? (lang === 'en' ? '★' : '区') : '?');
   return (
     <PixelBox color={hallColor(place.hall)} style={[styles.badge, large && styles.badgeLarge]} contentStyle={styles.badgeContent}>
       <Txt style={styles.badgeZone}>{zone}</Txt>
@@ -95,8 +98,9 @@ export function CoserFavoriteButton({ coser, size }: { coser: SavedCoser; size?:
 }
 
 function HeartButton({ on, name = '', size: s = 26, onPress }: { on: boolean; name?: string; size?: number; onPress: () => void }) {
+  const { t } = useI18n();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={(on ? '取消收藏' : '收藏') + name} hitSlop={12} onPress={onPress}>
+    <Pressable accessibilityRole="button" accessibilityLabel={(on ? t.unfavorite : t.favorite)(name)} hitSlop={12} onPress={onPress}>
       <Icon name={on ? 'heartFill' : 'heart'} size={s} color={on ? theme.accent : theme.sub} />
     </Pressable>
   );
@@ -120,7 +124,7 @@ export function Button(props: { label: string; onPress: () => void; icon?: IconN
       {({ pressed }) => (
         <PixelBox color={color} shadow={!pressed} contentStyle={styles.button}>
           {props.icon ? <Icon name={props.icon} size={18} color={text} /> : null}
-          <Txt style={{ color: text }}>{props.label}</Txt>
+          <Txt style={{ color: text, flexShrink: 1, textAlign: 'center' }}>{props.label}</Txt>
         </PixelBox>
       )}
     </Pressable>
@@ -133,7 +137,7 @@ export function LinkButton({ label, url }: { label: string; url: string }) {
   return (
     <Pressable accessibilityRole="link" onPress={() => openUrl(url)}>
       <PixelBox unit={2} contentStyle={styles.link}>
-        <Txt style={{ fontSize: size.small }}>{label}</Txt>
+        <Txt style={{ fontSize: size.small, flexShrink: 1 }}>{label}</Txt>
         <Icon name="link" size={12} color={theme.sub} />
       </PixelBox>
     </Pressable>

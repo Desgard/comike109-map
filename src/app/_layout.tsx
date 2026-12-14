@@ -8,6 +8,7 @@ import { FavoritesProvider } from '../state/favorites';
 import { FiltersProvider } from '../state/filters';
 import { UpdateProvider } from '../state/update';
 import { theme } from '../theme';
+import { LangProvider } from '../state/lang';
 
 const navigation = {
   ...DefaultTheme,
@@ -22,6 +23,7 @@ export default function RootLayout() {
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg, paddingLeft: duo ? 0 : insets.left, paddingRight: duo ? 0 : insets.right }}>
       <ThemeProvider value={navigation}>
+        <LangProvider>
         <DataProvider>
           <FavoritesProvider>
             <FiltersProvider>
@@ -32,6 +34,7 @@ export default function RootLayout() {
             </FiltersProvider>
           </FavoritesProvider>
         </DataProvider>
+        </LangProvider>
       </ThemeProvider>
     </GestureHandlerRootView>
   );

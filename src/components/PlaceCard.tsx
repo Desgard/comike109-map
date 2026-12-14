@@ -7,10 +7,14 @@ import { theme, size } from '../theme';
 import { PixelBox, Txt } from './pixel';
 import { Thumb } from './RemoteImage';
 import { BoothBadge, FavoriteButton, Tag } from './ui';
+import { useI18n } from '../state/lang';
 
 export const PlaceCard = memo(function PlaceCard({ place, day }: { place: Place; day: string }) {
   const router = useRouter();
   const s = summarize(place, day);
+  const { t, label, placeName } = useI18n();
+  const name = placeName(place);
+  const sub = place.original && place.original !== name ? place.original : label(zoneName(place.hall));
   const thumbs = [...new Set(place.entries.filter((e) => !isPerk(e) && e.photo).map((e) => e.photo))].slice(0, 4);
   return (
     <Pressable
@@ -22,13 +26,13 @@ export const PlaceCard = memo(function PlaceCard({ place, day }: { place: Place;
         <PixelBox shadow color={pressed ? theme.sunken : theme.card} contentStyle={styles.row}>
           <BoothBadge place={place} />
           <View style={styles.body}>
-            <Txt style={styles.name} numberOfLines={2}>{place.name}</Txt>
-            <Txt style={styles.sub} numberOfLines={1}>{place.original || zoneName(place.hall)}</Txt>
+            <Txt style={styles.name} numberOfLines={2}>{name}</Txt>
+            <Txt style={styles.sub} numberOfLines={1}>{sub}</Txt>
             <View style={styles.tags}>
-              {s.cosers ? <Tag label={`COS ${s.cosers}人`} color={theme.cos} /> : s.cos ? <Tag label="COS待公布" color={theme.cos} /> : null}
-              {s.free ? <Tag label="无料" color={theme.free} /> : null}
-              {s.photo ? <Tag label="合照" color={theme.photo} /> : null}
-              {s.event ? <Tag label="活动/特典" color={theme.event} /> : null}
+              {s.cosers ? <Tag label={t.cosers(s.cosers)} color={theme.cos} /> : s.cos ? <Tag label={t.cosTba} color={theme.cos} /> : null}
+              {s.free ? <Tag label={t.free} color={theme.free} /> : null}
+              {s.photo ? <Tag label={t.groupPhoto} color={theme.photo} /> : null}
+              {s.event ? <Tag label={t.eventBonus} color={theme.event} /> : null}
             </View>
             {thumbs.length ? (
               <View style={styles.thumbs}>

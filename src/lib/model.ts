@@ -3,7 +3,6 @@ import { site } from './site';
 import type { Dataset, EventRecord, PerkKind, Place, PlaceKind } from './types';
 
 export const DAYS = ['29', '30', '31'] as const;
-export const WEEKDAY: Record<string, string> = { '29': '周二', '30': '周三', '31': '周四' };
 
 export const isPin = (e: EventRecord) => e.id.startsWith('mapxy-');
 export const isPerk = (e: EventRecord) => e.id.startsWith('perks-');
@@ -36,11 +35,8 @@ export interface QuickCard {
 }
 export interface QuickGroup {
   day: string;
-  title: string;
   cards: QuickCard[];
 }
-
-const DAY_TITLE: Record<string, string> = { '29': '12/29 · 第一天', '30': '12/30 · 第二天', '31': '12/31 · 第三天' };
 
 /** 网页点地图摊位后的「COS 快览」:只列已确认的出演,按天分组,同人同角色去重。 */
 export function quickGroups(p: Place, day: string): QuickGroup[] {
@@ -61,10 +57,10 @@ export function quickGroups(p: Place, day: string): QuickGroup[] {
   for (const d of day ? [day] : DAYS) {
     const list = rows.filter((e) => e.dates.includes(d));
     // 单日视图即使没人也要给出「暂无」
-    if (list.length || day) groups.push({ day: d, title: DAY_TITLE[d], cards: cards(list, d) });
+    if (list.length || day) groups.push({ day: d, cards: cards(list, d) });
   }
   const unknown = rows.filter((e) => !e.dates.length);
-  if (unknown.length) groups.push({ day: '', title: '日期待公布', cards: cards(unknown, '') });
+  if (unknown.length) groups.push({ day: '', cards: cards(unknown, '') });
   return groups;
 }
 
@@ -72,11 +68,13 @@ export function quickGroups(p: Place, day: string): QuickGroup[] {
 export const areaCast = (events: EventRecord[], hall: string) =>
   events.filter((e) => e.hall === hall && !e.id.endsWith('-area') && !isPerk(e) && !isPin(e) && !isProgram(e) && (e.state === 'confirmed' || e.state === 'cancelled'));
 
-export function timing(e: EventRecord, day: string): string {
+const TIMING_ZH = { sep: '、', timeTba: '时段待公布', dateTimeTba: '日期／时段待公布' };
+
+export function timing(e: EventRecord, day: string, words = TIMING_ZH): string {
   const slots = e.slots.filter((s) => !day || s.startsWith(day + ' '));
   if (slots.length) return slots.map((s) => '12/' + s).join(' · ');
-  if (e.dates.length) return e.dates.map((d) => '12/' + d).join('、') + ' · 时段待公布';
-  return '日期／时段待公布';
+  if (e.dates.length) return e.dates.map((d) => '12/' + d).join(words.sep) + ' · ' + words.timeTba;
+  return words.dateTimeTba;
 }
 
 export const normalizeName = (s: string) => (s ?? '').normalize('NFKC').replace(/[\s・]/g, '').toLowerCase();
@@ -182,6 +180,8 @@ export interface CoserRow {
   key: string;
   name: string;
   characters: string[];
+  /** 角色原名;characters 优先用中文名 */
+  originals: string[];
   place: Place;
   dates: string[];
   slots: string[];
@@ -197,11 +197,12 @@ export function coserRows(places: Place[], day: string): CoserRow[] {
       const key = `${place.id}|${normalizeName(e.coser)}`;
       let row = rows.get(key);
       if (!row) {
-        row = { key, name: e.coser, characters: [], place, dates: [], slots: [], photo: '' };
+        row = { key, name: e.coser, characters: [], originals: [], place, dates: [], slots: [], photo: '' };
         rows.set(key, row);
       }
       const role = chineseRole(e) || e.character;
       if (role && !row.characters.includes(role)) row.characters.push(role);
+      if (e.character && !row.originals.includes(e.character)) row.originals.push(e.character);
       for (const d of e.dates) if (!row.dates.includes(d)) row.dates.push(d);
       for (const s of e.slots) if ((!day || s.startsWith(day + ' ')) && !row.slots.includes(s)) row.slots.push(s);
       row.photo ||= e.photo;

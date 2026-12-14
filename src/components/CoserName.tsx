@@ -6,6 +6,7 @@ import type { EventRecord } from '../lib/types';
 import { useData } from '../state/data';
 import { theme } from '../theme';
 import { Txt } from './pixel';
+import { useI18n } from '../state/lang';
 
 export function useOpenProfile() {
   const router = useRouter();
@@ -15,10 +16,11 @@ export function useOpenProfile() {
 export function CoserName({ event, style }: { event: EventRecord; style?: StyleProp<TextStyle> }) {
   const { places } = useData();
   const open = useOpenProfile();
+  const { t, label } = useI18n();
   const key = isNamedPerson(event) ? profileKeyFor(places, event) : undefined;
-  if (!key) return <Txt style={style}>{event.coser}</Txt>;
+  if (!key) return <Txt style={style}>{label(event.coser)}</Txt>;
   return (
-    <Pressable accessibilityRole="link" accessibilityLabel={`${event.coser}的资料`} hitSlop={6} onPress={() => open(key)}>
+    <Pressable accessibilityRole="link" accessibilityLabel={t.profileOf(event.coser)} hitSlop={6} onPress={() => open(key)}>
       <Txt style={[style, { color: theme.accent }]}>{event.coser} ›</Txt>
     </Pressable>
   );

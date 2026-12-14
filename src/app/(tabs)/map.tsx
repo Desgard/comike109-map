@@ -16,8 +16,7 @@ import { useData } from '../../state/data';
 import { useFavorites } from '../../state/favorites';
 import { useFilters } from '../../state/filters';
 import { size, theme } from '../../theme';
-
-const contents: [Content, string][] = [['', '全部'], ['cos', 'COS'], ['free', '无料'], ['photo', '合照'], ['event', '活动'], ['purchase', '特典']];
+import { useI18n } from '../../state/lang';
 
 /** 宽屏时右侧展台面板的宽度 */
 const SIDE_WIDTH = 390;
@@ -32,6 +31,8 @@ function MapContent() {
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const { places, data } = useData();
   const { ids } = useFavorites();
+  const { t, label, placeName } = useI18n();
+  const contents: [Content, string][] = [['', t.all], ['cos', 'COS'], ['free', t.free], ['photo', t.groupPhoto], ['event', t.event], ['purchase', t.bonus]];
   const { filters, setFilters } = useFilters();
   const [floor, setFloor] = useState<FloorKey>('w');
   const [areas, setAreas] = useState(false);
@@ -57,10 +58,10 @@ function MapContent() {
         ? undefined
         : filters.content === 'free' ? theme.free : filters.content === 'photo' ? theme.photo
         : s.cos ? theme.cos : s.free || s.photo || s.event ? theme.free : filters.content || filters.day || filters.query || filters.region ? theme.other : undefined;
-      result.set(num, { name: p.name, color, favorite: ids.has(p.id) });
+      result.set(num, { name: placeName(p), color, favorite: ids.has(p.id) });
     }
     return result;
-  }, [places, byBooth, filters, ids]);
+  }, [places, byBooth, filters, ids, placeName]);
 
   const place = byBooth.get(selected);
   const close = useCallback(() => setSelected(''), []);
@@ -75,7 +76,7 @@ function MapContent() {
         setFloor(v);
         setFocusToken('');
       }}
-      options={[...(['w', 's'] as const).map((f) => ({ value: f, label: site.floorDefs[f].label })), { value: 'areas' as const, label: '摄影区' }]}
+      options={[...(['w', 's'] as const).map((f) => ({ value: f, label: label(site.floorDefs[f].label) })), { value: 'areas' as const, label: t.photoAreas }]}
     />
   );
   if (areas) {
@@ -101,18 +102,18 @@ function MapContent() {
             // 搜索词和区域是在列表页选的,地图上看不到入口,这里要说明并能清掉
             <Pressable accessibilityRole="button" onPress={() => setFilters({ query: '', region: '' })} style={styles.filtering}>
               <Txt style={styles.small} numberOfLines={1}>
-                列表的{filters.query.trim() ? `搜索「${filters.query.trim()}」` : '区域筛选'}还在生效 · <Txt style={[styles.small, { color: theme.accent }]}>点此清除</Txt>
+                {filters.query.trim() ? t.stillSearching(filters.query.trim()) : t.stillRegion} · <Txt style={[styles.small, { color: theme.accent }]}>{t.tapToClear}</Txt>
               </Txt>
             </Pressable>
           ) : null}
           <View style={styles.legend}>
-            {([[theme.cos, 'COS'], [theme.free, '无料/活动']] as const).map(([color, label]) => (
-              <View key={label} style={styles.legendItem}>
+            {([[theme.cos, 'COS'], [theme.free, t.legendFree]] as const).map(([color, text]) => (
+              <View key={text} style={styles.legendItem}>
                 <View style={[styles.dot, { backgroundColor: color }]} />
-                <Txt style={styles.small}>{label}</Txt>
+                <Txt style={styles.small}>{text}</Txt>
               </View>
             ))}
-            <Txt style={[styles.small, { marginLeft: 'auto' }]}>标出 {count} 个</Txt>
+            <Txt style={[styles.small, { marginLeft: 'auto' }]}>{t.marked(count)}</Txt>
           </View>
         </>
       )}
@@ -125,7 +126,7 @@ function MapContent() {
           onPress={() => openUrl(data.mapUrl ? data.mapUrl + (floor === 'w' ? '#page=10' : '#page=12') : 'https://www2.comiket.co.jp/info-a/C109/C109kigyou/')}
           style={styles.footnote}
         >
-          <Txt style={[styles.small, { textAlign: 'center' }]}>点展位看出演 · 示意图 · <Txt style={[styles.small, { color: theme.accent }]}>官方配置图PDF ›</Txt></Txt>
+          <Txt style={[styles.small, { textAlign: 'center' }]}>{t.mapHint}<Txt style={[styles.small, { color: theme.accent }]}>{t.officialPdf}</Txt></Txt>
         </Pressable>
       )}
     </View>

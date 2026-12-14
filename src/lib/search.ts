@@ -1,16 +1,17 @@
 // 多语言搜索、联想和名录排序。移植自原网页。纯函数。
 import { activeOn, chineseRole, type Filters, hasContent, inRegion, isPerk, isPin, isProgram, roleLabel, zoneName } from './model';
+import { fixedLabel } from './i18n';
 import { handleName, personMeta, type Profile } from './profiles';
 import { site } from './site';
 import { fold, kana, rankSearch, romanize, searchTerms, splitAliases } from './text';
 import type { EventRecord, Place } from './types';
 
-export type SuggestionKind = '展台' | '摄影区' | 'Coser' | '角色';
+export type SuggestionKind = 'booth' | 'area' | 'coser' | 'role';
 export interface Suggestion {
   key: string;
   kind: SuggestionKind;
+  /** 中文界面的显示名,也用于排序;地点说明由界面按语言拼 */
   label: string;
-  meta: string;
   terms: string[];
   /** 只在来源页名单上、没有出演记录的人为空 */
   place?: Place;
@@ -24,30 +25,28 @@ function placeSuggestions(p: Place): Suggestion[] {
   if (rows) return rows;
   rows = [];
   const seen = new Set<string>();
-  const add = (kind: SuggestionKind, label: string, meta: string, terms: (string | undefined | string[])[], event?: EventRecord) => {
-    const key = `${kind}|${p.id}|${fold(label)}|${kind === '角色' ? fold(event!.coser) : ''}`;
+  const add = (kind: SuggestionKind, label: string, terms: (string | undefined | string[])[], event?: EventRecord) => {
+    const key = `${kind}|${p.id}|${fold(label)}|${kind === 'role' ? fold(event!.coser) : ''}`;
     if (!label || seen.has(key)) return;
     seen.add(key);
-    rows!.push({ key, kind, label, meta, terms: searchTerms(label, ...terms), place: p, event });
+    rows!.push({ key, kind, label, terms: searchTerms(label, ...terms), place: p, event });
   };
-  const hall = zoneName(p.hall);
-  const location = [hall, p.booth ? (p.kind === 'circle' ? p.booth : `#${p.booth}`) : ''].filter(Boolean).join(' · ');
+  const halls = [zoneName(p.hall), fixedLabel('en', zoneName(p.hall)), fixedLabel('ja', zoneName(p.hall))];
   const [reading, aliases] = site.boothSearch[p.booth] ?? [];
   if (p.kind === 'corp' || p.kind === 'area') {
     const brands = [...new Set(p.entries.map((e) => e.brand))];
-    add(p.kind === 'corp' ? '展台' : '摄影区', p.name, location, [p.booth, p.id, p.original, hall, reading, splitAliases(aliases), brands]);
+    add(p.kind === 'corp' ? 'booth' : 'area', p.name, [p.booth, p.id, p.original, halls, reading, splitAliases(aliases), brands]);
   }
   for (const e of p.entries) {
     if (isPin(e) || isPerk(e) || isProgram(e) || e.id === 'park-area' || /待公布|待核实/.test(e.coser)) continue;
     const [jp, other] = personMeta(e.coser);
-    const brief = `${p.name} · ${location}`;
-    add('Coser', e.coser, brief, [jp, splitAliases(other), handleName(e.profile)], e);
+    add('coser', e.coser, [jp, splitAliases(other), handleName(e.profile)], e);
     if (e.character && !/待公布|未公布|未确认/.test(e.character)) {
       const labels = [e.character, chineseRole(e), ...e.character.split(/\s*[/／]\s*/)].filter(Boolean);
       const translated = Object.entries(site.roleSearch)
         .filter(([name]) => (name.length <= 3 ? labels.some((x) => fold(x) === fold(name)) : labels.some((x) => x.includes(name))))
         .flatMap(([, value]) => splitAliases(value));
-      add('角色', roleLabel(e), `${e.coser} · ${brief}`, [labels, translated], e);
+      add('role', roleLabel(e), [labels, translated], e);
     }
   }
   placeCache.set(p, rows);
@@ -59,9 +58,9 @@ export function suggest(places: Place[], query: string, limit = 10): Suggestion[
   if (!q) return [];
   const all = places.flatMap(placeSuggestions);
   for (const [name, url] of site.watch) {
-    if (all.some((x) => x.kind === 'Coser' && fold(x.label) === fold(name))) continue;
+    if (all.some((x) => x.kind === 'coser' && fold(x.label) === fold(name))) continue;
     const [jp, other] = personMeta(name);
-    all.push({ key: `watch|${name}`, kind: 'Coser', label: name, meta: '出展待核实', terms: searchTerms(name, jp, splitAliases(other), handleName(url)) });
+    all.push({ key: `watch|${name}`, kind: 'coser', label: name, terms: searchTerms(name, jp, splitAliases(other), handleName(url)) });
   }
   return all
     .map((x) => ({ x, n: rankSearch(q, x.terms) }))

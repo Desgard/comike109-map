@@ -5,16 +5,18 @@ import { useOpenProfile } from './CoserName';
 import { PixelBox, Txt } from './pixel';
 import { Portrait } from './Portrait';
 import { CoserFavoriteButton } from './ui';
+import { useI18n } from '../state/lang';
 
 export function ProfileCard({ profile }: { profile: Profile }) {
   const open = useOpenProfile();
+  const { t } = useI18n();
   return (
     <Pressable accessibilityRole="button" onPress={() => open(profile.key)} style={styles.wrap}>
       <PixelBox shadow contentStyle={styles.row}>
         <Portrait url={portraitOf(profile)?.photo} name={profile.name} />
         <View style={{ flex: 1, gap: 5 }}>
           <Txt style={{ fontSize: size.large }}>{profile.name}</Txt>
-          <Txt style={styles.meta}>{profile.events.length ? `${profile.events.length} 项公开记录` : 'C109 待核实'}</Txt>
+          <Txt style={styles.meta}>{profile.events.length ? t.records(profile.events.length) : t.unverified}</Txt>
         </View>
         <CoserFavoriteButton coser={profile} />
       </PixelBox>

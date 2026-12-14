@@ -6,24 +6,23 @@ import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGesture
 import Svg, { Path, Rect } from 'react-native-svg';
 import { type Box, type Camera, clampCamera, fitScale, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
 import { useLayout } from '../lib/layout';
-import { areaCast, timing } from '../lib/model';
+import { areaCast } from '../lib/model';
 import { site } from '../lib/site';
 import { useData } from '../state/data';
 import { size, theme } from '../theme';
 import { PixelBox, Txt } from './pixel';
 import { Card, Chips, IconButton, LinkButton } from './ui';
+import { useI18n } from '../state/lang';
 
 /** 官方区域图的原始尺寸,areas[*].box 以它为坐标 */
 const POSTER = { width: 1414, height: 1000 };
-// 网页里防灾公园示意图的文字(x, y 为基线)
-const PARK_LABELS: [number, number, string][] = [
-  [127, 81, '有明入口'], [119, 145, '有明医院'], [273, 157, 'COS 广场'], [269, 180, '南侧草地'],
-  [229, 267, '南口'], [341, 269, '东南口'], [171, 302, '东京 Big Sight 方向'],
-];
+// 网页里防灾公园示意图的文字位置(x, y 为基线),顺序对应 parkLabels
+const PARK_LABELS: [number, number][] = [[127, 81], [119, 145], [273, 157], [269, 180], [229, 267], [341, 269], [171, 302]];
 
 export function PhotoAreas() {
   const { height, wide } = useLayout();
   const { data } = useData();
+  const { t, label, timing } = useI18n();
   const [key, setKey] = useState('all');
   const area = site.areas[key];
   const cast = key === 'all' ? [] : areaCast(data.events, key);
@@ -31,14 +30,14 @@ export function PhotoAreas() {
 
   return (
     <View style={{ flex: 1 }}>
-      <Chips value={key} options={Object.entries(site.areas).map(([k, a]): [string, string] => [k, a.name])} onChange={setKey} />
+      <Chips value={key} options={Object.entries(site.areas).map(([k, a]): [string, string] => [k, label(a.name)])} onChange={setKey} />
       <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
       <View style={wide ? { flex: 1 } : null}>
         <AreaView key={key} area={key} height={Math.round(height * (wide ? 0.6 : 0.38))} />
       </View>
       <ScrollView key={`info-${key}`} style={wide ? { flexGrow: 0, width: 360 } : null} contentContainerStyle={styles.info}>
         <Card>
-          <Txt style={styles.title}>{area.name}</Txt>
+          <Txt style={styles.title}>{label(area.name)}</Txt>
           {area.where ? <Txt>{area.where}</Txt> : null}
           {area.hint ? <Txt>{area.hint}</Txt> : null}
           {area.hours ? (
@@ -46,44 +45,44 @@ export function PhotoAreas() {
               {area.hours.map((h, i) => (
                 <View key={i} style={styles.dayCell}>
                   <Txt style={styles.sub}>12/{29 + i}</Txt>
-                  <Txt style={styles.sub}>{h}</Txt>
+                  <Txt style={styles.sub}>{label(h)}</Txt>
                 </View>
               ))}
             </View>
           ) : null}
           {key === 'park' ? (
-            <Txt style={styles.sub}>禁止展开或使用灯架、三脚架和反光板;无更衣室。这里是位置示意,活动范围请以主办方原图为准。</Txt>
+            <Txt style={styles.sub}>{t.parkNote}</Txt>
           ) : key !== 'all' ? (
-            <Txt style={styles.sub}>拥挤时可能限制灯架、三脚架和反光板;开放时间可因天气和人流调整。</Txt>
+            <Txt style={styles.sub}>{t.areaNote}</Txt>
           ) : null}
-          <Txt style={styles.sub}>时间为日本时间。区域开放时间不代表 Coser 出场时间。</Txt>
+          <Txt style={styles.sub}>{t.jstNote}</Txt>
           <View style={styles.links}>
             {key === 'park' ? (
               <>
-                <LinkButton label="主办方地图原图" url={`${park}img/map-all.jpg`} />
-                <LinkButton label="防灾公园活动与规则" url={`${park}#chui`} />
+                <LinkButton label={t.parkOriginal} url={`${park}img/map-all.jpg`} />
+                <LinkButton label={t.parkRules} url={`${park}#chui`} />
               </>
             ) : (
               <>
-                <LinkButton label="Comiket 官方原图" url={guide} />
-                <LinkButton label="开放时段及拍摄指南" url={pdf} />
+                <LinkButton label={t.comiketOriginal} url={guide} />
+                <LinkButton label={t.photoGuide} url={pdf} />
               </>
             )}
           </View>
         </Card>
         {key === 'all' ? null : (
           <Card>
-            <Txt style={styles.title}>已公开的 Coser 出场时间</Txt>
+            <Txt style={styles.title}>{t.publicTimes}</Txt>
             {cast.length ? (
               cast.map((e) => (
                 <View key={e.id} style={{ gap: 2 }}>
-                  <Txt>{e.coser}</Txt>
-                  <Txt style={styles.slot}>{e.state === 'cancelled' ? '已取消' : timing(e, '')}</Txt>
-                  {e.source ? <LinkButton label="原始公告" url={e.source} /> : null}
+                  <Txt>{label(e.coser)}</Txt>
+                  <Txt style={styles.slot}>{e.state === 'cancelled' ? t.cancelled : timing(e, '')}</Txt>
+                  {e.source ? <LinkButton label={t.linkSource} url={e.source} /> : null}
                 </View>
               ))
             ) : (
-              <Txt style={styles.sub}>暂未收录地点明确的公开出场公告。</Txt>
+              <Txt style={styles.sub}>{t.noPublicTimes}</Txt>
             )}
           </Card>
         )}
@@ -95,6 +94,7 @@ export function PhotoAreas() {
 
 function AreaView({ area, height }: { area: string; height: number }) {
   const [x, y, w, h] = site.areas[area].box;
+  const { t, label } = useI18n();
   const box: Box = { x, y, w, h };
   const [view, setView] = useState<Size | null>(null);
   const [camera, setCamera] = useState<Camera>({ cx: x + w / 2, cy: y + h / 2, scale: 0 });
@@ -123,7 +123,7 @@ function AreaView({ area, height }: { area: string; height: number }) {
   return (
     <PixelBox style={styles.frame} contentStyle={{ height }}>
       <GestureDetector gesture={gesture}>
-        <View style={styles.canvas} onLayout={onLayout} collapsable={false} accessibilityLabel={`${site.areas[area].name}地图`}>
+        <View style={styles.canvas} onLayout={onLayout} collapsable={false} accessibilityLabel={t.areaMap(label(site.areas[area].name))}>
           {!ready ? null : area === 'park' ? (
             <>
               <Svg width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
@@ -132,13 +132,13 @@ function AreaView({ area, height }: { area: string; height: number }) {
                 <Path d="M264 127H384L369 211L324 235H277L300 205L271 189Z" fill={theme.yellow} stroke={theme.ink} strokeWidth={3} />
                 <Rect x={110} y={99} width={92} height={105} fill={theme.sunken} stroke={theme.ink} strokeWidth={1} />
               </Svg>
-              <Txt style={[styles.pin, toScreen(12, 12)]}>防灾公园 · 位置示意(非比例)</Txt>
-              {PARK_LABELS.map(([px, py, label]) => (
-                <Txt key={label} style={[styles.pin, toScreen(px - 6, py - 14)]}>{label}</Txt>
+              <Txt style={[styles.pin, toScreen(12, 12)]}>{t.parkCaption}</Txt>
+              {PARK_LABELS.map(([px, py], i) => (
+                <Txt key={i} style={[styles.pin, toScreen(px - 6, py - 14)]}>{t.parkLabels[i]}</Txt>
               ))}
             </>
           ) : failed ? (
-            <Txt style={styles.offline}>官方区域图还没缓存到本机。联网打开一次,或在「资料」页预下载。</Txt>
+            <Txt style={styles.offline}>{t.areaOffline}</Txt>
           ) : (
             <Image
               source={site.areaLinks.guide}
@@ -151,9 +151,9 @@ function AreaView({ area, height }: { area: string; height: number }) {
         </View>
       </GestureDetector>
       <View style={styles.controls}>
-        <IconButton icon="plus" label="放大" onPress={zoom(1.5)} />
-        <IconButton icon="minus" label="缩小" onPress={zoom(1 / 1.5)} />
-        <IconButton icon="full" label="看全图" onPress={() => move((c) => ({ ...c, scale: 0 }))} />
+        <IconButton icon="plus" label={t.zoomIn} onPress={zoom(1.5)} />
+        <IconButton icon="minus" label={t.zoomOut} onPress={zoom(1 / 1.5)} />
+        <IconButton icon="full" label={t.fit} onPress={() => move((c) => ({ ...c, scale: 0 }))} />
       </View>
     </PixelBox>
   );

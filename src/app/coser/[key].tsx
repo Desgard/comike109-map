@@ -6,11 +6,12 @@ import { Icon, Txt } from '../../components/pixel';
 import { Photo } from '../../components/RemoteImage';
 import { Sides } from '../../components/Sides';
 import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
-import { activeOn, isActiveState, roleLabel, timing, zoneName } from '../../lib/model';
+import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { type Account, accountHandle, accountsFor, type Appearance, personMeta, portraitOf, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
 import { useData } from '../../state/data';
 import { size, theme } from '../../theme';
+import { useI18n } from '../../state/lang';
 
 export default function CoserScreen() {
   return <Sides edges={['left', 'right']}><CoserContent /></Sides>;
@@ -21,14 +22,15 @@ function CoserContent() {
   const insets = useSafeAreaInsets();
   const { key } = useLocalSearchParams<{ key: string }>();
   const { places } = useData();
+  const { t } = useI18n();
   const [day, setDay] = useState('');
   const profile = profileIndex(places).all.get(key);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
   const bar = (
     <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>
-      <IconButton icon="back" label="返回" onPress={back} />
-      <Txt style={styles.barTitle}>Coser 资料</Txt>
+      <IconButton icon="back" label={t.back} onPress={back} />
+      <Txt style={styles.barTitle}>{t.coserTitle}</Txt>
     </View>
   );
 
@@ -36,7 +38,7 @@ function CoserContent() {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         {bar}
-        <Empty text="这位 Coser 已不在最新资料里" />
+        <Empty text={t.coserGone} />
       </View>
     );
 
@@ -57,9 +59,9 @@ function CoserContent() {
           {alternate && alternate.toLowerCase() !== profile.name.toLowerCase() ? <Txt style={styles.sub}>{alternate}</Txt> : null}
           <View style={styles.tags}>
             {profile.events.some((a) => a.event.state === 'confirmed') ? (
-              <Tag label="C109 已有公开出展记录" color={theme.cos} />
+              <Tag label={t.hasRecord} color={theme.cos} />
             ) : (
-              <Tag label="C109 暂未确认出展" color={theme.sub} />
+              <Tag label={t.noRecord} color={theme.sub} />
             )}
           </View>
         </View>
@@ -72,15 +74,15 @@ function CoserContent() {
 
         <Accounts accounts={accounts} />
 
-        <Txt style={styles.heading}>▶ C109 公开出展 · 日本时间</Txt>
+        <Txt style={styles.heading}>{t.appearances}</Txt>
         {!profile.events.length ? (
-          <Empty text="暂未找到本届公开出展公告" />
+          <Empty text={t.noAnnouncement} />
         ) : (
           <>
             <DayPicker day={day} onChange={setDay} />
             {visible.map((a) => <AppearanceCard key={a.event.id} item={a} day={day} />)}
-            {!visible.length ? <Txt style={styles.sub}>这一天暂无已确认出展。</Txt> : null}
-            {day && profile.events.some((a) => !a.event.dates.length) ? <Txt style={styles.sub}>日期尚未公布的活动可在「三天总览」里看。</Txt> : null}
+            {!visible.length ? <Txt style={styles.sub}>{t.noneThisDay}</Txt> : null}
+            {day && profile.events.some((a) => !a.event.dates.length) ? <Txt style={styles.sub}>{t.undatedNote}</Txt> : null}
           </>
         )}
       </ScrollView>
@@ -90,31 +92,32 @@ function CoserContent() {
 
 function Accounts({ accounts }: { accounts: Account[] }) {
   const [open, setOpen] = useState(false);
+  const { t, label: fixed } = useI18n();
   const sources = [...new Map(accounts.filter((a) => a.source).map((a) => [a.source, a.label]))];
   return (
     <Card>
-      <Txt style={styles.heading}>本人公开账号</Txt>
+      <Txt style={styles.heading}>{t.accounts}</Txt>
       {accounts.length ? (
         <>
           <View style={styles.links}>
-            {accounts.map((a) => <LinkButton key={a.url} label={`${a.label} ${accountHandle(a)}`.trim()} url={a.url} />)}
+            {accounts.map((a) => <LinkButton key={a.url} label={`${fixed(a.label)} ${accountHandle(a)}`.trim()} url={a.url} />)}
           </View>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8} style={styles.toggle} onPress={() => setOpen(!open)}>
-            <Txt style={styles.sub}>账号核实来源</Txt>
+            <Txt style={styles.sub}>{t.accountSources}</Txt>
             <Icon name={open ? 'up' : 'down'} size={16} color={theme.sub} />
           </Pressable>
           {open ? (
             sources.length ? (
               <View style={styles.links}>
-                {sources.map(([url, label]) => <LinkButton key={url} label={`${label} 来源`} url={url} />)}
+                {sources.map(([url, label]) => <LinkButton key={url} label={t.sourceOf(fixed(label))} url={url} />)}
               </View>
             ) : (
-              <Txt style={styles.sub}>来自已核实的本人公开主页。</Txt>
+              <Txt style={styles.sub}>{t.fromHomepage}</Txt>
             )
           ) : null}
         </>
       ) : (
-        <Txt style={styles.sub}>暂未核实公开账号。</Txt>
+        <Txt style={styles.sub}>{t.noAccounts}</Txt>
       )}
     </Card>
   );
@@ -123,34 +126,35 @@ function Accounts({ accounts }: { accounts: Account[] }) {
 function AppearanceCard({ item: { place, event: e }, day }: { item: Appearance; day: string }) {
   const router = useRouter();
   const [reference, setReference] = useState(false);
-  const kind = place.kind === 'circle' ? '同人摊位' : place.kind === 'corp' ? '企业出演' : place.kind === 'area' ? '公开摄影区' : '待核实';
-  const location = place.kind === 'circle' ? (place.booth ? `摊位 ${place.booth}` : '摊位待公布') : `${zoneName(place.hall)}${place.booth ? ` #${place.booth}` : ''}`;
+  const { t, label, placeName, roleName, timing } = useI18n();
+  const kind = place.kind === 'circle' ? t.kindCircle : place.kind === 'corp' ? t.kindCorp : place.kind === 'area' ? t.kindPublic : t.kindPending;
+  const location = place.kind === 'circle' ? t.circleSpot(place.booth) : `${label(zoneName(place.hall))}${place.booth ? ` #${place.booth}` : ''}`;
   return (
     <Card>
       <View style={styles.tags}>
         <Tag label={kind} color={theme.other} />
       </View>
-      <Button label={`${place.name} ›`} color={theme.card} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id, day, tab: 'cos' } })} />
+      <Button label={`${placeName(place)} ›`} color={theme.card} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id, day, tab: 'cos' } })} />
       <Txt style={styles.sub}>{location}</Txt>
-      {e.character && place.kind !== 'circle' ? <Txt>角色 · {roleLabel(e)}</Txt> : null}
+      {e.character && place.kind !== 'circle' ? <Txt>{t.roleLine(roleName(e))}</Txt> : null}
       <View style={styles.time}>
         <Icon name="clock" size={14} color={theme.cos} />
-        <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : '已取消'}</Txt>
+        <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : t.cancelled}</Txt>
       </View>
       {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
       <View style={styles.links}>
-        {e.source ? <LinkButton label="出展原公告" url={e.source} /> : null}
-        {e.reference && e.reference !== e.source ? <LinkButton label="活动／角色来源" url={e.reference} /> : null}
+        {e.source ? <LinkButton label={t.announcement} url={e.source} /> : null}
+        {e.reference && e.reference !== e.source ? <LinkButton label={t.roleSource} url={e.reference} /> : null}
       </View>
       {e.characterImage ? (
         <>
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: reference }} hitSlop={8} style={styles.toggle} onPress={() => setReference(!reference)}>
-            <Txt style={styles.sub}>查看角色参考图</Txt>
+            <Txt style={styles.sub}>{t.showRoleImage}</Txt>
             <Icon name={reference ? 'up' : 'down'} size={16} color={theme.sub} />
           </Pressable>
           {reference ? (
             <View style={styles.gallery}>
-              <Photo url={e.characterImage} caption={e.characterImageLabel || '检索用角色参考图'} />
+              <Photo url={e.characterImage} caption={e.characterImageLabel || t.searchRoleImage} />
             </View>
           ) : null}
         </>

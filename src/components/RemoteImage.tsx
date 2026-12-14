@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { size, theme } from '../theme';
 import { Txt } from './pixel';
 import { openUrl } from './ui';
+import { useI18n } from '../state/lang';
 
 export function Thumb({ url, style, fit = 'cover' }: { url: string; style: ImageProps['style']; fit?: 'cover' | 'contain' }) {
   return (
@@ -38,6 +39,7 @@ export function CropImage(props: { url: string; source: [number, number]; box: n
 
 export function Photo({ url, caption }: { url: string; caption: string }) {
   const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
   // 按图片实际比例撑开,过长/过宽的限幅
@@ -52,7 +54,7 @@ export function Photo({ url, caption }: { url: string; caption: string }) {
       >
         {failed ? (
           <View style={styles.failed}>
-            <Txt style={styles.failedText}>图片未缓存{'\n'}点此打开原图</Txt>
+            <Txt style={styles.failedText}>{t.notCached}</Txt>
           </View>
         ) : (
           <Image
@@ -69,7 +71,7 @@ export function Photo({ url, caption }: { url: string; caption: string }) {
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
         <Pressable style={styles.viewer} onPress={() => setOpen(false)}>
           <Image source={url} style={styles.full} contentFit="contain" cachePolicy="disk" />
-          <Txt style={[styles.viewerText, { paddingBottom: insets.bottom + 16 }]}>{caption} · 点任意处关闭</Txt>
+          <Txt style={[styles.viewerText, { paddingBottom: insets.bottom + 16 }]}>{t.tapToClose(caption)}</Txt>
         </Pressable>
       </Modal>
     </View>

@@ -1,0 +1,275 @@
+// 界面文字:中文 / English / 日本語。纯函数,tests/ 覆盖。
+// 展台名、Coser 名、角色名保持原文;数据里的说明性文字(公告备注、图片说明等)没有译文,照原样显示。
+import { chineseRole, roleLabel, timing } from './model';
+import type { EventRecord, Place } from './types';
+
+export type Lang = 'zh' | 'en' | 'ja';
+export const LANGS: [Lang, string][] = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
+
+/** 系统语言代码(如 zh-Hans-JP、ja_JP)→ 界面语言;中、日以外用英文 */
+export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.test(locale ?? '') ? 'zh' : /^ja\b|^ja_/i.test(locale ?? '') ? 'ja' : 'en');
+
+const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+const zh = {
+  sep: '、',
+  // 标签栏与页头
+  tabBooths: '展台', tabMap: '地图', tabFavorites: '收藏', tabInfo: '资料',
+  viewBooths: '展台', viewCast: '出演', viewRoster: '名单',
+  offlinePrefix: '离线 ', updated: (time: string) => `更新 ${time}`,
+  // 日期
+  allDays: '三天', overview: '总览',
+  weekday: { '29': '周二', '30': '周三', '31': '周四' } as Record<string, string>,
+  dayTitle: { '29': '12/29 · 第一天', '30': '12/30 · 第二天', '31': '12/31 · 第三天' } as Record<string, string>,
+  dateTba: '日期待公布', timeTba: '时段待公布', dateTimeTba: '日期／时段待公布',
+  // 筛选与排序
+  allHalls: '全部馆', westHalls: '西馆', southHalls: '南馆', otherHalls: '摄影区/同人',
+  allTypes: '全部类型', all: '全部', cosAppearance: 'COS 出演', free: '无料', groupPhoto: '合照', instantPhoto: '拍立得', liveEvent: '现场活动', purchaseBonus: '购买特典', event: '活动', bonus: '特典',
+  byHall: '按展馆', boothAz: '企业 A–Z', boothKana: '企业五十音', coserAz: 'Coser A–Z', coserKana: 'Coser 五十音',
+  kanaNote: '没有可靠日文读音的名字排在末尾。',
+  // 搜索
+  searchAll: '展台/Coser/角色,中日英都行', searchRoster: '艺名、罗马字或账号', clearSearch: '清除搜索',
+  suggestions: '联想结果', noSuggestions: '没有联想结果,可换用简称、罗马字或展台编号', closeSuggestions: '收起联想',
+  kindBooth: '展台', kindArea: '摄影区', kindCoser: 'Coser', kindRole: '角色', unconfirmed: '出展待核实',
+  // 列表
+  sectionRoster: 'Coser 名单', sectionCast: '出演阵容', sectionCorp: (mode: 'az' | 'kana') => `企业展台 · ${mode === 'az' ? 'A–Z' : '五十音'}`, sectionOther: '公开拍摄区及其他',
+  emptyRoster: '没有符合条件的 Coser', emptyList: '没有符合条件的结果\n换个日期或类型试试',
+  roleTba: '角色待公布', cosers: (n: number) => `COS ${n}人`, cosTba: 'COS待公布', eventBonus: '活动/特典',
+  records: (n: number) => `${n} 项公开记录`, unverified: 'C109 待核实',
+  favorite: (name: string) => `收藏${name}`, unfavorite: (name: string) => `取消收藏${name}`,
+  profileOf: (name: string) => `${name}的资料`,
+  // 收藏
+  favoritesTitle: '♥ 我的收藏', favoritesEmpty: '还没有收藏\n给展台或 Coser 点爱心\n收藏的展台会排出当天时间表',
+  agendaTitle: (day: string) => `12/${day} 已公布时段(日本时间)`, boothsSection: '展台', coserSection: 'Coser', goneCoser: (name: string) => `${name}(资料暂未显示)`,
+  // 地图
+  photoAreas: '摄影区', legendFree: '无料/活动', marked: (n: number) => `标出 ${n} 个`,
+  stillSearching: (query: string) => `列表的搜索「${query}」还在生效`, stillRegion: '列表的区域筛选还在生效', tapToClear: '点此清除',
+  mapHint: '点展位看出演 · 示意图 · ', officialPdf: '官方配置图PDF ›',
+  floorMap: (floor: string) => `${floor}展位图`, zoomIn: '放大', zoomOut: '缩小', fit: '看全图',
+  // 展位弹窗
+  half: '半屏', expand: '展开', close: '关闭', hasFree: '有无料', canPhoto: '可合照', seeBelow: '详情见下方按钮',
+  noCos: '尚未公布 COS 出演。', noListDay: (day: string) => `12/${day} 暂无已确认名单。`, boothDetail: '查看展台详情',
+  listTba: 'Coser 名单待公布', confirmed: '已确认', cancelled: '已取消',
+  // 展台详情
+  back: '返回', boothTitle: '展台详情', boothGone: '这个展台已不在最新资料里', showOnMap: '在地图上查看', officialList: '官方名录',
+  noArrangement: '所选日期没有已公布的安排',
+  emptyCos: '所选日期暂无已公布的\nCOS 出演资料', emptyFree: '所选日期暂无已核实的无料\n购买特典请看「活动」',
+  emptyEvent: '所选日期暂无已核实的\n现场活动或购买特典', emptyPhoto: '所选日期暂无已核实的观众合照\n有 Coser 出演不等于能合照',
+  roleLine: (role: string) => `角色 · ${role}`, tba: '待公布',
+  officialPhoto: 'Coser 官方／本人公开照片', officialRoleImage: '官方角色参考图',
+  linkSource: '原始公告', linkProfile: '人物主页', linkReference: '活动／角色参考',
+  // Coser 资料
+  coserTitle: 'Coser 资料', coserGone: '这位 Coser 已不在最新资料里', hasRecord: 'C109 已有公开出展记录', noRecord: 'C109 暂未确认出展',
+  appearances: '▶ C109 公开出展 · 日本时间', noAnnouncement: '暂未找到本届公开出展公告', noneThisDay: '这一天暂无已确认出展。',
+  undatedNote: '日期尚未公布的活动可在「三天总览」里看。', accounts: '本人公开账号', accountSources: '账号核实来源',
+  sourceOf: (label: string) => `${label} 来源`, fromHomepage: '来自已核实的本人公开主页。', noAccounts: '暂未核实公开账号。',
+  kindCircle: '同人摊位', kindCorp: '企业出演', kindPublic: '公开摄影区', kindPending: '待核实',
+  circleSpot: (booth: string) => (booth ? `摊位 ${booth}` : '摊位待公布'), announcement: '出展原公告', roleSource: '活动／角色来源',
+  showRoleImage: '查看角色参考图', searchRoleImage: '检索用角色参考图',
+  // 图片
+  notCached: '图片未缓存\n点此打开原图', tapToClose: (caption: string) => `${caption} · 点任意处关闭`,
+  // 摄影区
+  areaMap: (name: string) => `${name}地图`, parkNote: '禁止展开或使用灯架、三脚架和反光板;无更衣室。这里是位置示意,活动范围请以主办方原图为准。',
+  areaNote: '拥挤时可能限制灯架、三脚架和反光板;开放时间可因天气和人流调整。', jstNote: '时间为日本时间。区域开放时间不代表 Coser 出场时间。',
+  parkOriginal: '主办方地图原图', parkRules: '防灾公园活动与规则', comiketOriginal: 'Comiket 官方原图', photoGuide: '开放时段及拍摄指南',
+  publicTimes: '已公开的 Coser 出场时间', noPublicTimes: '暂未收录地点明确的公开出场公告。', areaOffline: '官方区域图还没缓存到本机。联网打开一次,或在「资料」页预下载。',
+  parkCaption: '防灾公园 · 位置示意(非比例)',
+  parkLabels: ['有明入口', '有明医院', 'COS 广场', '南侧草地', '南口', '东南口', '东京 Big Sight 方向'],
+  // 资料页
+  infoTitle: '资料', language: '语言',
+  eventInfo: '2026/12/29~31 东京国际展示场\n企业区 10:30~17:00,31日到16:00\n(日本时间)',
+  dataTitle: '数据与离线', dataSummary: (time: string, n: number) => `资料更新 ${time} JST · ${n} 条`, using: (origin: string) => `当前使用:${origin}`,
+  origin: { bundled: '安装包内置快照', cache: '本机缓存', network: '刚从网络取得' },
+  offlineNote: '网络不可用,仍可浏览已有资料', syncedNote: '已与来源同步,打开期间每 90 秒检查一次',
+  checking: '检查中…', checkData: '立即检查更新', downloading: (i: number, n: number) => `下载中 ${i}/${n}…`, cached: (ok: number, n: number) => `已缓存 ${ok}/${n} 张`,
+  prefetch: (n: number) => `预下载全部图片(${n}张)`, prefetchHint: '会场网络很差,出发前请在 Wi-Fi 下点一次预下载。',
+  owner: '站主账号', official: '官方资料', officialMap: '官方精确展位图',
+  disclaimer: '非官方应用,与 Comic Market 准备会及各参展方无关。资料整理自公开公告,可能有误或过期,以官方公告和现场指引为准。图片版权归原权利人所有。\n字体:缝合像素字体 Fusion Pixel Font(SIL OFL 1.1)。',
+  // 应用内更新
+  updatingPercent: (p: number) => `下载中 ${p}%`, installApk: '安装', updateTo: (v: string, mb: number) => `更新到 ${v}(${mb}MB)`,
+  updateFailed: '下载或安装没成功,可重试或用浏览器下载', openDownloads: '打开下载页', version: (v: string) => `版本 ${v}`,
+  newVersion: (v: string) => `发现新版 ${v}。安装时如提示未知来源,按系统指引允许一次即可;收藏会保留。`,
+  checkVersion: '检查新版本', upToDate: '已经是最新版。', checkFailed: '检查失败,请稍后再试',
+};
+
+export type Strings = typeof zh;
+
+const en: Strings = {
+  sep: ', ',
+  tabBooths: 'Booths', tabMap: 'Map', tabFavorites: 'Saved', tabInfo: 'Info',
+  viewBooths: 'Booth', viewCast: 'Cast', viewRoster: 'List',
+  offlinePrefix: 'Offline · ', updated: (time) => `Updated ${time}`,
+  allDays: 'All', overview: '3 days',
+  weekday: { '29': 'Tue', '30': 'Wed', '31': 'Thu' },
+  dayTitle: { '29': '12/29 · Day 1', '30': '12/30 · Day 2', '31': '12/31 · Day 3' },
+  dateTba: 'Date TBA', timeTba: 'Time TBA', dateTimeTba: 'Date / time TBA',
+  allHalls: 'All halls', westHalls: 'West', southHalls: 'South', otherHalls: 'Photo areas / Doujin',
+  allTypes: 'All types', all: 'All', cosAppearance: 'Cosplayers', free: 'Freebies', groupPhoto: 'Photo op', instantPhoto: 'Instant photo', liveEvent: 'Live event', purchaseBonus: 'Purchase bonus', event: 'Event', bonus: 'Bonus',
+  byHall: 'By hall', boothAz: 'Booths A–Z', boothKana: 'Booths Kana', coserAz: 'Coser A–Z', coserKana: 'Coser Kana',
+  kanaNote: 'Names without a reliable Japanese reading are listed last.',
+  searchAll: 'Booth, coser, character…', searchRoster: 'Name, romaji or handle', clearSearch: 'Clear search',
+  suggestions: 'Suggestions', noSuggestions: 'No suggestions. Try a short name, romaji or booth number.', closeSuggestions: 'Close suggestions',
+  kindBooth: 'Booth', kindArea: 'Area', kindCoser: 'Coser', kindRole: 'Role', unconfirmed: 'Attendance unconfirmed',
+  sectionRoster: 'Cosplayers', sectionCast: 'Lineup', sectionCorp: (mode) => `Company booths · ${mode === 'az' ? 'A–Z' : 'Kana'}`, sectionOther: 'Photo areas & others',
+  emptyRoster: 'No matching cosplayers', emptyList: 'Nothing matches\nTry another date or type',
+  roleTba: 'Character TBA', cosers: (n) => `COS ×${n}`, cosTba: 'COS TBA', eventBonus: 'Event/Bonus',
+  records: (n) => count(n, 'public record'), unverified: 'C109 unconfirmed',
+  favorite: (name) => `Save ${name}`, unfavorite: (name) => `Remove ${name}`,
+  profileOf: (name) => `${name} profile`,
+  favoritesTitle: '♥ Saved', favoritesEmpty: 'Nothing saved yet\nTap the heart on a booth or coser\nSaved booths build a daily schedule',
+  agendaTitle: (day) => `12/${day} announced times (JST)`, boothsSection: 'Booths', coserSection: 'Cosplayers', goneCoser: (name) => `${name} (not in current data)`,
+  photoAreas: 'Photo areas', legendFree: 'Freebie/Event', marked: (n) => `${n} marked`,
+  stillSearching: (query) => `List search “${query}” is active`, stillRegion: 'List hall filter is active', tapToClear: 'Tap to clear',
+  mapHint: 'Tap a booth · Not to scale · ', officialPdf: 'Official PDF ›',
+  floorMap: (floor) => `${floor} booth map`, zoomIn: 'Zoom in', zoomOut: 'Zoom out', fit: 'Fit',
+  half: 'Half height', expand: 'Expand', close: 'Close', hasFree: 'Freebies', canPhoto: 'Photo op', seeBelow: 'Details via the button below',
+  noCos: 'No cosplayers announced yet.', noListDay: (day) => `No confirmed lineup for 12/${day} yet.`, boothDetail: 'Booth details',
+  listTba: 'Lineup TBA', confirmed: 'Confirmed', cancelled: 'Cancelled',
+  back: 'Back', boothTitle: 'Booth', boothGone: 'This booth is no longer in the data', showOnMap: 'Show on map', officialList: 'Official listing',
+  noArrangement: 'Nothing announced for this date',
+  emptyCos: 'No cosplayers announced\nfor this date', emptyFree: 'No verified freebies for this date\nSee “Event” for purchase bonuses',
+  emptyEvent: 'No verified events or\npurchase bonuses for this date', emptyPhoto: 'No verified visitor photo ops\nA coser appearing does not mean photos are allowed',
+  roleLine: (role) => `Character · ${role}`, tba: 'TBA',
+  officialPhoto: 'Official / self-published photo', officialRoleImage: 'Official character art',
+  linkSource: 'Announcement', linkProfile: 'Profile', linkReference: 'Reference',
+  coserTitle: 'Coser', coserGone: 'This coser is no longer in the data', hasRecord: 'C109 appearance announced', noRecord: 'C109 not yet confirmed',
+  appearances: '▶ C109 appearances · JST', noAnnouncement: 'No announcement found for C109 yet', noneThisDay: 'No confirmed appearance on this date.',
+  undatedNote: 'Undated appearances are under “All · 3 days”.', accounts: 'Official accounts', accountSources: 'Verification sources',
+  sourceOf: (label) => `${label} source`, fromHomepage: 'From the coser’s verified public page.', noAccounts: 'No verified public account yet.',
+  kindCircle: 'Doujin circle', kindCorp: 'Company booth', kindPublic: 'Photo area', kindPending: 'Unconfirmed',
+  circleSpot: (booth) => (booth ? `Space ${booth}` : 'Space TBA'), announcement: 'Announcement', roleSource: 'Event / character source',
+  showRoleImage: 'Character reference', searchRoleImage: 'Character reference image',
+  notCached: 'Image not cached\nTap to open original', tapToClose: (caption) => `${caption} · Tap to close`,
+  areaMap: (name) => `${name} map`, parkNote: 'No light stands, tripods or reflectors; no changing rooms. This sketch is approximate; follow the organiser’s map.',
+  areaNote: 'Light stands, tripods and reflectors may be restricted when crowded. Hours may change.', jstNote: 'Times are JST. Area opening hours are not coser appearance times.',
+  parkOriginal: 'Organiser’s map', parkRules: 'Park event rules', comiketOriginal: 'Comiket original', photoGuide: 'Hours & photo guide',
+  publicTimes: 'Announced coser times', noPublicTimes: 'No announcement with a specific location yet.', areaOffline: 'Area map not cached yet. Open it once online, or pre-download from Info.',
+  parkCaption: 'Disaster Prevention Park · sketch',
+  parkLabels: ['Ariake gate', 'Ariake Hosp.', 'COS plaza', 'South lawn', 'South gate', 'SE gate', 'To Tokyo Big Sight'],
+  infoTitle: 'Info', language: 'Language',
+  eventInfo: 'Dec 29–31, 2026 · Tokyo Big Sight\nCompany area 10:30–17:00, to 16:00 on the 31st\n(JST)',
+  dataTitle: 'Data & offline', dataSummary: (time, n) => `Data updated ${time} JST · ${count(n, 'entry', 'entries')}`, using: (origin) => `Using: ${origin}`,
+  origin: { bundled: 'snapshot shipped with app', cache: 'local cache', network: 'fresh from network' },
+  offlineNote: 'No network. Saved data is still available.', syncedNote: 'In sync. Checks every 90 s while open.',
+  checking: 'Checking…', checkData: 'Check for updates', downloading: (i, n) => `Downloading ${i}/${n}…`, cached: (ok, n) => `Cached ${ok}/${n} images`,
+  prefetch: (n) => `Download all images (${n})`, prefetchHint: 'Venue network is poor. Download on Wi-Fi before you go.',
+  owner: 'Source site owner', official: 'Official resources', officialMap: 'Official booth map',
+  disclaimer: 'Unofficial app, not affiliated with the Comic Market Preparations Committee or exhibitors. Compiled from public announcements; may be wrong or outdated. Official notices and on-site guidance take priority. Images belong to their owners.\nFont: Fusion Pixel Font (SIL OFL 1.1).',
+  updatingPercent: (p) => `Downloading ${p}%`, installApk: 'Install', updateTo: (v, mb) => `Update to ${v} (${mb} MB)`,
+  updateFailed: 'Download or install failed. Retry, or use your browser.', openDownloads: 'Open downloads', version: (v) => `Version ${v}`,
+  newVersion: (v) => `Version ${v} is available. If asked about unknown sources, allow it once. Saved items are kept.`,
+  checkVersion: 'Check for new version', upToDate: 'You’re up to date.', checkFailed: 'Check failed. Try again later.',
+};
+
+const ja: Strings = {
+  sep: '、',
+  tabBooths: 'ブース', tabMap: 'マップ', tabFavorites: 'お気に入り', tabInfo: '情報',
+  viewBooths: 'ブース', viewCast: '出演', viewRoster: '名簿',
+  offlinePrefix: 'オフライン ', updated: (time) => `更新 ${time}`,
+  allDays: '3日間', overview: 'まとめ',
+  weekday: { '29': '火', '30': '水', '31': '木' },
+  dayTitle: { '29': '12/29 · 1日目', '30': '12/30 · 2日目', '31': '12/31 · 3日目' },
+  dateTba: '日程未発表', timeTba: '時間未発表', dateTimeTba: '日程・時間未発表',
+  allHalls: '全ホール', westHalls: '西', southHalls: '南', otherHalls: '撮影エリア/同人',
+  allTypes: '全種類', all: 'すべて', cosAppearance: 'コスプレ', free: '無料配布', groupPhoto: '撮影会', instantPhoto: 'チェキ', liveEvent: 'ステージ等', purchaseBonus: '購入特典', event: '企画', bonus: '特典',
+  byHall: 'ホール順', boothAz: '企業 A–Z', boothKana: '企業 50音', coserAz: 'レイヤー A–Z', coserKana: 'レイヤー 50音',
+  kanaNote: '読みが確認できない名前は末尾に並びます。',
+  searchAll: 'ブース・レイヤー・キャラ', searchRoster: '名前・ローマ字・ID', clearSearch: '検索をクリア',
+  suggestions: '候補', noSuggestions: '候補がありません。略称・ローマ字・ブース番号でお試しください', closeSuggestions: '候補を閉じる',
+  kindBooth: 'ブース', kindArea: 'エリア', kindCoser: 'レイヤー', kindRole: 'キャラ', unconfirmed: '出展未確認',
+  sectionRoster: 'コスプレイヤー名簿', sectionCast: '出演者', sectionCorp: (mode) => `企業ブース · ${mode === 'az' ? 'A–Z' : '50音'}`, sectionOther: '撮影エリアほか',
+  emptyRoster: '該当するレイヤーがいません', emptyList: '該当する結果がありません\n日付や種類を変えてみてください',
+  roleTba: 'キャラ未発表', cosers: (n) => `COS ${n}人`, cosTba: 'COS未発表', eventBonus: '企画/特典',
+  records: (n) => `公開情報 ${n}件`, unverified: 'C109 未確認',
+  favorite: (name) => `${name}をお気に入りに追加`, unfavorite: (name) => `${name}をお気に入りから外す`,
+  profileOf: (name) => `${name}のプロフィール`,
+  favoritesTitle: '♥ お気に入り', favoritesEmpty: 'まだ登録がありません\nブースやレイヤーのハートを押すと\n当日のスケジュールが表示されます',
+  agendaTitle: (day) => `12/${day} 発表済みの時間(日本時間)`, boothsSection: 'ブース', coserSection: 'レイヤー', goneCoser: (name) => `${name}(現在の情報にありません)`,
+  photoAreas: '撮影エリア', legendFree: '無料/企画', marked: (n) => `${n}件表示`,
+  stillSearching: (query) => `一覧の検索「${query}」が有効`, stillRegion: '一覧のホール絞り込みが有効', tapToClear: 'タップで解除',
+  mapHint: 'ブースをタップ · 略図 · ', officialPdf: '公式配置図PDF ›',
+  floorMap: (floor) => `${floor}ブース図`, zoomIn: '拡大', zoomOut: '縮小', fit: '全体表示',
+  half: '半分表示', expand: '広げる', close: '閉じる', hasFree: '無料配布あり', canPhoto: '撮影可', seeBelow: '詳しくは下のボタンへ',
+  noCos: 'コスプレ出演は未発表です。', noListDay: (day) => `12/${day} の確定した出演者はまだいません。`, boothDetail: 'ブース詳細を見る',
+  listTba: '出演者未発表', confirmed: '確定', cancelled: '中止',
+  back: '戻る', boothTitle: 'ブース詳細', boothGone: 'このブースは最新情報にありません', showOnMap: 'マップで見る', officialList: '公式一覧',
+  noArrangement: 'この日の発表はありません',
+  emptyCos: 'この日のコスプレ出演は\nまだ発表されていません', emptyFree: 'この日の確認済み無料配布はありません\n購入特典は「企画」へ',
+  emptyEvent: 'この日の確認済みの企画・\n購入特典はありません', emptyPhoto: 'この日の確認済みの撮影会はありません\n出演があっても撮影できるとは限りません',
+  roleLine: (role) => `キャラ · ${role}`, tba: '未発表',
+  officialPhoto: '公式・本人公開の写真', officialRoleImage: 'キャラ公式画像',
+  linkSource: '告知元', linkProfile: 'プロフィール', linkReference: '参考',
+  coserTitle: 'レイヤー情報', coserGone: 'このレイヤーは最新情報にありません', hasRecord: 'C109 出展の公開情報あり', noRecord: 'C109 出展未確認',
+  appearances: '▶ C109 出展情報 · 日本時間', noAnnouncement: '今回の出展告知はまだ見つかりません', noneThisDay: 'この日の確定した出展はありません。',
+  undatedNote: '日程未発表の予定は「3日間まとめ」で確認できます。', accounts: '本人の公開アカウント', accountSources: '確認元',
+  sourceOf: (label) => `${label} 確認元`, fromHomepage: '確認済みの本人公開ページより。', noAccounts: '確認済みの公開アカウントはありません。',
+  kindCircle: '同人サークル', kindCorp: '企業ブース出演', kindPublic: '撮影エリア', kindPending: '未確認',
+  circleSpot: (booth) => (booth ? `スペース ${booth}` : 'スペース未発表'), announcement: '出展告知', roleSource: '企画・キャラの出典',
+  showRoleImage: 'キャラ参考画像を見る', searchRoleImage: 'キャラ参考画像',
+  notCached: '画像が未保存です\nタップで元画像を開く', tapToClose: (caption) => `${caption} · タップで閉じる`,
+  areaMap: (name) => `${name}の地図`, parkNote: 'ライトスタンド・三脚・レフ板の使用は禁止。更衣室はありません。略図のため、範囲は主催者の地図をご確認ください。',
+  areaNote: '混雑時はライトスタンド・三脚・レフ板が制限される場合があります。時間は天候や混雑で変わることがあります。', jstNote: '時刻は日本時間です。エリアの開放時間はレイヤーの出演時間ではありません。',
+  parkOriginal: '主催者の地図', parkRules: '防災公園のイベントと注意事項', comiketOriginal: 'コミケ公式の元図', photoGuide: '開放時間と撮影案内',
+  publicTimes: '発表済みの出演時間', noPublicTimes: '場所を明記した告知はまだありません。', areaOffline: '公式エリア図が未保存です。オンラインで一度開くか、「情報」で事前ダウンロードしてください。',
+  parkCaption: '防災公園 · 位置の略図',
+  parkLabels: ['有明口', '有明病院', 'COS広場', '南側の芝生', '南口', '南東口', '東京ビッグサイト方面'],
+  infoTitle: '情報', language: '言語',
+  eventInfo: '2026/12/29~31 東京ビッグサイト\n企業ブース 10:30~17:00、31日は16:00まで\n(日本時間)',
+  dataTitle: 'データとオフライン', dataSummary: (time, n) => `情報更新 ${time} JST · ${n}件`, using: (origin) => `使用中:${origin}`,
+  origin: { bundled: 'アプリ内蔵データ', cache: '端末の保存データ', network: '取得したばかりのデータ' },
+  offlineNote: 'ネットに接続できません。保存済みの情報は見られます', syncedNote: '同期済み。起動中は90秒ごとに確認します',
+  checking: '確認中…', checkData: '今すぐ更新を確認', downloading: (i, n) => `ダウンロード中 ${i}/${n}…`, cached: (ok, n) => `${ok}/${n}枚を保存しました`,
+  prefetch: (n) => `画像をすべて保存(${n}枚)`, prefetchHint: '会場は電波が弱いので、出発前にWi-Fiで保存してください。',
+  owner: '情報サイト運営者', official: '公式資料', officialMap: '公式ブース配置図',
+  disclaimer: '非公式アプリです。コミックマーケット準備会および出展者とは関係ありません。公開告知をもとにしており、誤りや古い情報を含むことがあります。公式発表と現地の案内を優先してください。画像の権利は各権利者に帰属します。\nフォント:Fusion Pixel Font(SIL OFL 1.1)。',
+  updatingPercent: (p) => `ダウンロード中 ${p}%`, installApk: 'インストール', updateTo: (v, mb) => `${v} に更新(${mb}MB)`,
+  updateFailed: 'ダウンロードかインストールに失敗しました。再試行するかブラウザで入手してください', openDownloads: 'ダウンロードページ', version: (v) => `バージョン ${v}`,
+  newVersion: (v) => `新しいバージョン ${v} があります。提供元不明の確認が出たら一度許可してください。お気に入りは残ります。`,
+  checkVersion: '新バージョンを確認', upToDate: '最新版です。', checkFailed: '確認できませんでした。後でお試しください',
+};
+
+export const STRINGS: Record<Lang, Strings> = { zh, en, ja };
+
+// 数据里写死的固定标签(馆名、特典类型、占位名单、链接名)。表里没有的原样返回。
+const FIXED: Record<string, [en: string, ja: string]> = {
+  '西 3 馆': ['West 3', '西3ホール'], '西 4 馆': ['West 4', '西4ホール'], '西 3／4 馆区': ['West 3–4', '西3・4ホール'], '西 3／4 馆': ['West 3–4', '西3・4'],
+  '南 3 馆': ['South 3', '南3ホール'], '南 4 馆': ['South 4', '南4ホール'], '南 3／4 馆区': ['South 3–4', '南3・4ホール'], '南 3／4 馆': ['South 3–4', '南3・4'],
+  '南 4': ['S4', '南4'], '南 3': ['S3', '南3'],
+  '东8馆摄影区': ['East 8 photo area', '東8ホール撮影エリア'], '东7馆外摄影区': ['Outside East 7 area', '東7外撮影エリア'],
+  '屋顶展示场': ['Rooftop', '屋上展示場'], '庭园': ['Garden', '庭園'], '场外 · 防灾公园': ['Off-site · Park', '場外 · 防災公園'], '待核实': ['Unconfirmed', '未確認'], '同人出展': ['Doujin circles', '同人サークル'],
+  '会场总览': ['Overview', '全体図'], '东8馆（内＋外）': ['East 8 (in & out)', '東8(内+外)'], '东7馆外': ['Outside East 7', '東7外'], '天台': ['Rooftop', '屋上'], '防灾公园（场外）': ['Park (off-site)', '防災公園(場外)'], '不开放': ['Closed', '開放なし'],
+  '无料': ['Freebie', '無料配布'], '条件无料': ['Conditional freebie', '条件付き無料'], '合照': ['Photo op', '撮影会'], '拍立得': ['Instant photo', 'チェキ'], '购买特典': ['Purchase bonus', '購入特典'], '活动': ['Event', '企画'],
+  '官方名录展台': ['Listed company booth', '公式一覧の企業ブース'], '官方 COS 出演（名单待公布）': ['Official cosplayers (TBA)', '公式コスプレ出演(未発表)'], '官方拍摄区': ['Official photo area', '公式撮影エリア'], '独立主办公共拍摄区': ['Independent public photo area', '独立主催の撮影エリア'],
+  'C109 官方公告': ['C109 official notices', 'C109 公式のお知らせ'], '官方会场图 PDF': ['Venue map PDF', '公式会場図 PDF'], '西馆／南馆楼层图': ['West / South floor plans', '西・南フロア図'], '企业展台手册': ['Company booth guide', '企業ブースパンフ'], 'Web Catalog 企业目录': ['Web Catalog companies', 'Webカタログ企業一覧'], '官方 COS 摄影公告': ['Official cosplay notices', '公式コスプレ案内'],
+  '小红书': ['RedNote', 'RED'], 'B 站': ['Bilibili', 'bilibili'], 'B站': ['Bilibili', 'bilibili'], '抖音': ['Douyin', 'Douyin'], '微博': ['Weibo', 'Weibo'],
+};
+
+export const fixedLabel = (lang: Lang, text: string) => (lang !== 'zh' && Object.hasOwn(FIXED, text) ? FIXED[text][lang === 'en' ? 0 : 1] : text);
+
+/** 中文界面用中文展台名;其他语言用主办方原名,摄影区用馆区译名 */
+export function placeName(lang: Lang, p: Place): string {
+  if (lang === 'zh') return p.name;
+  if (p.kind === 'area') return fixedLabel(lang, areaZone[p.hall] ?? p.name);
+  return p.original || p.name;
+}
+// 摄影区的地点名与 site.zones 一致,这里只列会出现的几个
+const areaZone: Record<string, string> = { east8: '东8馆摄影区', east7: '东7馆外摄影区', roof: '屋顶展示场', garden: '庭园', park: '场外 · 防灾公园' };
+
+/** 中文界面「中文名 / 日文名」,其他语言只写原名 */
+export const roleName = (lang: Lang, e: EventRecord) => (lang === 'zh' ? roleLabel(e) : e.character);
+export const roleZh = (lang: Lang, e: EventRecord) => (lang === 'zh' ? chineseRole(e) : '');
+
+export const timingText = (lang: Lang, e: EventRecord, day: string) => timing(e, day, STRINGS[lang]);
+
+export function makeI18n(lang: Lang) {
+  return {
+    lang,
+    t: STRINGS[lang],
+    label: (text: string) => fixedLabel(lang, text),
+    placeName: (p: Place) => placeName(lang, p),
+    roleName: (e: EventRecord) => roleName(lang, e),
+    roleZh: (e: EventRecord) => roleZh(lang, e),
+    timing: (e: EventRecord, day: string) => timingText(lang, e, day),
+  };
+}
+export type I18n = ReturnType<typeof makeI18n>;

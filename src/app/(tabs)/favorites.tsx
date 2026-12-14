@@ -12,6 +12,7 @@ import { profileIndex } from '../../lib/profiles';
 import { useData } from '../../state/data';
 import { useFavorites } from '../../state/favorites';
 import { hallColor, size, theme } from '../../theme';
+import { useI18n } from '../../state/lang';
 
 export default function FavoritesScreen() {
   return <Sides><FavoritesContent /></Sides>;
@@ -21,6 +22,7 @@ function FavoritesContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { places } = useData();
+  const { t, label, placeName } = useI18n();
   const { ids, cosers } = useFavorites();
   const profiles = profileIndex(places).all;
   const [day, setDay] = useState('29');
@@ -30,7 +32,7 @@ function FavoritesContent() {
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
-      <Txt style={styles.title}>♥ 我的收藏</Txt>
+      <Txt style={styles.title}>{t.favoritesTitle}</Txt>
       {all.length ? (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
           <DayPicker day={day} onChange={setDay} />
@@ -38,13 +40,13 @@ function FavoritesContent() {
       ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
         {!all.length && !cosers.length ? (
-          <Empty text={'还没有收藏\n给展台或 Coser 点爱心\n收藏的展台会排出当天时间表'} />
+          <Empty text={t.favoritesEmpty} />
         ) : null}
         {all.length ? (
           <>
             {items.length ? (
               <Card style={styles.agenda} contentStyle={{ gap: 12 }}>
-                <Txt style={styles.sub}>12/{day} 已公布时段(日本时间)</Txt>
+                <Txt style={styles.sub}>{t.agendaTitle(day)}</Txt>
                 {items.map((i) => (
                   <Pressable key={i.key} style={styles.slot} onPress={() => router.push({ pathname: '/place/[id]', params: { id: i.place.id } })}>
                     <View style={{ width: 50, gap: 4 }}>
@@ -53,29 +55,29 @@ function FavoritesContent() {
                     </View>
                     <View style={[styles.rail, { backgroundColor: hallColor(i.place.hall) }]} />
                     <View style={{ flex: 1, gap: 4 }}>
-                      <Txt numberOfLines={2}>{i.title}</Txt>
+                      <Txt numberOfLines={2}>{label(i.title)}</Txt>
                       <Txt style={styles.sub} numberOfLines={1}>
-                        {zoneName(i.place.hall)}{i.place.booth ? ` #${i.place.booth}` : ''} · {i.place.name}
+                        {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}
                       </Txt>
                     </View>
                   </Pressable>
                 ))}
               </Card>
             ) : null}
-            <Txt style={styles.section}>▶ 展台 · {list.length}</Txt>
+            <Txt style={styles.section}>▶ {t.boothsSection} · {list.length}</Txt>
             {list.map((p) => <PlaceCard key={p.id} place={p} day={day} />)}
           </>
         ) : null}
         {cosers.length ? (
           <>
-            <Txt style={styles.section}>▶ Coser · {cosers.length}</Txt>
+            <Txt style={styles.section}>▶ {t.coserSection} · {cosers.length}</Txt>
             {cosers.map((c) => {
               const profile = profiles.get(c.key);
               return profile ? (
                 <ProfileCard key={c.key} profile={profile} />
               ) : (
                 <Card key={c.key} style={styles.gone} contentStyle={styles.goneRow}>
-                  <Txt style={{ flex: 1 }}>{c.name}(资料暂未显示)</Txt>
+                  <Txt style={{ flex: 1 }}>{t.goneCoser(c.name)}</Txt>
                   <CoserFavoriteButton coser={c} />
                 </Card>
               );

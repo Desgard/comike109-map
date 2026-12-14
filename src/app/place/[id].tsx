@@ -7,22 +7,16 @@ import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
-import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, roleLabel, timing, zoneName } from '../../lib/model';
+import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
 import { sortPeople } from '../../lib/search';
 import { site } from '../../lib/site';
 import type { EventRecord, Place } from '../../lib/types';
 import { useData } from '../../state/data';
 import { useFilters } from '../../state/filters';
 import { size, theme } from '../../theme';
+import { useI18n } from '../../state/lang';
 
 type TabKey = 'cos' | 'free' | 'event' | 'photo';
-const tabs: [TabKey, string][] = [['cos', 'COS'], ['free', '无料'], ['event', '活动'], ['photo', '合照']];
-const emptyText: Record<TabKey, string> = {
-  cos: '所选日期暂无已公布的\nCOS 出演资料',
-  free: '所选日期暂无已核实的无料\n购买特典请看「活动」',
-  event: '所选日期暂无已核实的\n现场活动或购买特典',
-  photo: '所选日期暂无已核实的观众合照\n有 Coser 出演不等于能合照',
-};
 
 export default function PlaceScreen() {
   return <Sides edges={['left', 'right']}><PlaceContent /></Sides>;
@@ -34,6 +28,9 @@ function PlaceContent() {
   const params = useLocalSearchParams<{ id: string; tab?: TabKey; day?: string }>();
   const { places } = useData();
   const { filters } = useFilters();
+  const { t, label, placeName } = useI18n();
+  const tabs: [TabKey, string][] = [['cos', 'COS'], ['free', t.free], ['event', t.event], ['photo', t.groupPhoto]];
+  const emptyText: Record<TabKey, string> = { cos: t.emptyCos, free: t.emptyFree, event: t.emptyEvent, photo: t.emptyPhoto };
   const [day, setDay] = useState(params.day ?? filters.day);
   const [picked, setPicked] = useState<TabKey | undefined>(params.tab);
   const place = places.find((p) => p.id === params.id);
@@ -41,8 +38,8 @@ function PlaceContent() {
 
   const bar = (
     <View style={[styles.bar, { paddingTop: insets.top + 6 }]}>
-      <IconButton icon="back" label="返回" onPress={back} />
-      <Txt style={styles.barTitle}>展台详情</Txt>
+      <IconButton icon="back" label={t.back} onPress={back} />
+      <Txt style={styles.barTitle}>{t.boothTitle}</Txt>
       {place ? <FavoriteButton id={place.id} size={32} /> : null}
     </View>
   );
@@ -51,7 +48,7 @@ function PlaceContent() {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg }}>
         {bar}
-        <Empty text="这个展台已不在最新资料里" />
+        <Empty text={t.boothGone} />
       </View>
     );
 
@@ -69,6 +66,7 @@ function PlaceContent() {
   const tab = picked ?? wanted ?? tabs.find(([k]) => buckets[k].length)?.[0] ?? 'cos';
   const corp = place.kind === 'corp';
   const catalog = place.entries.find(isCatalog);
+  const name = placeName(place);
   const onMap = corp && !!site.officialPositions[place.booth];
 
   return (
@@ -78,23 +76,23 @@ function PlaceContent() {
         <View style={styles.head}>
           <BoothBadge place={place} large />
           <View style={{ flex: 1, gap: 6 }}>
-            <Txt style={styles.sub}>{zoneName(place.hall)}{place.booth ? ` · #${place.booth}` : ''}</Txt>
-            <Txt style={styles.title}>{place.name}</Txt>
-            {place.original ? <Txt style={styles.sub}>{place.original}</Txt> : null}
+            <Txt style={styles.sub}>{label(zoneName(place.hall))}{place.booth ? ` · #${place.booth}` : ''}</Txt>
+            <Txt style={styles.title}>{name}</Txt>
+            {place.original && place.original !== name ? <Txt style={styles.sub}>{place.original}</Txt> : null}
           </View>
         </View>
 
         <View style={styles.actions}>
           {onMap ? (
             <Button
-              label="在地图上查看"
+              label={t.showOnMap}
               icon="pin"
               color={theme.pink}
               style={{ flex: 1 }}
               onPress={() => router.dismissTo({ pathname: '/map', params: { focus: place.booth, at: String(Date.now()) } })}
             />
           ) : null}
-          {catalog?.source ? <LinkButton label="官方名录" url={catalog.source} /> : null}
+          {catalog?.source ? <LinkButton label={t.officialList} url={catalog.source} /> : null}
         </View>
 
         <DayPicker day={day} onChange={setDay} />
@@ -104,9 +102,9 @@ function PlaceContent() {
             <Segmented
               value={tab}
               onChange={setPicked}
-              options={tabs.map(([value, label]) => {
+              options={tabs.map(([value, text]) => {
                 const n = buckets[value].filter(isActiveState).length;
-                return { value, label: n ? `${label} ${n}` : label };
+                return { value, label: n ? `${text} ${n}` : text };
               })}
             />
             {!buckets[tab].length ? (
@@ -120,7 +118,7 @@ function PlaceContent() {
         ) : cos.length ? (
           <CosList place={place} rows={cos} day={day} />
         ) : (
-          <Empty text="所选日期没有已公布的安排" />
+          <Empty text={t.noArrangement} />
         )}
       </ScrollView>
     </View>
@@ -131,13 +129,14 @@ const isNew = (e: EventRecord) => !!e.updatedAt && Date.now() - Date.parse(e.upd
 
 function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day: string }) {
   const { sort } = useFilters();
+  const { t, label: fixed, roleName } = useI18n();
   const promos = new Map((site.icons[place.id] ?? []).map(([label, url]) => [url, label]));
   for (const e of rows) if (e.photo && /合图|宣传|阵容图|群像/.test(e.photoLabel)) promos.set(e.photo, e.photoLabel);
   return (
     <>
       {promos.size ? (
         <Card contentStyle={styles.gallery}>
-          {[...promos].map(([url, label]) => <Photo key={url} url={url} caption={label} />)}
+          {[...promos].map(([url, caption]) => <Photo key={url} url={url} caption={fixed(caption)} />)}
         </Card>
       ) : null}
       {sortPeople(rows, sort.cos).map((e) => {
@@ -149,13 +148,13 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
               <CoserName event={e} style={styles.coser} />
               {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
             </View>
-            {person ? <Txt>角色 · {roleLabel(e) || '待公布'}</Txt> : null}
+            {person ? <Txt>{t.roleLine(roleName(e) || t.tba)}</Txt> : null}
             <Time e={e} day={day} />
             {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
             {photo || e.characterImage ? (
               <View style={styles.gallery}>
-                {photo ? <Photo url={photo} caption={e.photoLabel || 'Coser 官方／本人公开照片'} /> : null}
-                {e.characterImage ? <Photo url={e.characterImage} caption={e.characterImageLabel || '官方角色参考图'} /> : null}
+                {photo ? <Photo url={photo} caption={e.photoLabel || t.officialPhoto} /> : null}
+                {e.characterImage ? <Photo url={e.characterImage} caption={e.characterImageLabel || t.officialRoleImage} /> : null}
               </View>
             ) : null}
             <Links e={e} />
@@ -167,13 +166,14 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
 }
 
 function PerkCard({ e, day }: { e: EventRecord; day: string }) {
+  const { label } = useI18n();
   return (
     <Card>
       <View style={styles.entryHead}>
-        <Tag label={e.character} color={theme[perkKind(e)]} />
+        <Tag label={label(e.character)} color={theme[perkKind(e)]} />
         {isNew(e) && isActiveState(e) ? <Tag label="NEW" color={theme.free} /> : null}
       </View>
-      <Txt style={styles.coser}>{e.coser}</Txt>
+      <Txt style={styles.coser}>{label(e.coser)}</Txt>
       <Time e={e} day={day} />
       {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
       <Links e={e} />
@@ -182,17 +182,19 @@ function PerkCard({ e, day }: { e: EventRecord; day: string }) {
 }
 
 function Time({ e, day }: { e: EventRecord; day: string }) {
+  const { t, timing } = useI18n();
   if (e.hall === 'pending') return null;
   return (
     <View style={styles.time}>
       <Icon name="clock" size={14} color={theme.cos} />
-      <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : '已取消'}</Txt>
+      <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : t.cancelled}</Txt>
     </View>
   );
 }
 
 function Links({ e }: { e: EventRecord }) {
-  const links = [['原始公告', e.source], ['人物主页', e.profile], ['活动／角色参考', e.reference]].filter(([, url]) => url);
+  const { t } = useI18n();
+  const links = [[t.linkSource, e.source], [t.linkProfile, e.profile], [t.linkReference, e.reference]].filter(([, url]) => url);
   return links.length ? (
     <View style={styles.links}>
       {links.map(([label, url]) => <LinkButton key={label} label={label} url={url} />)}

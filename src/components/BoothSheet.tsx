@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLayout } from '../lib/layout';
-import { type QuickCard, quickGroups, roleLabel, chineseRole, summarize, zoneName } from '../lib/model';
+import { type QuickCard, quickGroups, summarize, zoneName } from '../lib/model';
 import { sortPeople } from '../lib/search';
 import { site } from '../lib/site';
 import { useFilters } from '../state/filters';
@@ -13,6 +13,7 @@ import { CoserName } from './CoserName';
 import { Icon, PixelBox, Txt } from './pixel';
 import { CropImage, Thumb } from './RemoteImage';
 import { BoothBadge, Button, DayPicker, FavoriteButton, Tag } from './ui';
+import { useI18n } from '../state/lang';
 
 export const SHEET_HALF = 0.62;
 
@@ -20,6 +21,8 @@ export const SHEET_HALF = 0.62;
 export function BoothSheet({ place, initialDay, onClose, side }: { place: Place; initialDay: string; onClose: () => void; side: number }) {
   const router = useRouter();
   const screen = useLayout();
+  const { t, label, placeName } = useI18n();
+  const name = placeName(place);
   const [day, setDay] = useState(initialDay);
   const [full, setFull] = useState(false);
   const { sort } = useFilters();
@@ -46,16 +49,16 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
         <View style={styles.head}>
           <BoothBadge place={place} />
           <View style={{ flex: 1, gap: 4 }}>
-            <Txt style={{ fontSize: size.large }} numberOfLines={2}>{place.name}</Txt>
-            <Txt style={styles.sub} numberOfLines={1}>{zoneName(place.hall)} · #{place.booth}{place.original ? ` · ${place.original}` : ''}</Txt>
+            <Txt style={{ fontSize: size.large }} numberOfLines={2}>{name}</Txt>
+            <Txt style={styles.sub} numberOfLines={1}>{label(zoneName(place.hall))} · #{place.booth}{place.original && place.original !== name ? ` · ${place.original}` : ''}</Txt>
           </View>
           <FavoriteButton id={place.id} />
           {side ? null : (
-            <Pressable accessibilityRole="button" accessibilityLabel={full ? '半屏' : '展开'} hitSlop={8} onPress={() => setFull(!full)}>
+            <Pressable accessibilityRole="button" accessibilityLabel={full ? t.half : t.expand} hitSlop={8} onPress={() => setFull(!full)}>
               <Icon name={full ? 'down' : 'up'} size={28} />
             </Pressable>
           )}
-          <Pressable accessibilityRole="button" accessibilityLabel="关闭" hitSlop={8} onPress={onClose}>
+          <Pressable accessibilityRole="button" accessibilityLabel={t.close} hitSlop={8} onPress={onClose}>
             <Icon name="close" size={28} />
           </Pressable>
         </View>
@@ -63,26 +66,26 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
           <DayPicker day={day} onChange={setDay} />
           {s.free || s.photo || s.event ? (
             <View style={styles.tags}>
-              {s.free ? <Tag label="有无料" color={theme.free} /> : null}
-              {s.photo ? <Tag label="可合照" color={theme.photo} /> : null}
-              {s.event ? <Tag label="活动/特典" color={theme.event} /> : null}
-              <Txt style={styles.sub}>详情见下方按钮</Txt>
+              {s.free ? <Tag label={t.hasFree} color={theme.free} /> : null}
+              {s.photo ? <Tag label={t.canPhoto} color={theme.photo} /> : null}
+              {s.event ? <Tag label={t.eventBonus} color={theme.event} /> : null}
+              <Txt style={styles.sub}>{t.seeBelow}</Txt>
             </View>
           ) : null}
-          {!groups.length ? <Txt style={styles.empty}>尚未公布 COS 出演。</Txt> : null}
+          {!groups.length ? <Txt style={styles.empty}>{t.noCos}</Txt> : null}
           {groups.map((g) => (
-            <View key={g.title} style={{ gap: 6 }}>
-              {!day ? <Txt style={styles.day}>▶ {g.title}</Txt> : null}
+            <View key={g.day} style={{ gap: 6 }}>
+              {!day ? <Txt style={styles.day}>▶ {t.dayTitle[g.day] ?? t.dateTba}</Txt> : null}
               {g.cards.length ? (
                 <View style={styles.grid}>
                   {g.cards.map((c) => <CosCard key={c.key} card={c} width={cardWidth} />)}
                 </View>
               ) : (
-                <Txt style={styles.empty}>12/{g.day} 暂无已确认名单。</Txt>
+                <Txt style={styles.empty}>{t.noListDay(g.day)}</Txt>
               )}
             </View>
           ))}
-          <Button label="查看展台详情" color={theme.yellow} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id, day } })} />
+          <Button label={t.boothDetail} color={theme.yellow} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id, day } })} />
         </ScrollView>
       </PixelBox>
     </View>
@@ -91,6 +94,7 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
 
 function CosCard({ card, width }: { card: QuickCard; width: number }) {
   const e = card.event;
+  const { t, roleZh } = useI18n();
   const [open, setOpen] = useState(false);
   const inner = width - 3 * 2 - 6 * 2;
   const personWidth = Math.floor((inner - 4) * 0.55);
@@ -100,7 +104,7 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
   // 合图/海报不当作个人照
   const photo = e.photo && !/合图|阵容图|海报|群像|非 Coser|不是 Coser/.test(e.photoLabel) ? e.photo : '';
   const role = e.characterImage && e.characterImage !== e.photo ? e.characterImage : '';
-  const cn = chineseRole(e);
+  const cn = roleZh(e);
   const fresh = !!e.updatedAt && Date.now() - Date.parse(e.updatedAt) < 48 * 3600_000;
   return (
     <Pressable style={{ width }} onPress={() => setOpen(!open)}>
@@ -116,25 +120,25 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
             {role ? <Thumb url={role} fit="contain" style={{ width: photo ? roleWidth : inner, height }} /> : null}
           </View>
         ) : null}
-        {card.notice ? <Txt style={styles.name}>Coser 名单待公布</Txt> : <CoserName event={e} style={styles.name} />}
+        {card.notice ? <Txt style={styles.name}>{t.listTba}</Txt> : <CoserName event={e} style={styles.name} />}
         {e.character ? (
           <View style={{ gap: 2 }}>
             <Txt>{cn || e.character}</Txt>
             {cn ? <Txt style={styles.sub}>{e.character}</Txt> : null}
           </View>
         ) : card.notice ? null : (
-          <Txt style={styles.sub}>角色待公布</Txt>
+          <Txt style={styles.sub}>{t.roleTba}</Txt>
         )}
         <View style={styles.time}>
           <Icon name="clock" size={12} color={theme.cos} />
           <Txt style={styles.slot}>
             {card.slots.length
               ? card.slots.map((x) => x.slice(3)).join('\n')
-              : e.dates.length ? '时段待公布' : '日期待公布'}
+              : e.dates.length ? t.timeTba : t.dateTba}
           </Txt>
         </View>
         <View style={styles.tags}>
-          <Tag label="已确认" color={theme.south} />
+          <Tag label={t.confirmed} color={theme.south} />
           {fresh ? <Tag label="NEW" color={theme.free} /> : null}
         </View>
         {e.notes ? (

@@ -8,6 +8,7 @@ import { type FloorKey, site } from '../lib/site';
 import { size as fontSize, theme } from '../theme';
 import { Txt } from './pixel';
 import { IconButton } from './ui';
+import { useI18n } from '../state/lang';
 
 export interface BoothMark {
   name: string;
@@ -47,6 +48,7 @@ function digitsPath(num: string, cx: number, cy: number, u: number) {
 
 export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect }: Props) {
   const def = site.floorDefs[floor];
+  const { t, label } = useI18n();
   const box = useMemo(() => parseBox(def.box), [def]);
   const booths = useMemo(
     () => layoutBooths(Object.entries(site.officialPositions).filter(([, p]) => p[0] === floor).map(([num, [, x, y]]) => ({ num, x, y }))),
@@ -126,7 +128,7 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
   return (
     <View style={{ flex: 1 }}>
       <GestureDetector gesture={gesture}>
-        <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout} collapsable={false} accessibilityLabel={`${def.label}展位图`}>
+        <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout} collapsable={false} accessibilityLabel={t.floorMap(label(def.label))}>
           {view && camera.scale > 0 ? (
             <Svg width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
               <FloorShapes floor={floor} />
@@ -137,9 +139,9 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
         </View>
       </GestureDetector>
       <View style={[styles.controls, { bottom: 10 + covered * (view?.height ?? 0) }]}>
-        <IconButton icon="plus" label="放大" onPress={zoomButton(1.6)} />
-        <IconButton icon="minus" label="缩小" onPress={zoomButton(1 / 1.6)} />
-        <IconButton icon="full" label="看全图" onPress={() => move((c) => ({ ...c, scale: 0 }))} />
+        <IconButton icon="plus" label={t.zoomIn} onPress={zoomButton(1.6)} />
+        <IconButton icon="minus" label={t.zoomOut} onPress={zoomButton(1 / 1.6)} />
+        <IconButton icon="full" label={t.fit} onPress={() => move((c) => ({ ...c, scale: 0 }))} />
       </View>
     </View>
   );
@@ -168,6 +170,7 @@ const FloorShapes = memo(function FloorShapes({ floor }: { floor: FloorKey }) {
 /** 馆名和放大后的展台名。按重要程度放置,放不下的不显示。 */
 function Labels(props: { floor: FloorKey; booths: Booth[]; marks: Map<string, BoothMark>; selected: string; camera: Camera; view: Size }) {
   const { floor, booths, marks, selected, camera, view } = props;
+  const { label: fixed } = useI18n();
   const toScreen = (x: number, y: number) => ({ left: (x - camera.cx) * camera.scale + view.width / 2, top: (y - camera.cy) * camera.scale + view.height / 2 });
   const placed: { left: number; top: number; width: number }[] = [];
   const names: { num: string; name: string; left: number; top: number; width: number }[] = [];
@@ -192,7 +195,7 @@ function Labels(props: { floor: FloorKey; booths: Booth[]; marks: Map<string, Bo
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {site.floorDefs[floor].shapes.map(([tag, a, label], i) =>
-        tag === 'text' ? <Txt key={i} style={[styles.hall, toScreen(Number(a.x), Number(a.y) - 20)]}>{label}</Txt> : null,
+        tag === 'text' ? <Txt key={i} style={[styles.hall, toScreen(Number(a.x), Number(a.y) - 20)]}>{fixed(String(label))}</Txt> : null,
       )}
       {names.map((n) => (
         <View key={n.num} style={[styles.label, { left: n.left, top: n.top, width: n.width }]}>

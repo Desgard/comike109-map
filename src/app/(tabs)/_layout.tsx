@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Icon, type IconName } from '../../components/pixel';
 import { useIsDuo } from '../../lib/layout';
 import { FONT, size, theme } from '../../theme';
+import { useI18n } from '../../state/lang';
 
 const icon = (name: IconName) =>
   function TabIcon({ color, focused }: { color: ColorValue; focused: boolean }) {
@@ -16,21 +17,22 @@ const icon = (name: IconName) =>
   };
 
 const duoTabs = [
-  ['index', '展台', require('../../../assets/tabs/shop.png')],
-  ['map', '地图', require('../../../assets/tabs/map.png')],
-  ['favorites', '收藏', require('../../../assets/tabs/heartFill.png')],
-  ['info', '资料', require('../../../assets/tabs/book.png')],
+  ['index', 'tabBooths', require('../../../assets/tabs/shop.png')],
+  ['map', 'tabMap', require('../../../assets/tabs/map.png')],
+  ['favorites', 'tabFavorites', require('../../../assets/tabs/heartFill.png')],
+  ['info', 'tabInfo', require('../../../assets/tabs/book.png')],
 ] as const;
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
+  const { t } = useI18n();
   // iPhone Duo 用系统 UITabBarController:系统按姿态把它竖排到右侧状态图标下方。
   if (useIsDuo()) {
     return (
       <NativeTabs tintColor={theme.accent} labelStyle={{ fontFamily: FONT }}>
-        {duoTabs.map(([name, label, src]) => (
+        {duoTabs.map(([name, key, src]) => (
           <NativeTabs.Trigger key={name} name={name}>
-            <NativeTabs.Trigger.Label>{label}</NativeTabs.Trigger.Label>
+            <NativeTabs.Trigger.Label>{t[key]}</NativeTabs.Trigger.Label>
             <NativeTabs.Trigger.Icon src={src} renderingMode="template" />
           </NativeTabs.Trigger>
         ))}
@@ -48,10 +50,10 @@ export default function TabsLayout() {
         tabBarLabelStyle: { fontFamily: FONT, fontSize: size.small, fontWeight: '400', marginTop: 4 },
       }}
     >
-      <Tabs.Screen name="index" options={{ title: '展台', tabBarIcon: icon('shop') }} />
-      <Tabs.Screen name="map" options={{ title: '地图', tabBarIcon: icon('map') }} />
-      <Tabs.Screen name="favorites" options={{ title: '收藏', tabBarIcon: icon('heartFill') }} />
-      <Tabs.Screen name="info" options={{ title: '资料', tabBarIcon: icon('book') }} />
+      <Tabs.Screen name="index" options={{ title: t.tabBooths, tabBarIcon: icon('shop') }} />
+      <Tabs.Screen name="map" options={{ title: t.tabMap, tabBarIcon: icon('map') }} />
+      <Tabs.Screen name="favorites" options={{ title: t.tabFavorites, tabBarIcon: icon('heartFill') }} />
+      <Tabs.Screen name="info" options={{ title: t.tabInfo, tabBarIcon: icon('book') }} />
     </Tabs>
   );
 }
