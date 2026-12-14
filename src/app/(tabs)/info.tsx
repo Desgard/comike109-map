@@ -2,12 +2,13 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import Svg, { Line } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Mascot, PixelBox, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { AuthorAvatar } from '../../components/AuthorAvatar';
 import { AUTHORS } from '../../lib/authors';
-import { Button, Card, LinkButton, Segmented } from '../../components/ui';
+import { Button, Card, LinkButton, openUrl, Segmented } from '../../components/ui';
 import { VersionCard } from '../../components/Update';
 import { site } from '../../lib/site';
 import { formatJst, useData } from '../../state/data';
@@ -15,7 +16,7 @@ import { size, theme } from '../../theme';
 import { type Lang, LANGS } from '../../lib/i18n';
 import { useI18n } from '../../state/lang';
 import { useConsent } from '../../state/telemetry';
-import { CONTACT_EMAIL, ISSUES_URL, PRIVACY_URL } from '../../lib/links';
+import { CONTACT_EMAIL, ISSUES_URL, PRIVACY_URL, VENUE_MAP_URL } from '../../lib/links';
 
 export default function InfoScreen() {
   return <Sides><InfoContent /></Sides>;
@@ -68,7 +69,19 @@ function InfoContent() {
         <Mascot width={72} />
         <View style={{ flex: 1, gap: 6 }}>
           <Txt style={styles.heading}>Comic Market 109</Txt>
-          <Txt style={styles.body}>{t.eventInfo}</Txt>
+          <View style={styles.venueRow}>
+            <Txt style={styles.body}>{t.eventDates}</Txt>
+            <Pressable accessibilityRole="link" accessibilityLabel={t.openInMaps(t.venue)} onPress={() => openUrl(VENUE_MAP_URL)} style={styles.venue}>
+              <View>
+                <Txt style={styles.body}>{t.venue}</Txt>
+                {/* RN 的虚线文字下划线在 Android 上不生效,自己画 */}
+                <Svg width="100%" height={2} style={styles.dashes}>
+                  <Line x1="0" y1="1" x2="100%" y2="1" stroke={theme.sub} strokeWidth={2} strokeDasharray="4 3" />
+                </Svg>
+              </View>
+            </Pressable>
+          </View>
+          <Txt style={styles.body}>{t.eventHours}</Txt>
         </View>
       </Card>
 
@@ -140,6 +153,10 @@ const styles = StyleSheet.create({
   title: { fontSize: size.title, paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { fontSize: size.large },
+  venueRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 6 },
+  // 上下内边距把点按区撑到 44pt,负边距抵掉,排版不变
+  venue: { paddingVertical: 11, marginVertical: -11, paddingHorizontal: 4, marginHorizontal: -4 },
+  dashes: { position: 'absolute', left: 0, bottom: 0 },
   author: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 4, paddingRight: 12 },
   body: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
