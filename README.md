@@ -4,6 +4,16 @@ Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官
 
 功能:展台/出演列表与筛选(日期、馆、类型)、中日英与罗马字搜索联想、按展馆/A–Z/五十音排序、Coser 名单与资料页(公开账号、核实来源、本届出演)、展台详情(COS / 无料 / 活动 / 合照)、西 3/4 与南 3/4 展位地图(点展位弹出当天的 Coser、角色、时段和状态)、会场内外 COS 摄影区地图(开放时间和已公开的出场名单)、展台和 Coser 收藏(只存本机)与当日时间表、离线可用。
 
+## 截图
+
+<p align="center">
+  <img src="docs/screenshots/home.webp" width="170" alt="首页:展台列表与筛选">
+  <img src="docs/screenshots/map.webp" width="170" alt="西 3/4 馆展位地图">
+  <img src="docs/screenshots/booth-popup.webp" width="170" alt="点展位弹出 Coser 信息">
+  <img src="docs/screenshots/favorites.webp" width="170" alt="我的收藏">
+</p>
+<p align="center">展台列表 · 展位地图 · 点展位看 Coser · 我的收藏</p>
+
 ## 数据与图片使用权:已由主人确认
 
 数据来自 <https://c109-cos-photo-watch.mellowcastle64.chatgpt.site/>(源码仓库:<https://github.com/KIRITOSAKURA/c109-cos-map>,仓库里没有许可证文件),图片直接引用各外站(X、PR TIMES、各厂商官网等),展台坐标和中文名提取自该页面源码。
