@@ -11,6 +11,7 @@ import { PlaceCard } from '../../components/PlaceCard';
 import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
+import { useLayout } from '../../lib/layout';
 import { type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, sortProfiles, suggest, type Suggestion } from '../../lib/search';
 import { site } from '../../lib/site';
@@ -33,6 +34,8 @@ function ListContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const openProfile = useOpenProfile();
+  // 窄屏(小窗口、大显示尺寸)上分段按钮收窄,给标题和更新时间让位
+  const narrow = useLayout().width < 360;
   const { data, places, offline, refreshing, refresh } = useData();
   const { t, label } = useI18n();
   const regions: [Region, string][] = [['', t.allHalls], ['west', t.westHalls], ['south', t.southHalls], ['other', t.otherHalls]];
@@ -101,10 +104,10 @@ function ListContent() {
         <Mascot width={40} />
         <View style={{ flex: 1, gap: 4 }}>
           <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ咪ケ109</Txt>
-          <Txt style={styles.updated} numberOfLines={1}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
+          <Txt style={styles.updated} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
         </View>
         <Segmented<View_>
-          style={{ width: 174 }}
+          style={{ width: narrow ? 144 : 174 }}
           value={view}
           onChange={setView}
           options={[{ value: 'places', label: t.viewBooths }, { value: 'cosers', label: t.viewCast }, { value: 'roster', label: t.viewRoster }]}
