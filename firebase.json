@@ -1,5 +1,8 @@
 {
   "react-native": {
+    "app_data_collection_default_enabled": false,
+    "analytics_auto_collection_enabled": false,
+    "crashlytics_auto_collection_enabled": false,
     "crashlytics_debug_enabled": false,
     "google_analytics_adid_collection_enabled": false,
     "google_analytics_ssaid_collection_enabled": false,

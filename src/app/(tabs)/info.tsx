@@ -11,6 +11,8 @@ import { formatJst, useData } from '../../state/data';
 import { size, theme } from '../../theme';
 import { type Lang, LANGS } from '../../lib/i18n';
 import { useI18n } from '../../state/lang';
+import { useConsent } from '../../state/telemetry';
+import { CONTACT_EMAIL, ISSUES_URL, PRIVACY_URL } from '../../lib/links';
 
 export default function InfoScreen() {
   return <Sides><InfoContent /></Sides>;
@@ -22,6 +24,8 @@ function InfoContent() {
   const { t, lang, setLang, label: fixed } = useI18n();
   // 记数字不记文字,切语言后跟着变
   const [download, setDownload] = useState<{ done: number; ok?: number } | null>(null);
+
+  const { consent, setConsent } = useConsent();
 
   const images = [
     ...new Set([
@@ -81,6 +85,23 @@ function InfoContent() {
       <Card>
         <Txt style={styles.heading}>{t.privacyTitle}</Txt>
         <Txt style={styles.body}>{t.privacy}</Txt>
+        <Txt>{t.shareData}</Txt>
+        <Segmented<'on' | 'off'>
+          value={consent ? 'on' : 'off'}
+          onChange={(v) => setConsent(v === 'on')}
+          options={[{ value: 'off', label: t.switchOff }, { value: 'on', label: t.switchOn }]}
+        />
+        <View style={styles.links}>
+          <LinkButton label={t.privacyPolicy} url={PRIVACY_URL} />
+        </View>
+      </Card>
+
+      <Card>
+        <Txt style={styles.heading}>{t.contact}</Txt>
+        <View style={styles.links}>
+          <LinkButton label={CONTACT_EMAIL} url={`mailto:${CONTACT_EMAIL}`} />
+          <LinkButton label={t.reportIssue} url={ISSUES_URL} />
+        </View>
       </Card>
 
       <Card>

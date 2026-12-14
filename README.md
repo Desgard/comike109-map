@@ -22,11 +22,13 @@ Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官
 
 ## 崩溃报告与使用统计
 
-1.6.0 起,应用会收集**匿名的崩溃和使用数据**,由 Google Firebase(Crashlytics、Google Analytics)处理;不收集广告 ID,不上报个人信息、搜索内容和收藏内容。
-The app collects anonymous crash and usage data via Google Firebase. No advertising ID, search text or saved items.
-アプリは匿名のクラッシュ情報と利用状況を Google Firebase で収集します。広告ID・検索内容・お気に入りは収集しません。
+**默认不采集。** 首次启动弹窗征求同意,同意后才启用 Google Firebase(Crashlytics、Google Analytics)发送匿名的崩溃和使用数据;不同意也能使用全部功能,「资料」页可随时开启或关闭。不收集广告 ID、搜索内容和收藏内容。隐私政策:<https://www.desgard.com/comike109/privacy.html>。
+Off by default. The app asks on first launch and sends anonymous crash and usage data only if you agree.
+初回起動時に確認し、同意した場合のみ匿名のクラッシュ情報と利用状況を送信します。
 
-主动上报的只有页面浏览 `screen_view`,页面名是固定的 `booths` / `map` / `favorites` / `info` / `booth_detail` / `coser_detail`,不带是哪个展台或 Coser。另有 SDK 自动采集的基本事件(首次打开、会话、停留时长、应用/系统更新等)、设备型号、系统版本、语言、按 IP 推断的大致地区和随机生成的实例 ID;崩溃时上报堆栈和设备状态。广告相关开关在 `firebase.json` 里全部关闭。
+自动采集在 `firebase.json` 里关掉,开启逻辑在 `src/state/telemetry.tsx`;`modules/crash-consent` 让 Crashlytics 的开关立即生效。关闭时删掉本机未发送的崩溃记录,并重置统计用的随机标识。
+
+同意之后,主动上报的只有页面浏览 `screen_view`,页面名是固定的 `booths` / `map` / `favorites` / `info` / `booth_detail` / `coser_detail`,不带是哪个展台或 Coser。另有 SDK 自动采集的基本事件(首次打开、会话、停留时长、应用/系统更新等)、设备型号、系统版本、语言、按 IP 推断的大致地区和随机生成的实例 ID;崩溃时上报堆栈和设备状态。广告相关开关在 `firebase.json` 里全部关闭。
 
 构建前需要把 Firebase 控制台下载的两个配置文件放进 `credentials/`(已 gitignore,**不要提交**),缺少时构建会直接报错:
 

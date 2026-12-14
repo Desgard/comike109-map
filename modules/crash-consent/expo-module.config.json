@@ -1,0 +1,5 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": { "modules": ["CrashConsentModule"] },
+  "android": { "modules": ["expo.modules.crashconsent.CrashConsentModule"] }
+}
