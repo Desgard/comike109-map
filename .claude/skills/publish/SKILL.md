@@ -74,9 +74,10 @@ git status --porcelain   # 打包不应改动仓库文件;有改动就停下查�
 
 ### 5. 确认签名和版本
 
-`PREV_DIR`、`BT` 同第 2 步(换了一个 shell 就重新赋值)。
+`PREV_DIR`、`BT` 同第 2 步(换了一个 shell 就重新赋值)。`apksigner` 需要 Java。
 
 ```sh
+export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home}"
 APK="dist/c109-map-$(node -p 'require("./app.json").expo.version').apk"
 "$BT/apksigner" verify --print-certs "$APK" | grep 'SHA-256 digest'
 "$BT/apksigner" verify --print-certs "$PREV_DIR"/*.apk | grep 'SHA-256 digest'
