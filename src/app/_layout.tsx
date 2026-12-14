@@ -9,6 +9,7 @@ import { FiltersProvider } from '../state/filters';
 import { UpdateProvider } from '../state/update';
 import { theme } from '../theme';
 import { LangProvider } from '../state/lang';
+import { useScreenTracking } from '../state/telemetry';
 
 const navigation = {
   ...DefaultTheme,
@@ -20,6 +21,7 @@ export default function RootLayout() {
   // iPhone Duo 例外:系统要铺到屏幕边缘才会把标签栏放进右侧状态栏区域,见 components/Sides。
   const insets = useSafeAreaInsets();
   const duo = useIsDuo();
+  useScreenTracking();
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: theme.bg, paddingLeft: duo ? 0 : insets.left, paddingRight: duo ? 0 : insets.right }}>
       <ThemeProvider value={navigation}>

@@ -79,6 +79,11 @@ function InfoContent() {
       <VersionCard />
 
       <Card>
+        <Txt style={styles.heading}>{t.privacyTitle}</Txt>
+        <Txt style={styles.body}>{t.privacy}</Txt>
+      </Card>
+
+      <Card>
         <Txt style={styles.heading}>{t.owner}</Txt>
         <View style={styles.links}>
           {site.ownerLinks.map(([label, url]) => <LinkButton key={url} label={fixed(label)} url={url} />)}

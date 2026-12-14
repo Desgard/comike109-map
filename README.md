@@ -20,6 +20,21 @@ Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官
 
 原网页的数据和图片是主人自己的或已获许可(主人于 2026-12-13 确认)。
 
+## 崩溃报告与使用统计
+
+1.6.0 起,应用会收集**匿名的崩溃和使用数据**,由 Google Firebase(Crashlytics、Google Analytics)处理;不收集广告 ID,不上报个人信息、搜索内容和收藏内容。
+The app collects anonymous crash and usage data via Google Firebase. No advertising ID, search text or saved items.
+アプリは匿名のクラッシュ情報と利用状況を Google Firebase で収集します。広告ID・検索内容・お気に入りは収集しません。
+
+主动上报的只有页面浏览 `screen_view`,页面名是固定的 `booths` / `map` / `favorites` / `info` / `booth_detail` / `coser_detail`,不带是哪个展台或 Coser。另有 SDK 自动采集的基本事件(首次打开、会话、停留时长、应用/系统更新等)、设备型号、系统版本、语言、按 IP 推断的大致地区和随机生成的实例 ID;崩溃时上报堆栈和设备状态。广告相关开关在 `firebase.json` 里全部关闭。
+
+构建前需要把 Firebase 控制台下载的两个配置文件放进 `credentials/`(已 gitignore,**不要提交**),缺少时构建会直接报错:
+
+- `credentials/google-services.json`
+- `credentials/GoogleService-Info.plist`
+
+自己 fork 的话换成自己 Firebase 项目的文件(Android 包名 / iOS Bundle ID 要一致)。
+
 ## 运行
 
 需要 Node 22+。Android 需要 JDK 17(`brew install openjdk@17`)和 Android SDK。
@@ -51,7 +66,7 @@ npm run apk        # 产物:dist/c109-map-<版本>.apk
 
 ```sh
 npx expo prebuild -p ios --clean
-cd ios
+cd ios                             # 首次 pod install 会下载 Firebase(Swift Package)
 xcrun devicectl list devices        # 找到自己手机的 UDID
 xcodebuild -workspace C109MAP.xcworkspace -scheme C109MAP -configuration Release \
   -destination 'id=<UDID>' -derivedDataPath build -allowProvisioningUpdates \

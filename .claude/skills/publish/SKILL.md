@@ -48,9 +48,12 @@ git branch --show-current        # 必须是 main
 git status --porcelain           # 必须为空
 git fetch origin --tags && git status -sb   # 不能落后于 origin/main
 test -f credentials/release.keystore && test -f credentials/keystore-password && echo ok
+test -s credentials/google-services.json && test -s credentials/GoogleService-Info.plist && echo firebase-ok   # 只检查存在,不打印内容
 gh auth status
 gh release list
 ```
+
+Firebase 配置文件缺失时停下,让主人从 Firebase 控制台(项目 c109-map)下载放回 `credentials/`,不要提交进仓库。
 
 有没提交的改动就停下问主人,不要自己带进发布。**签名密钥缺失时绝对不要运行打包脚本**(它会生成一把新密钥,旧用户就无法覆盖安装了),停下让主人恢复备份。
 
@@ -109,13 +112,15 @@ git push origin main     # 普通推送;被拒绝就停下,不要强推
 
 ### 7. 写发布说明
 
-上一个标签取 Latest Release 的(`gh release view --json tagName -q .tagName`),新旧两种编号混在一起,不要按标签名排序去猜。内容来自 `git log <上一个标签>..HEAD` 和实际 diff,用中文写给使用者看,只写用户能感知的变化(跳过开发流程类提交)。上一版之后有多个版本号时要一起写全。写到临时文件,格式沿用之前的(`gh release view` 可看):
+上一个标签取 Latest Release 的(`gh release view --json tagName -q .tagName`),新旧两种编号混在一起,不要按标签名排序去猜。内容来自 `git log <上一个标签>..HEAD` 和实际 diff,用中文写给使用者看,只写用户能感知的变化(跳过开发流程类提交)。上一版之后有多个版本号时要一起写全。「匿名数据」那一行每次都保留;上一版是 1.5.x 或更早时,还要在「本次更新」里写明:从 1.6.0 起开始收集匿名崩溃和使用数据。写到临时文件,格式沿用之前的(`gh release view` 可看):
 
 ```markdown
 Comic Market 109(2026-12-29 ~ 31)展台地图 App。非官方应用。
 
 **本次更新**
 - ……
+
+**匿名数据**:应用会收集匿名的崩溃报告和使用数据(Google Firebase),不收集广告 ID、搜索内容和收藏内容。
 
 **Android 安装**:下载下面的 `c109-map-<版本>.apk`,打开后按提示允许「安装未知来源应用」。支持 arm64-v8a 和 armeabi-v7a 手机,装过旧版可直接覆盖,收藏保留。
 
