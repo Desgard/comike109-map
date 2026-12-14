@@ -97,6 +97,9 @@ const zh = {
   sortPopularity: 'X 粉丝数', rosterAllKinds: '全部', rosterCorp: '企业', rosterCircle: '同人', rosterKindLabel: '类型', rosterDayLabel: '出展日期',
   rosterBoothLabel: '摊位', rosterBoothAll: '全部同人摊位', rosterBoothPick: '选择同人摊位', rosterCountryLabel: '国籍', rosterCountryAll: '全部', unknownCountry: '未核实',
   country: (name: string) => name, rosterCount: (n: number) => `${n} 人`, popularityRank: (n: number) => `热度 #${n}`,
+  rosterHourLabel: '时段', rosterHourAll: '全部时段', hourBoothsTitle: (n: number) => `企业摊位 · ${n}`, hourBoothsNone: '这个时段没有符合条件的企业摊位。',
+  hourStatus: (day: string, hour: string, people: number, booths: number) =>
+    `${day ? `12/${day}` : '12/29–31'} · ${hour}:00–${Number(hour) + 1}:00 JST · ${people} 位 Coser、${booths} 个企业摊位。只匹配公布了起止时间的记录,不把开馆时间当出演时间。`,
   popularityNote: 'X 热度按同一人粉丝最多的已绑定账号排行;约数来自公开快照,「暂缺」表示尚未核实,并非零粉丝。',
   nationalityNote: '国籍只列有公开依据的;「未核实」不代表日本人,只是还没有依据。', closePicker: '关闭',
   xChip: (value: string, approx: boolean) => `X ${approx ? '约 ' : ''}${value}`, xChipMissing: 'X 暂缺',
@@ -191,6 +194,9 @@ const en: Strings = {
   sortPopularity: 'X followers', rosterAllKinds: 'All', rosterCorp: 'Corporate', rosterCircle: 'Doujin', rosterKindLabel: 'Type', rosterDayLabel: 'Day',
   rosterBoothLabel: 'Booth', rosterBoothAll: 'All doujin booths', rosterBoothPick: 'Pick a doujin booth', rosterCountryLabel: 'Country', rosterCountryAll: 'All', unknownCountry: 'Unverified',
   country: (name) => ({ 中国: 'China', 日本: 'Japan', 韩国: 'Korea', 马来西亚: 'Malaysia' } as Record<string, string>)[name] ?? name, rosterCount: (n) => count(n, 'person', 'people'), popularityRank: (n) => `Rank #${n}`,
+  rosterHourLabel: 'Time', rosterHourAll: 'Any time', hourBoothsTitle: (n) => `Company booths · ${n}`, hourBoothsNone: 'No company booths in this time slot.',
+  hourStatus: (day, hour, people, booths) =>
+    `${day ? `12/${day}` : '12/29–31'} · ${hour}:00–${Number(hour) + 1}:00 JST · ${people} cosplayer${people === 1 ? '' : 's'}, ${booths} company booth${booths === 1 ? '' : 's'}. Only entries with a published start and end time match; opening hours are not treated as appearance times.`,
   popularityNote: 'Ranked by the most-followed linked X account of each person. "~" marks rounded public figures; "n/a" means not checked yet, not zero followers.',
   nationalityNote: 'Countries are listed only with a public source. "Unverified" does not mean Japanese, just that no source is known.', closePicker: 'Close',
   xChip: (value, approx) => `X ${approx ? '~' : ''}${value}`, xChipMissing: 'X n/a',
@@ -280,6 +286,9 @@ const ja: Strings = {
   sortPopularity: 'Xフォロワー数', rosterAllKinds: 'すべて', rosterCorp: '企業', rosterCircle: '同人', rosterKindLabel: '種類', rosterDayLabel: '出展日',
   rosterBoothLabel: 'スペース', rosterBoothAll: 'すべての同人スペース', rosterBoothPick: '同人スペースを選ぶ', rosterCountryLabel: '国籍', rosterCountryAll: 'すべて', unknownCountry: '未確認',
   country: (name) => ({ 中国: '中国', 日本: '日本', 韩国: '韓国', 马来西亚: 'マレーシア' } as Record<string, string>)[name] ?? name, rosterCount: (n) => `${n}人`, popularityRank: (n) => `人気 #${n}`,
+  rosterHourLabel: '時間帯', rosterHourAll: 'すべての時間帯', hourBoothsTitle: (n) => `企業ブース · ${n}`, hourBoothsNone: 'この時間帯に該当する企業ブースはありません。',
+  hourStatus: (day, hour, people, booths) =>
+    `${day ? `12/${day}` : '12/29–31'} · ${hour}:00–${Number(hour) + 1}:00 JST · レイヤー${people}人、企業ブース${booths}件。開始・終了時刻が公開されている記録だけを対象にし、開場時間は出演時間として扱いません。`,
   popularityNote: '同じ人がリンクしているXアカウントのうち最多のフォロワー数で並べます。「約」は公開時点の概数、「未取得」は未確認で、0人という意味ではありません。',
   nationalityNote: '国籍は公開された根拠があるものだけ表示します。「未確認」は日本人という意味ではなく、根拠が見つかっていないだけです。', closePicker: '閉じる',
   xChip: (value, approx) => `X ${approx ? '約' : ''}${value}`, xChipMissing: 'X 未取得',

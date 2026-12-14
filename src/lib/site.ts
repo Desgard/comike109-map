@@ -42,6 +42,12 @@ export const site = raw as unknown as {
   profileNationalities: Record<string, [string, string, boolean?]>;
   /** X 账号(小写) -> [国籍, 依据链接] */
   nationalityByProfile: Record<string, [string, string]>;
+  /** X 账号(小写) -> [头像地址, 来源页];最近核实的 X 公开头像 */
+  recentPublicAvatars: Record<string, [string, string]>;
+  /** X 账号(小写) -> [照片地址, 说明, 来源页];其他平台核实的本人公开照片 */
+  crossPlatformPortraits: Record<string, [string, string, string]>;
+  /** Coser -> [[账号链接, 核实来源]];非 X 平台的已核实账号 */
+  crossPlatformAccounts: Record<string, [string, string][]>;
   /** DAY2 同人底图:馆 -> [图片地址, 左, 上, 右, 下](后四个是图上显示的官方 PDF 坐标范围) */
   circleMaps: Record<string, [string, number, number, number, number]>;
   circleNames: Record<string, string>;

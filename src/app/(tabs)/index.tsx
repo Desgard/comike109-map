@@ -13,7 +13,7 @@ import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../c
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
 import { useLayout } from '../../lib/layout';
-import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
+import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
 import { displayPerson, personMeta, profileIndex, profileKeyFor } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, suggest, type Suggestion } from '../../lib/search';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
@@ -69,9 +69,12 @@ function ListContent() {
   // 换了日期后选中的摊位可能当天没有记录:当作没选
   const rosterBooth = boothOptions.some((o) => o.id === rosterFilter.booth) ? rosterFilter.booth : '';
   const countries = useMemo(() => countryOptions(allProfiles), [allProfiles]);
-  const roster = useMemo(
-    () => sortRoster(filterRoster(allProfiles, { ...rosterFilter, booth: rosterBooth, query }), sort.roster),
-    [allProfiles, rosterFilter, rosterBooth, query, sort.roster],
+  const effective = useMemo<RosterFilter>(() => ({ ...rosterFilter, booth: rosterBooth, query }), [rosterFilter, rosterBooth, query]);
+  const roster = useMemo(() => sortRoster(filterRoster(allProfiles, effective), sort.roster), [allProfiles, effective, sort.roster]);
+  // 选了时段时,另列该时段有安排的企业摊位;有搜索/国籍/摊位筛选时只列所选人员的记录
+  const hourList = useMemo(
+    () => hourBooths(places, roster.map((r) => r.profile), effective, !!(query || effective.country || rosterBooth)),
+    [places, roster, effective, query, rosterBooth],
   );
   const suggestions = useMemo(() => (suggesting ? suggest(places, query) : []), [suggesting, places, query]);
 
@@ -181,6 +184,12 @@ function ListContent() {
                   options={[['', `${t.rosterCountryLabel} · ${t.rosterCountryAll}`], ...countries.map((c): [string, string] => [c, t.country(c)]), [UNKNOWN_COUNTRY, t.unknownCountry]]}
                   onChange={(country) => setRosterFilter((f) => ({ ...f, country }))}
                 />
+                <Chips
+                  value={rosterFilter.hour}
+                  options={[['', `${t.rosterHourLabel} · ${t.rosterHourAll}`], ...HOURS.map((h): [string, string] => [h, `${h}:00–${Number(h) + 1}:00`])]}
+                  onChange={(hour) => setRosterFilter((f) => ({ ...f, hour }))}
+                />
+                {rosterFilter.hour ? <HourBooths list={hourList} status={t.hourStatus(rosterFilter.day, rosterFilter.hour, roster.length, hourList.length)} /> : null}
               </>
             ) : (
               <>
@@ -219,7 +228,7 @@ function ListContent() {
           <Txt style={styles.section}>▶ {section.title} · {section.data.length}</Txt>
         )}
         renderItem={({ item }) =>
-          'profile' in item ? <ProfileCard profile={item.profile} rank={item.rank} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
+          'profile' in item ? <ProfileCard profile={item.profile} rank={item.rank} lines={hourLines(item.profile, effective)} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
         }
         ListEmptyComponent={<Empty text={view === 'roster' ? t.emptyRoster : t.emptyList} />}
       />
@@ -234,6 +243,29 @@ function ListContent() {
         }}
         onClose={() => setPickBooth(false)}
       />
+    </View>
+  );
+}
+
+function HourBooths({ list, status }: { list: ReturnType<typeof hourBooths>; status: string }) {
+  const router = useRouter();
+  const { t, label, placeName } = useI18n();
+  return (
+    <View style={{ gap: 6 }}>
+      <Txt style={styles.note}>{status}</Txt>
+      <Txt style={styles.section}>▶ {t.hourBoothsTitle(list.length)}</Txt>
+      {list.length ? null : <Txt style={styles.note}>{t.hourBoothsNone}</Txt>}
+      {list.map(({ place, rows }) => (
+        <Pressable key={place.id} accessibilityRole="button" style={styles.pad} onPress={() => router.push({ pathname: '/place/[id]', params: { id: place.id } })}>
+          <PixelBox shadow contentStyle={{ padding: 8, gap: 3 }}>
+            <Txt style={{ fontSize: size.large }}>{placeName(place)}</Txt>
+            <Txt style={[styles.meta, { color: hallColor(place.hall) }]}>{label(zoneName(place.hall))} #{place.booth}</Txt>
+            {rows.map((r) => (
+              <Txt key={`${r.label}|${r.coser}`} style={styles.meta}>{r.label} · {r.named ? displayPerson(r.coser) : r.coser}</Txt>
+            ))}
+          </PixelBox>
+        </Pressable>
+      ))}
     </View>
   );
 }

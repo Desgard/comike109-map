@@ -62,7 +62,9 @@ async function extractSite(html) {
     'boothSearch', 'peopleSearch', 'roleSearch', 'checkedSocials', 'personAliases',
     // X 粉丝数、国籍标注、韩文艺名、DAY2 同人摊位地图
     'xFollowers', 'koreanPublicNames', 'profileNationalities', 'nationalityByProfile',
-    'circleMaps', 'circleWest', 'circleSouth', 'circleExact', 'circleNames'];
+    'circleMaps', 'circleWest', 'circleSouth', 'circleExact', 'circleNames',
+    // 已核实的公开头像和跨平台账号
+    'recentPublicAvatars', 'crossPlatformPortraits', 'crossPlatformAccounts'];
   const found = {};
   for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     let ast;

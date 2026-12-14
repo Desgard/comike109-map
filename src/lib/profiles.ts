@@ -86,6 +86,7 @@ const platformOrder = ['X', 'Instagram', '小红书', 'B站', '抖音', 'TikTok'
 export function accountsFor(p: Profile): Account[] {
   const links: [string, string][] = [
     ...(Object.hasOwn(site.checkedSocials, p.name) ? site.checkedSocials[p.name] : []),
+    ...(Object.hasOwn(site.crossPlatformAccounts, p.name) ? site.crossPlatformAccounts[p.name] : []),
     ...p.events.map(({ event: e }): [string, string] => [e.profile, e.source]).filter(([url]) => platformFor(url)),
     ...(p.homepage ? [[p.homepage, ''] as [string, string]] : []),
   ];
@@ -104,6 +105,37 @@ export const accountHandle = (a: Account) =>
 /** 能当本人照片用的图:合图、海报、参考图都不算 */
 export const portraitOf = (p: Profile) =>
   p.events.map((a) => a.event).find((e) => e.photo && e.photoLabel && !/合图|阵容图|海报|群像|参考图|非 Coser|不是 Coser/.test(e.photoLabel));
+
+export interface PublicPortrait {
+  url: string;
+  label: string;
+  /** 出处页 */
+  credit: string;
+}
+
+/** 没有出演照片时的回退头像:已核实的跨平台本人照,其次是 X 公开头像 */
+export function fallbackPortrait(p: Profile): PublicPortrait | undefined {
+  const accounts = accountsFor(p).filter((a) => a.label === 'X');
+  for (const a of accounts) {
+    const key = handleName(a.url).toLowerCase();
+    if (Object.hasOwn(site.crossPlatformPortraits, key)) {
+      const row = site.crossPlatformPortraits[key];
+      return { url: row[0], label: `${displayPerson(p.name)} · ${row[1]}`, credit: row[2] };
+    }
+  }
+  for (const a of accounts) {
+    const key = handleName(a.url).toLowerCase();
+    if (Object.hasOwn(site.recentPublicAvatars, key)) return { url: site.recentPublicAvatars[key][0], label: `${displayPerson(p.name)} · X`, credit: site.recentPublicAvatars[key][1] };
+  }
+  return undefined;
+}
+
+/** 头像:出演记录里的本人照优先,没有再用公开头像回退 */
+export function portraitFor(p: Profile): { url: string; label: string } | undefined {
+  const e = portraitOf(p);
+  if (e) return { url: e.photo, label: e.photoLabel };
+  return fallbackPortrait(p);
+}
 
 export interface ProfileIndex {
   all: Map<string, Profile>;

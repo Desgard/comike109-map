@@ -2,10 +2,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import snapshot from '../src/data/snapshot.json';
 import { circleGroups, circleLocation, circleMarkLabel } from '../src/lib/circle';
-import { boothClass, circleBoothOptions, countryOptions, emptyRoster, filterRoster, sortRoster, UNKNOWN_COUNTRY } from '../src/lib/directory';
+import { boothClass, circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, hourSlots, sortRoster, UNKNOWN_COUNTRY } from '../src/lib/directory';
 import { boothFlags, buildPlaces, parseDataset, timing } from '../src/lib/model';
 import { circleMenus, publishedOrder, visibleNotes } from '../src/lib/notes';
-import { displayPerson, formatFollowers, nationalityOf, personMeta, profileIndex, profileMatches, topFollowers } from '../src/lib/profiles';
+import { accountsFor, displayPerson, fallbackPortrait, formatFollowers, nationalityOf, personMeta, portraitFor, portraitOf, profileIndex, profileMatches, topFollowers } from '../src/lib/profiles';
+import { site } from '../src/lib/site';
 import { STRINGS } from '../src/lib/i18n';
 import type { EventRecord } from '../src/lib/types';
 
@@ -124,4 +125,59 @@ test('展位标记:有 Coser、有活动、两者,按日期过滤', () => {
   assert.equal(boothFlags(fake, '30').gift, true);
   assert.equal(boothFlags(fake, '30').feature, 'plain');
   assert.equal(boothFlags(fake, '').gift, true);
+});
+
+test('时段筛选:只认公布了起止时间且与该整点重叠的记录', () => {
+  const e = event({ slots: ['30 10:30-11:00', '30 11:00-12:30', '31 10:00-11:00', '30 09:00-10:00'] });
+  assert.deepEqual(hourSlots(e, '30', '10').map((t) => t.label), ['12/30 10:30–11:00']);
+  assert.deepEqual(hourSlots(e, '30', '11').map((t) => t.label), ['12/30 11:00–12:30']);
+  assert.deepEqual(hourSlots(e, '', '10').map((t) => t.label), ['12/30 10:30–11:00', '12/31 10:00–11:00']);
+  assert.deepEqual(hourSlots(e, '30', '12').map((t) => t.label), ['12/30 11:00–12:30']);
+  assert.deepEqual(hourSlots(e, '30', '13'), []);
+  assert.deepEqual(hourSlots(e, '30', ''), []);
+  assert.deepEqual(hourSlots({ ...e, state: 'pending' }, '30', '10'), []);
+  assert.deepEqual(hourSlots(event({ slots: ['30 12:00-11:00', '30 25:00-26:00', '28 10:00-11:00'] }), '', '10'), []);
+});
+
+test('名单按时段筛选:只留下该时段有出场的人,企业摊位另列', () => {
+  const f = { ...emptyRoster, hour: '11' };
+  const hit = filterRoster(profiles, f);
+  assert.ok(hit.length > 0 && hit.length < profiles.length);
+  for (const p of hit) assert.ok(p.events.some((a) => hourSlots(a.event, '', '11').length > 0), p.name);
+  // 选了日期就只看那一天
+  const day30 = filterRoster(profiles, { ...f, day: '30' });
+  for (const p of day30) assert.ok(p.events.some((a) => hourSlots(a.event, '30', '11').length > 0), p.name);
+  const booths = hourBooths(places, hit, f, false);
+  assert.ok(booths.length > 0);
+  for (const b of booths) {
+    assert.equal(b.place.kind, 'corp');
+    assert.ok(b.rows.length > 0);
+  }
+  // 同人类型不列企业摊位
+  assert.deepEqual(hourBooths(places, hit, { ...f, kind: 'circle' }, false), []);
+  assert.deepEqual(hourBooths(places, hit, emptyRoster, false), []);
+  // 每个人的出场行和筛选一致
+  const first = hit[0];
+  assert.ok(hourLines(first, f).length > 0);
+  assert.deepEqual(hourLines(first, emptyRoster), []);
+});
+
+test('头像:出演照片优先,没有就回退到已核实的公开头像', () => {
+  const byKey = (k: string) => profiles.find((p) => p.name === k);
+  const sakuragun = byKey('桜群 Sakuragun');
+  assert.ok(sakuragun, '名单里有桜群 Sakuragun');
+  const [crossUrl] = site.crossPlatformAccounts['桜群 Sakuragun'][0];
+  assert.ok(accountsFor(sakuragun!).some((a) => crossUrl.startsWith(a.url)), '跨平台账号并入资料页');
+  const withPhoto = profiles.find((p) => portraitOf(p));
+  assert.equal(portraitFor(withPhoto!)?.url, portraitOf(withPhoto!)!.photo);
+  const fallback = profiles.filter((p) => !portraitOf(p) && fallbackPortrait(p));
+  assert.ok(fallback.length > 0, '有人靠回退头像');
+  for (const p of fallback) assert.match(portraitFor(p)!.url, /^https:\/\//);
+});
+
+test('快照里新增的已核实同人摊位和 TRINITY 签售在名单里', () => {
+  assert.ok(data.events.some((e) => e.id === 'circle-dekomori-takane'));
+  assert.ok(data.events.some((e) => e.id === 'perks-trinity-winterfest-sign'));
+  const photoCount = data.events.filter((e) => e.id.startsWith('circle-') && e.photo).length;
+  assert.ok(photoCount >= 15, `有 ${photoCount} 位同人 Coser 带照片`);
 });

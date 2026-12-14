@@ -10,7 +10,7 @@ import { Sides } from '../../components/Sides';
 import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
-import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitOf, profileIndex } from '../../lib/profiles';
+import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitFor, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
 import { useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -46,7 +46,7 @@ function CoserContent() {
     );
 
   const accounts = accountsFor(profile);
-  const portrait = portraitOf(profile);
+  const portrait = portraitFor(profile);
   const alternate = koreanName(profile.name) ? undefined : splitAliases(personMeta(profile.name)[1])[0];
   const nationality = nationalityOf(profile);
   const visible = profile.events.filter((a) => activeOn(a.event, day));
@@ -75,7 +75,7 @@ function CoserContent() {
 
         {portrait ? (
           <Card contentStyle={styles.gallery}>
-            <Photo url={portrait.photo} caption={portrait.photoLabel} />
+            <Photo url={portrait.url} caption={portrait.label} />
           </Card>
         ) : null}
 
