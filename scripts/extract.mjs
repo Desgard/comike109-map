@@ -37,6 +37,12 @@ function literal(node) {
       );
     case 'UnaryExpression':
       if (node.operator === '-') return -literal(node.argument);
+      break;
+    case 'CallExpression':
+      // 只认 Object.freeze(字面量),其余调用一律拒绝
+      if (node.callee.type === 'MemberExpression' && node.callee.object.name === 'Object' && node.callee.property.name === 'freeze' && node.arguments.length === 1) {
+        return literal(node.arguments[0]);
+      }
   }
   throw new Error(`页面数据里出现了非字面量节点: ${node.type}`);
 }
@@ -50,10 +56,13 @@ function walk(node, visit) {
   }
 }
 
-function extractSite(html) {
+async function extractSite(html) {
   const wanted = ['zones', 'officialPositions', 'declared', 'icons', 'sources', 'watch', 'cnNames', 'jpNames', 'floorDefs', 'localizedRoles', 'yostarPhoto', 'yostarCrops',
     // 多语言搜索、排序读音和 Coser 资料
-    'boothSearch', 'peopleSearch', 'roleSearch', 'checkedSocials', 'personAliases'];
+    'boothSearch', 'peopleSearch', 'roleSearch', 'checkedSocials', 'personAliases',
+    // X 粉丝数、国籍标注、韩文艺名、DAY2 同人摊位地图
+    'xFollowers', 'koreanPublicNames', 'profileNationalities', 'nationalityByProfile',
+    'circleMaps', 'circleWest', 'circleSouth', 'circleExact', 'circleNames'];
   const found = {};
   for (const [, code] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
     let ast;
@@ -88,13 +97,17 @@ function extractSite(html) {
   const social = /<nav class="site-social"[^>]*>([\s\S]*?)<\/nav>/.exec(html)?.[1] ?? '';
   const ownerLinks = [...social.matchAll(/<a href="(https:\/\/[^"]+)"[^>]*>([^<]+)<\/a>/g)].map(([, url, label]) => [label, url]);
   if (ownerLinks.length) found.ownerLinks = ownerLinks;
+  // 新版页面把站主账号挪进了「关于作者」页,旧的导航条没了:沿用已有的值,不让它变空
+  else found.ownerLinks = JSON.parse(await readFile(new URL('site.json', OUT), 'utf8')).ownerLinks;
+  // 同人底图地址可能是站内相对路径
+  for (const row of Object.values(found.circleMaps ?? {})) row[0] = new URL(row[0], ORIGIN).href;
   const missing = [...wanted, 'aliases', 'areas', 'areaLinks', 'ownerLinks'].filter((k) => !(k in found));
   if (missing.length) throw new Error(`页面结构变了,找不到: ${missing.join(', ')}`);
   return found;
 }
 
 const [html, eventsText] = await Promise.all([load('--page', '/'), load('--events', '/api/events')]);
-const site = extractSite(html);
+const site = await extractSite(html);
 const snapshot = JSON.parse(eventsText);
 if (!Array.isArray(snapshot.events) || snapshot.events.length === 0) throw new Error('events 为空,拒绝覆盖快照');
 const positions = Object.keys(site.officialPositions).length;
