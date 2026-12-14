@@ -62,7 +62,7 @@ npm run apk        # 产物:dist/c109-map-<版本>.apk
 
 ## iOS:装到自己的 iPhone
 
-不走 TestFlight,也不上架。需要 Xcode、CocoaPods 和已登录 Xcode 的 Apple ID(付费开发者团队签的包有效期 1 年,免费账号只有 7 天)。
+开发时直接装到自己的手机(给别人测试见下一节的 TestFlight)。需要 Xcode、CocoaPods 和已登录 Xcode 的 Apple ID(付费开发者团队签的包有效期 1 年,免费账号只有 7 天)。
 
 ```sh
 npx expo prebuild -p ios --clean
@@ -76,6 +76,21 @@ xcrun devicectl device process launch --device <UDID> com.c109map.app
 ```
 
 装出来的是独立 Release 包,不需要开发服务器。手机要解锁、开启开发者模式(设置 → 隐私与安全性);首次安装如提示未受信任,在 设置 → 通用 → VPN 与设备管理 里信任证书。Bundle ID 被占用时改 `app.json` 的 `ios.bundleIdentifier`。
+
+## iOS:TestFlight(内部测试)
+
+只做内部测试(App Store Connect 里的用户,不过 Beta 审核),不做外部测试,暂不上架 App Store。
+
+```sh
+npm run ipa -- <团队ID>     # 或设 APPLE_TEAM_ID;产物:dist/ios/<版本>-<build>/export/
+```
+
+脚本会重新生成 `ios/`,归档并按 `app-store-connect` 方式导出,**不上传**。
+
+- 同一版本号每次上传前,把 `app.json` 的 `expo.ios.buildNumber` 加 1。
+- 默认不让 Xcode 改动开发者后台。首次导出需要分发证书和描述文件,确认后用 `ALLOW_PROVISIONING_UPDATES=1 npm run ipa -- <团队ID>`(自动签名可能注册 App ID、创建证书)。
+- 上传前要先在 App Store Connect 建好 App 记录(Bundle ID `com.c109map.app`)。上传可用 Xcode Organizer 打开 `.xcarchive` 后 Distribute App。
+- 归档时 Crashlytics 的构建脚本会把 dSYM 传给 Firebase。
 
 ## 折叠屏与宽屏
 
@@ -106,6 +121,7 @@ xcrun devicectl device process launch --device <UDID> com.c109map.app
 ```
 scripts/extract.mjs     数据提取
 scripts/build-apk.sh    打 APK
+scripts/archive-ios.sh  归档/导出 iOS(TestFlight)
 scripts/make-art.mjs    生成图标和启动图
 assets/fonts/           像素字体与许可
 src/art/                原创像素素材

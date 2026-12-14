@@ -9,6 +9,7 @@
     "ios": {
       "bundleIdentifier": "com.c109map.app",
       "supportsTablet": false,
+      "buildNumber": "1",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }

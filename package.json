@@ -43,7 +43,8 @@
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "data:update": "node scripts/extract.mjs",
-    "apk": "scripts/build-apk.sh"
+    "apk": "scripts/build-apk.sh",
+    "ipa": "scripts/archive-ios.sh"
   },
   "private": true
 }
