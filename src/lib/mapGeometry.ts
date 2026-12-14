@@ -68,3 +68,21 @@ export function hitBooth(booths: Booth[], x: number, y: number, slop: number): B
   }
   return best;
 }
+
+/** 把某个地图点放到画面中心,缩放为「全图适配倍率」的 mult 倍(会夹在合法范围内) */
+export function focusCamera(box: Box, view: Size, at: [number, number], mult: number): Camera {
+  return clampCamera({ cx: at[0], cy: at[1], scale: fitScale(box, view) * mult }, box, view);
+}
+
+/** 两个镜头之间插值;缩放按对数插值,放大缩小的手感一致 */
+export function lerpCamera(a: Camera, b: Camera, t: number): Camera {
+  const k = Math.min(1, Math.max(0, t));
+  return { cx: a.cx + (b.cx - a.cx) * k, cy: a.cy + (b.cy - a.cy) * k, scale: a.scale * (b.scale / a.scale) ** k };
+}
+
+export const easeOut = (t: number) => 1 - (1 - Math.min(1, Math.max(0, t))) ** 3;
+
+/** 地图点在当前镜头下的屏幕位置 */
+export function mapToScreen(c: Camera, view: Size, px: number, py: number) {
+  return { left: (px - c.cx) * c.scale + view.width / 2, top: (py - c.cy) * c.scale + view.height / 2 };
+}

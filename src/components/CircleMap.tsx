@@ -1,25 +1,32 @@
-// DAY2(12/30)同人摊位地图:西 1・2 / 南 1・2 / 东 1・2・3 / 东 7 的官方 PDF 底图,
-// 可缩放、按摊号或 Coser 查找;只标本站已核实的记录。底图是联网加载后缓存的外站图片,没有放进安装包。
+// DAY2(12/30)同人摊位地图:西 1・2 / 南 1・2 / 东 1・2・3 / 东 7 的官方 PDF 底图。
+// 页面是「上地图 + 下名单」:地图可收起;点名单里的人,地图平移放大并高亮那个摊位;点地图标记,名单滚动到对应的人。
+// 底图是联网加载后缓存的外站图片,没有放进安装包。
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useState } from 'react';
-import { type LayoutChangeEvent, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Animated, type LayoutChangeEvent, Pressable, ScrollView, type ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
-import { CIRCLE_HALLS, type CircleGroup, type CircleHall, circleGroups, circleMarkLabel } from '../lib/circle';
+import { CIRCLE_HALLS, type CircleGroup, type CircleHall, circleFocusZoom, circleGroups, circleMarkLabel } from '../lib/circle';
 import { useLayout } from '../lib/layout';
-import { type Box, type Camera, clampCamera, fitScale, type Size, zoomAt } from '../lib/mapGeometry';
-import { profileKeyFor } from '../lib/profiles';
+import { type Box, type Camera, clampCamera, easeOut, fitScale, focusCamera, lerpCamera, mapToScreen, type Size, zoomAt } from '../lib/mapGeometry';
+import { displayPerson, profileKeyFor } from '../lib/profiles';
 import { site } from '../lib/site';
 import { useData } from '../state/data';
 import { useI18n } from '../state/lang';
 import { size, theme } from '../theme';
 import { useOpenProfile } from './CoserName';
 import { Icon, PixelBox, PixelInput, Txt } from './pixel';
-import { Card, Chips, IconButton, LinkButton, openUrl } from './ui';
-import { displayPerson } from '../lib/profiles';
+import { Chips, IconButton, LinkButton, openUrl } from './ui';
+import { useReduceMotion } from './useReduceMotion';
 
 const OFFICIAL_PDF = 'https://www.comiket.co.jp/info-c/C109/C109AppealEnclosure.pdf#page=5';
 /** 放大到这个倍率(屏幕点 / 地图单位)才尝试写摊号 */
 const LABEL_AT = 2.2;
+const COLLAPSE_KEY = 'circle-map-collapsed';
+const ANIM_MS = 320;
+
+/** 给地图的镜头指令:focus 定位到某组摊位,reset 回全图;n 递增表示一条新指令 */
+interface MapCmd { kind: 'focus' | 'reset'; key: string; n: number }
 
 export function CircleMap() {
   const { wide } = useLayout();
@@ -27,13 +34,52 @@ export function CircleMap() {
   const { t, label } = useI18n();
   const openProfile = useOpenProfile();
   const { places } = useData();
+  const still = useReduceMotion();
   const [hall, setHall] = useState<CircleHall>('west12');
   const [query, setQuery] = useState('');
   const [pin, setPin] = useState('');
+  const [cmd, setCmd] = useState<MapCmd>({ kind: 'reset', key: '', n: 0 });
+  const [collapsed, setCollapsed] = useState(false);
+  const scroller = useRef<ScrollViewInstance>(null);
+  const rowY = useRef(new Map<string, number>());
   const groups = useMemo(() => circleGroups(data.events, hall, query), [data.events, hall, query]);
-  const shown = groups.filter((g) => !pin || g.key === pin).flatMap((g) => g.rows.map((e) => [e, g] as const));
+  const shown = groups.flatMap((g) => g.rows.map((e) => [e, g] as const));
   shown.sort((a, b) => a[0].booth.localeCompare(b[0].booth, 'ja', { numeric: true }));
   const total = data.events.some((e) => e.hall === 'circle');
+  const pinned = groups.find((g) => g.key === pin);
+
+  useEffect(() => {
+    AsyncStorage.getItem(COLLAPSE_KEY).then((v) => setCollapsed(v === '1'), () => {});
+  }, []);
+  const toggle = () => {
+    setCollapsed((c) => {
+      AsyncStorage.setItem(COLLAPSE_KEY, c ? '0' : '1').catch(() => {});
+      return !c;
+    });
+  };
+  const reset = useCallback(() => {
+    setPin('');
+    setCmd((c) => ({ kind: 'reset', key: '', n: c.n + 1 }));
+  }, []);
+  // 点名单:展开地图并定位;再点同一个就复位
+  const pickFromList = (g: CircleGroup) => {
+    if (g.key === pin) return reset();
+    setPin(g.key);
+    setCmd((c) => ({ kind: 'focus', key: g.key, n: c.n + 1 }));
+    if (collapsed) {
+      setCollapsed(false);
+      AsyncStorage.setItem(COLLAPSE_KEY, '0').catch(() => {});
+    }
+  };
+  // 点地图标记:名单滚到对应的人
+  const pickFromMap = (key: string) => {
+    setPin(key);
+    const y = rowY.current.get(key);
+    if (key && y !== undefined) scroller.current?.scrollTo({ y: Math.max(0, y - 6), animated: !still });
+  };
+
+  const side = wide && !collapsed;
+  const mapNote = pinned ? (pinned.spot.exact ? t.circleFocused(pinned.rows.length) : t.circleBlockOnly) : t.circleTapHint;
 
   return (
     <View style={{ flex: 1 }}>
@@ -42,7 +88,8 @@ export function CircleMap() {
         options={CIRCLE_HALLS.map((h): [CircleHall, string] => [h, label(site.circleNames[h])])}
         onChange={(h) => {
           setHall(h);
-          setPin('');
+          rowY.current.clear();
+          reset();
         }}
       />
       <View style={styles.searchRow}>
@@ -52,7 +99,7 @@ export function CircleMap() {
             value={query}
             onChangeText={(q) => {
               setQuery(q);
-              setPin('');
+              reset();
             }}
             placeholder={t.circleSearch}
             accessibilityLabel={t.circleSearch}
@@ -67,24 +114,45 @@ export function CircleMap() {
           ) : null}
         </PixelBox>
       </View>
-      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column' }}>
-        <View style={{ flex: wide ? 1 : 3 }}>
-          <HallMap key={hall} hall={hall} groups={groups} pin={pin} onPin={setPin} />
+      <View style={{ flex: 1, flexDirection: side ? 'row' : 'column' }}>
+        <View style={collapsed ? undefined : { flex: 1 }}>
+          <View style={styles.bar}>
+            <Txt style={[styles.barText, pinned && !pinned.spot.exact && { color: theme.accent }]} numberOfLines={1}>{mapNote}</Txt>
+            {pin ? (
+              <Pressable accessibilityRole="button" accessibilityLabel={t.circleResetZoom} onPress={reset} hitSlop={6}>
+                <PixelBox unit={2} contentStyle={styles.barButton}>
+                  <Txt style={{ fontSize: size.small }}>{t.circleResetZoom}</Txt>
+                </PixelBox>
+              </Pressable>
+            ) : null}
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: !collapsed }} accessibilityLabel={collapsed ? t.circleMapExpand : t.circleMapCollapse} onPress={toggle} hitSlop={6}>
+              <PixelBox unit={2} contentStyle={styles.barButton}>
+                <Icon name={collapsed ? 'down' : 'up'} size={14} />
+                <Txt style={{ fontSize: size.small }}>{collapsed ? t.circleMapExpand : t.circleMapCollapse}</Txt>
+              </PixelBox>
+            </Pressable>
+          </View>
+          {collapsed ? null : <HallMap key={hall} hall={hall} groups={groups} pin={pin} cmd={cmd} still={still} onPin={pickFromMap} onReset={reset} />}
         </View>
-        <ScrollView style={wide ? { flexGrow: 0, width: 360 } : { flex: 2 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
+        <ScrollView ref={scroller} style={side ? { flexGrow: 0, width: 360 } : { flex: 2 }} contentContainerStyle={styles.list} keyboardShouldPersistTaps="handled">
           <Txt style={styles.sub}>{t.circleNote}</Txt>
           <Txt style={styles.sub}>{shown.length ? t.circleShown(shown.length) : total ? t.circleNone : t.circleLoading}</Txt>
           {shown.map(([e, g]) => {
             const key = profileKeyFor(places, e);
+            const on = g.key === pin;
             return (
-              <Card key={e.id} contentStyle={{ gap: 4 }}>
-                <Pressable disabled={!key} accessibilityRole={key ? 'link' : undefined} onPress={() => key && openProfile(key)}>
-                  <Txt style={{ fontSize: size.large, color: key ? theme.accent : theme.ink }}>{displayPerson(e.coser)}{key ? ' ›' : ''}</Txt>
+              <View key={e.id} onLayout={(ev) => { if (!rowY.current.has(g.key) || on) rowY.current.set(g.key, ev.nativeEvent.layout.y); }}>
+                <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={() => pickFromList(g)}>
+                  <PixelBox shadow color={on ? '#FFE9A8' : theme.card} contentStyle={styles.card}>
+                    <Pressable disabled={!key} accessibilityRole={key ? 'link' : undefined} onPress={() => key && openProfile(key)}>
+                      <Txt style={{ fontSize: size.large, color: key ? theme.accent : theme.ink }}>{displayPerson(e.coser)}{key ? ' ›' : ''}</Txt>
+                    </Pressable>
+                    <Txt>{e.booth}{e.brand ? ` · ${e.brand}` : ''}</Txt>
+                    <Txt style={styles.sub}>{g.spot.exact ? t.circleExact : t.circleAreaOnly}{/寄售|帮手|委託|委托|关联/.test(e.character) ? ` · ${e.character}` : ''}</Txt>
+                    {e.source ? <View style={styles.links}><LinkButton label={t.circleSource} url={e.source} /></View> : null}
+                  </PixelBox>
                 </Pressable>
-                <Txt>{e.booth}{e.brand ? ` · ${e.brand}` : ''}</Txt>
-                <Txt style={styles.sub}>{g.spot.exact ? t.circleExact : t.circleAreaOnly}{/寄售|帮手|委託|委托|关联/.test(e.character) ? ` · ${e.character}` : ''}</Txt>
-                {e.source ? <View style={styles.links}><LinkButton label={t.circleSource} url={e.source} /></View> : null}
-              </Card>
+              </View>
             );
           })}
           <Pressable accessibilityRole="link" onPress={() => openUrl(OFFICIAL_PDF)}>
@@ -96,20 +164,54 @@ export function CircleMap() {
   );
 }
 
-function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: CircleGroup[]; pin: string; onPin: (key: string) => void }) {
+function HallMap({ hall, groups, pin, cmd, still, onPin, onReset }: { hall: CircleHall; groups: CircleGroup[]; pin: string; cmd: MapCmd; still: boolean; onPin: (key: string) => void; onReset: () => void }) {
   const { t, label } = useI18n();
   const [url, left, top, right, bottom] = site.circleMaps[hall];
   const box: Box = useMemo(() => ({ x: left, y: top, w: right - left, h: bottom - top }), [left, top, right, bottom]);
   const [view, setView] = useState<Size | null>(null);
   const [camera, setCamera] = useState<Camera>({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: 0 });
   const [failed, setFailed] = useState(false);
-  const move = (next: (c: Camera) => Camera) => view && setCamera((c) => clampCamera(next(c), box, view));
+  const cameraRef = useRef(camera);
+  cameraRef.current = camera;
+  const frame = useRef<ReturnType<typeof requestAnimationFrame> | null>(null);
+  const handled = useRef(-1);
+  const stop = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  };
+  useEffect(() => stop, []);
+  const move = (next: (c: Camera) => Camera) => {
+    if (!view) return;
+    stop();
+    setCamera((c) => clampCamera(next(c), box, view));
+  };
+  /** 平滑移到目标镜头;系统开了减弱动态效果就直接跳过去 */
+  const glide = (to: Camera, instant: boolean) => {
+    stop();
+    const from = cameraRef.current;
+    if (instant || still || !from.scale) return setCamera(to);
+    const start = Date.now();
+    const step = () => {
+      const k = (Date.now() - start) / ANIM_MS;
+      setCamera(lerpCamera(from, to, easeOut(k)));
+      frame.current = k < 1 ? requestAnimationFrame(step) : null;
+    };
+    frame.current = requestAnimationFrame(step);
+  };
   useEffect(() => {
     if (view) setCamera((c) => clampCamera(c.scale ? c : { ...c, scale: fitScale(box, view) }, box, view));
   }, [view, box]);
+  // 响应名单发来的定位 / 复位指令;重新展开地图时直接落在目标上
+  useEffect(() => {
+    if (!view || cmd.n === handled.current) return;
+    const first = handled.current === -1;
+    handled.current = cmd.n;
+    const g = cmd.kind === 'focus' ? groups.find((x) => x.key === cmd.key) : undefined;
+    const base = { cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: fitScale(box, view) };
+    glide(g ? focusCamera(box, view, g.spot.at, circleFocusZoom(g.spot)) : clampCamera(base, box, view), first);
+  }, [cmd, view, groups, box]);
 
-  const toScreen = (px: number, py: number) =>
-    view ? { left: (px - camera.cx) * camera.scale + view.width / 2, top: (py - camera.cy) * camera.scale + view.height / 2 } : { left: 0, top: 0 };
+  const toScreen = (px: number, py: number) => (view ? mapToScreen(camera, view, px, py) : { left: 0, top: 0 });
 
   const pan = usePanGesture({
     runOnJS: true,
@@ -144,11 +246,21 @@ function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: Circl
   const zoom = (factor: number) => () => view && move((c) => zoomAt(c, view, factor, view.width / 2, view.height / 2));
   const ready = !!view && camera.scale > 0;
 
+  // 高亮圈的呼吸动画;减弱动态效果时静止
+  const pulse = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!pin || still) return pulse.setValue(0);
+    const loop = Animated.loop(Animated.timing(pulse, { toValue: 1, duration: 1100, useNativeDriver: true }));
+    loop.start();
+    return () => loop.stop();
+  }, [pin, still, pulse]);
+
   // 放大后在方块旁写摊号,放不下的不显示
   const labels: { key: string; text: string; left: number; top: number; width: number }[] = [];
   if (ready && camera.scale >= LABEL_AT) {
     const taken: { left: number; top: number; width: number }[] = [];
     for (const g of [...groups].sort((a, z) => Number(z.key === pin) - Number(a.key === pin))) {
+      if (pin && g.key !== pin && taken.length > 40) continue;
       const p = toScreen(g.spot.at[0], g.spot.at[1]);
       const text = circleMarkLabel(g);
       const width = Math.ceil([...text].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? size.small : size.small * 0.62), 0)) + 8;
@@ -160,6 +272,10 @@ function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: Circl
       labels.push({ key: g.key, text, left: l, top: tp, width });
     }
   }
+  const active = groups.find((g) => g.key === pin);
+  const ap = ready && active ? toScreen(active.spot.at[0], active.spot.at[1]) : null;
+  // 只知道区块时,圈大一点表示「大概在这一带」
+  const ring = active ? (active.spot.exact ? 34 : Math.max(56, 28 * camera.scale)) : 0;
 
   return (
     <PixelBox style={styles.frame} contentStyle={{ flex: 1 }}>
@@ -184,13 +300,34 @@ function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: Circl
                   <View
                     key={g.key}
                     pointerEvents="none"
-                    style={[styles.pin, { left: p.left - 6, top: p.top - 6, backgroundColor: on ? theme.yellow : g.spot.exact ? theme.accent : theme.other }]}
+                    style={[
+                      styles.pin,
+                      { left: p.left - 6, top: p.top - 6, backgroundColor: on ? theme.yellow : g.spot.exact ? theme.accent : theme.other, opacity: pin && !on ? 0.3 : 1 },
+                      on && { left: p.left - 9, top: p.top - 9, width: 18, height: 18, zIndex: 2 },
+                    ]}
                   />
                 );
               })
             : null}
+          {ap && active ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.ring,
+                {
+                  left: ap.left - ring / 2,
+                  top: ap.top - ring / 2,
+                  width: ring,
+                  height: ring,
+                  borderStyle: active.spot.exact ? 'solid' : 'dashed',
+                  opacity: still ? 0.9 : pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 0.25] }),
+                  transform: still ? [] : [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.25] }) }],
+                },
+              ]}
+            />
+          ) : null}
           {labels.map((l) => (
-            <View key={l.key} pointerEvents="none" style={[styles.label, { left: l.left, top: l.top, width: l.width }]}>
+            <View key={l.key} pointerEvents="none" style={[styles.label, { left: l.left, top: l.top, width: l.width }, l.key === pin && { backgroundColor: theme.yellow }]}>
               <Txt style={styles.labelText} numberOfLines={1}>{l.text}</Txt>
             </View>
           ))}
@@ -199,7 +336,7 @@ function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: Circl
       <View style={styles.controls}>
         <IconButton icon="plus" label={t.zoomIn} onPress={zoom(1.5)} />
         <IconButton icon="minus" label={t.zoomOut} onPress={zoom(1 / 1.5)} />
-        <IconButton icon="full" label={t.circleResetZoom} onPress={() => move((c) => ({ ...c, scale: 0 }))} />
+        <IconButton icon="full" label={t.circleResetZoom} onPress={onReset} />
       </View>
     </PixelBox>
   );
@@ -208,14 +345,19 @@ function HallMap({ hall, groups, pin, onPin }: { hall: CircleHall; groups: Circl
 const styles = StyleSheet.create({
   searchRow: { flexDirection: 'row', paddingHorizontal: 14, paddingVertical: 6 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, height: 40 },
+  bar: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 2, minHeight: 34 },
+  barText: { flex: 1, fontSize: size.small, color: theme.sub },
+  barButton: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8, height: 28 },
   frame: { flex: 1, marginHorizontal: 12, marginTop: 2 },
   canvas: { flex: 1, overflow: 'hidden', backgroundColor: '#FFFFFF' },
   controls: { position: 'absolute', right: 6, bottom: 6, flexDirection: 'row', gap: 8 },
   offline: { padding: 24, textAlign: 'center', color: theme.sub },
   pin: { position: 'absolute', width: 12, height: 12, borderWidth: 2, borderColor: theme.ink },
+  ring: { position: 'absolute', borderWidth: 3, borderColor: theme.accent, backgroundColor: 'rgba(255,201,74,0.28)' },
   label: { position: 'absolute', height: 20, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.card, borderWidth: 1, borderColor: theme.ink },
   labelText: { fontSize: size.small },
   list: { padding: 12, gap: 8 },
+  card: { padding: 10, gap: 4 },
   sub: { color: theme.sub, fontSize: size.small, lineHeight: 20 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
 });

@@ -113,6 +113,7 @@ const zh = {
   circleExact: '已定位桌号', circleAreaOnly: '地图仅标区块', circleClear: '清除', circleResetZoom: '复位', circleZoomRead: (n: number) => `${n}%`,
   circleMapAlt: (hall: string) => `${hall}官方 PDF 底图`, circleOffline: '底图要联网加载一次,之后可离线查看。', circleOfficialPdf: '官方 PDF', circleLoading: '底图加载中…',
   circleSource: '公开来源',
+  circleMapCollapse: '收起地图', circleMapExpand: '展开地图', circleBlockOnly: '仅区块,未定位到桌号', circleFocused: (n: number) => `已定位 ${n} 人`, circleTapHint: '点名单里的人,地图会放大定位',
   // 点展位看 Coser 资料
   previewOf: (name: string) => `查看${name}的资料`, previewClose: '收起资料', previewFull: '完整资料 ›', previewNoAppear: '这一天没有出展记录',
 };
@@ -204,6 +205,7 @@ const en: Strings = {
   circleExact: 'Table located', circleAreaOnly: 'Block only', circleClear: 'Clear', circleResetZoom: 'Reset', circleZoomRead: (n) => `${n}%`,
   circleMapAlt: (hall) => `${hall} official PDF base map`, circleOffline: 'The base map loads once online, then works offline.', circleOfficialPdf: 'Official PDF', circleLoading: 'Loading map…',
   circleSource: 'Source',
+  circleMapCollapse: 'Hide map', circleMapExpand: 'Show map', circleBlockOnly: 'Block only, table unknown', circleFocused: (n) => `${n} located`, circleTapHint: 'Tap a name to zoom the map to it',
   previewOf: (name) => `Show profile of ${name}`, previewClose: 'Hide profile', previewFull: 'Full profile ›', previewNoAppear: 'No appearance on this day',
 };
 
@@ -292,6 +294,7 @@ const ja: Strings = {
   circleExact: '卓の位置あり', circleAreaOnly: 'ブロックのみ', circleClear: 'クリア', circleResetZoom: 'リセット', circleZoomRead: (n) => `${n}%`,
   circleMapAlt: (hall) => `${hall} 公式PDFの下地`, circleOffline: '下地は一度オンラインで読み込むと、オフラインでも見られます。', circleOfficialPdf: '公式PDF', circleLoading: '読み込み中…',
   circleSource: '出典',
+  circleMapCollapse: '地図を閉じる', circleMapExpand: '地図を開く', circleBlockOnly: 'ブロックのみ(卓は不明)', circleFocused: (n) => `${n}件を表示中`, circleTapHint: '名前をタップすると地図が拡大します',
   previewOf: (name) => `${name}のプロフィールを開く`, previewClose: 'プロフィールを閉じる', previewFull: '詳しいプロフィール ›', previewNoAppear: 'この日の出展はありません',
 };
 

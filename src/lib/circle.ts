@@ -68,3 +68,6 @@ export function circleAspect(hall: CircleHall): number {
   const [, left, top, right, bottom] = site.circleMaps[hall];
   return (right - left) / (bottom - top);
 }
+
+/** 点名单定位时的放大倍数(相对全图):有桌号放大更多,只有区块放小一点 */
+export const circleFocusZoom = (spot: CircleSpot) => (spot.exact ? 3 : 2);
