@@ -4,6 +4,7 @@ import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
 import { type Booth, type Camera, clampCamera, fitScale, hitBooth, layoutBooths, parseBox, screenToMap, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
+import type { BoothFeature } from '../lib/model';
 import { type FloorKey, site } from '../lib/site';
 import { size as fontSize, theme } from '../theme';
 import { Txt } from './pixel';
@@ -12,10 +13,18 @@ import { useI18n } from '../state/lang';
 
 export interface BoothMark {
   name: string;
-  /** 方块底色;没有则画灰色(当前筛选之外) */
-  color?: string;
+  /** 类型:一般 / 有 Coser(红)/ 有活动(紫)/ 两者(红紫各半) */
+  feature: BoothFeature;
+  /** 有无料,右下角加绿色角标 */
+  gift: boolean;
+  /** 在当前筛选之外,淡化显示 */
+  dim: boolean;
   favorite: boolean;
 }
+
+/** 方块底色和左右半边的颜色(两者都有时左红右紫) */
+export const featureColor = (f: BoothFeature) => (f === 'plain' ? theme.booth : f === 'event' ? theme.photo : theme.accent);
+const marked = (m?: BoothMark) => !!m && !m.dim && (m.feature !== 'plain' || m.gift);
 
 interface Props {
   floor: FloorKey;
@@ -175,7 +184,7 @@ function Labels(props: { floor: FloorKey; booths: Booth[]; marks: Map<string, Bo
   const placed: { left: number; top: number; width: number }[] = [];
   const names: { num: string; name: string; left: number; top: number; width: number }[] = [];
   if (camera.scale >= LABEL_AT) {
-    const rank = (b: Booth) => (b.num === selected ? 3 : marks.get(b.num)?.favorite ? 2 : marks.get(b.num)?.color ? 1 : 0);
+    const rank = (b: Booth) => (b.num === selected ? 3 : marks.get(b.num)?.favorite ? 2 : marked(marks.get(b.num)) ? 1 : 0);
     for (const b of [...booths].sort((a, z) => rank(z) - rank(a))) {
       const mark = marks.get(b.num);
       if (!mark) continue;
@@ -224,16 +233,33 @@ const Booths = memo(function Booths(props: {
         // 缺角方块 + 右下硬阴影
         const shape = (dx: number) =>
           `M${x + u + dx} ${y + dx}h${b.size - 2 * u}v${u}h${u}v${b.size - 2 * u}h${-u}v${u}h${-(b.size - 2 * u)}v${-u}h${-u}v${-(b.size - 2 * u)}h${u}z`;
-        const color = mark?.color;
-        const text = color ? '#FFFFFF' : theme.ink;
+        const feature = mark?.feature ?? 'plain';
+        const picked = b.num === selected;
+        const text = feature === 'plain' ? theme.ink : '#FFFFFF';
+        // 两者都有:左半红、右半紫,各自缺角,再描一圈外框
+        const halfShape = (right: boolean) => {
+          const cx = x + b.size / 2;
+          return right
+            ? `M${cx} ${y}h${b.size / 2 - u}l${u} ${u}v${b.size - 2 * u}l${-u} ${u}h${-(b.size / 2 - u)}z`
+            : `M${x + u} ${y}h${b.size / 2 - u}v${b.size}h${-(b.size / 2 - u)}l${-u} ${-u}v${-(b.size - 2 * u)}z`;
+        };
         return (
-          <G key={b.num}>
+          <G key={b.num} opacity={mark?.dim ? 0.38 : 1}>
             <Path d={shape(u)} fill={theme.ink} opacity={0.3} />
-            <Path d={shape(0)} fill={b.num === selected ? theme.yellow : color ?? theme.booth} stroke={theme.ink} strokeWidth={u * 0.8} />
+            {feature === 'both' && !picked ? (
+              <>
+                <Path d={halfShape(false)} fill={theme.accent} />
+                <Path d={halfShape(true)} fill={theme.photo} />
+                <Path d={shape(0)} fill="none" stroke={theme.ink} strokeWidth={u * 0.8} />
+              </>
+            ) : (
+              <Path d={shape(0)} fill={picked ? theme.yellow : featureColor(feature)} stroke={theme.ink} strokeWidth={u * 0.8} />
+            )}
             <Path
               d={digitsPath(b.num, b.x, b.y, Math.min((b.size * 0.76) / (b.num.length * 4 - 1), b.size * 0.09))}
-              fill={b.num === selected ? theme.ink : text}
+              fill={picked ? theme.ink : text}
             />
+            {mark?.gift ? <Path d={giftAt(x, y + b.size, u * 0.8)} fill={theme.gift} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
             {mark?.favorite ? <Path d={heartAt(x + b.size, y, u * 0.7)} fill={theme.accent} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
           </G>
         );
@@ -243,6 +269,8 @@ const Booths = memo(function Booths(props: {
   );
 });
 
+/** 无料角标:左下角的绿色小方块,中间一个白色十字 */
+const giftAt = (cx: number, cy: number, u: number) => `M${cx - 2 * u} ${cy - 3 * u}h${5 * u}v${5 * u}h${-5 * u}z`;
 const heartAt = (cx: number, cy: number, u: number) =>
   `M${cx - 3 * u} ${cy - 2 * u}h${2 * u}v${u}h${2 * u}v${-u}h${2 * u}v${u}h${u}v${2 * u}h${-u}v${u}h${-u}v${u}h${-u}v${u}h${-2 * u}v${-u}h${-u}v${-u}h${-u}v${-u}h${-u}v${-2 * u}h${u}z`;
 const arrowAt = (cx: number, tip: number, u: number) =>

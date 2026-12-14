@@ -39,6 +39,7 @@ function InfoContent() {
       ...Object.values(site.icons).flat().map(([, url]) => url),
       site.yostarPhoto,
       site.areaLinks.guide,
+      ...Object.values(site.circleMaps).map((m) => m[0]),
     ].filter(Boolean)),
   ];
 

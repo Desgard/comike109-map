@@ -2,12 +2,15 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { CircleMenu } from '../../components/CircleMenu';
+import { FollowerChip, NationalityTag } from '../../components/PersonInfo';
 import { Icon, Txt } from '../../components/pixel';
 import { Photo } from '../../components/RemoteImage';
 import { Sides } from '../../components/Sides';
 import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
-import { type Account, accountHandle, accountsFor, type Appearance, personMeta, portraitOf, profileIndex } from '../../lib/profiles';
+import { visibleNotes } from '../../lib/notes';
+import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitOf, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
 import { useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -44,7 +47,8 @@ function CoserContent() {
 
   const accounts = accountsFor(profile);
   const portrait = portraitOf(profile);
-  const alternate = splitAliases(personMeta(profile.name)[1])[0];
+  const alternate = koreanName(profile.name) ? undefined : splitAliases(personMeta(profile.name)[1])[0];
+  const nationality = nationalityOf(profile);
   const visible = profile.events.filter((a) => activeOn(a.event, day));
 
   return (
@@ -53,7 +57,7 @@ function CoserContent() {
       <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + 32 }]}>
         <View style={{ gap: 6 }}>
           <View style={styles.name}>
-            <Txt style={[styles.title, { flex: 1 }]}>{profile.name}</Txt>
+            <Txt style={[styles.title, { flex: 1 }]}>{displayPerson(profile.name)}</Txt>
             <CoserFavoriteButton coser={profile} size={32} />
           </View>
           {alternate && alternate.toLowerCase() !== profile.name.toLowerCase() ? <Txt style={styles.sub}>{alternate}</Txt> : null}
@@ -63,7 +67,10 @@ function CoserContent() {
             ) : (
               <Tag label={t.noRecord} color={theme.sub} />
             )}
+            <NationalityTag profile={profile} />
+            <FollowerChip profile={profile} />
           </View>
+          {nationality ? <LinkButton label={`${t.nationalitySource} · ${t.country(nationality.name)}`} url={nationality.source} /> : null}
         </View>
 
         {portrait ? (
@@ -102,6 +109,10 @@ function Accounts({ accounts }: { accounts: Account[] }) {
           <View style={styles.links}>
             {accounts.map((a) => <LinkButton key={a.url} label={`${fixed(a.label)} ${accountHandle(a)}`.trim()} url={a.url} />)}
           </View>
+          {accounts.filter((a) => a.label === 'X').map((a) => {
+            const n = followerCount(a);
+            return <Txt key={a.url} style={styles.sub}>{accountHandle(a)} · {n === null ? t.xFollowersMissing : t.xFollowers(formatFollowers(n), n < 0)}</Txt>;
+          })}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8} style={styles.toggle} onPress={() => setOpen(!open)}>
             <Txt style={styles.sub}>{t.accountSources}</Txt>
             <Icon name={open ? 'up' : 'down'} size={16} color={theme.sub} />
@@ -141,7 +152,8 @@ function AppearanceCard({ item: { place, event: e }, day }: { item: Appearance; 
         <Icon name="clock" size={14} color={theme.cos} />
         <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : t.cancelled}</Txt>
       </View>
-      {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
+      {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
+      {place.kind === 'circle' ? <CircleMenu event={e} /> : null}
       <View style={styles.links}>
         {e.source ? <LinkButton label={t.announcement} url={e.source} /> : null}
         {e.reference && e.reference !== e.source ? <LinkButton label={t.roleSource} url={e.reference} /> : null}

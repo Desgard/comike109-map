@@ -8,13 +8,14 @@ import { Portrait } from '../../components/Portrait';
 import { ProfileCard } from '../../components/ProfileCard';
 import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
+import { PickerModal } from '../../components/PickerModal';
 import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
 import { useLayout } from '../../lib/layout';
-import { type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
-import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, sortProfiles, suggest, type Suggestion } from '../../lib/search';
-import { site } from '../../lib/site';
+import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
+import { displayPerson, personMeta, profileIndex, profileKeyFor } from '../../lib/profiles';
+import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, suggest, type Suggestion } from '../../lib/search';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
 import type { Place } from '../../lib/types';
 import { formatJst, useData } from '../../state/data';
@@ -24,7 +25,7 @@ import { useI18n } from '../../state/lang';
 
 
 type View_ = 'places' | 'cosers' | 'roster';
-type Item = Place | CoserRow | Profile;
+type Item = Place | CoserRow | RosterRow;
 
 export default function ListScreen() {
   return <Sides><ListContent /></Sides>;
@@ -42,6 +43,8 @@ function ListContent() {
   const contents: [Content, string][] = [['', t.allTypes], ['cos', t.cosAppearance], ['free', t.free], ['photo', t.groupPhoto], ['instant', t.instantPhoto], ['event', t.liveEvent], ['purchase', t.purchaseBonus]];
   const boothSorts: [BoothSort, string][] = [['default', t.byHall], ['az', t.boothAz], ['kana', t.boothKana]];
   const cosSorts: [CosSort, string][] = [['az', t.coserAz], ['kana', t.coserKana]];
+  const rosterSorts: [RosterSort, string][] = [['az', t.coserAz], ['kana', t.coserKana], ['popularity', t.sortPopularity]];
+  const kinds: [RosterKind, string][] = [['', t.allTypes], ['corporate', t.rosterCorp], ['circle', t.rosterCircle]];
   const { filters, setFilters, sort, setSort } = useFilters();
   const [view, setView] = useState<View_>('places');
   const [pulling, setPulling] = useState(false);
@@ -54,21 +57,28 @@ function ListContent() {
     const q = fold(query);
     if (!q) return all;
     const hit = all.filter((r) => {
-      const [reading, aliases] = site.peopleSearch[r.name] ?? [];
+      const [reading, aliases] = personMeta(r.name);
       return rankSearch(q, searchTerms(r.name, reading, splitAliases(aliases), r.characters, r.place.name, r.place.booth));
     });
     return hit.length ? hit : all;
   }, [visible, filters.day, query, sort.cos]);
+  const allProfiles = useMemo(() => [...profileIndex(places).all.values()], [places]);
+  const [rosterFilter, setRosterFilter] = useState<RosterFilter>(emptyRoster);
+  const [pickBooth, setPickBooth] = useState(false);
+  const boothOptions = useMemo(() => circleBoothOptions(allProfiles, rosterFilter.day), [allProfiles, rosterFilter.day]);
+  // 换了日期后选中的摊位可能当天没有记录:当作没选
+  const rosterBooth = boothOptions.some((o) => o.id === rosterFilter.booth) ? rosterFilter.booth : '';
+  const countries = useMemo(() => countryOptions(allProfiles), [allProfiles]);
   const roster = useMemo(
-    () => sortProfiles([...profileIndex(places).all.values()].filter((p) => profileMatches(p, query)), sort.cos),
-    [places, query, sort.cos],
+    () => sortRoster(filterRoster(allProfiles, { ...rosterFilter, booth: rosterBooth, query }), sort.roster),
+    [allProfiles, rosterFilter, rosterBooth, query, sort.roster],
   );
   const suggestions = useMemo(() => (suggesting ? suggest(places, query) : []), [suggesting, places, query]);
 
   const sections = useMemo(() => {
     const groups = new Map<string, Item[]>();
     const add = (title: string, item: Item) => (groups.get(title) ?? groups.set(title, []).get(title)!).push(item);
-    if (view === 'roster') for (const p of roster) add(t.sectionRoster, p);
+    if (view === 'roster') for (const r of roster) add(t.sectionRoster, r);
     else if (view === 'cosers') {
       for (const r of rows) add(t.sectionCast, r);
     } else if (sort.booth === 'default') for (const p of visible) add(label(zoneName(p.hall)), p);
@@ -79,6 +89,7 @@ function ListContent() {
     }
     return [...groups].map(([title, items]) => ({ title, data: items }));
   }, [view, visible, rows, roster, sort.booth, t, label]);
+  const rosterBoothLabel = boothOptions.find((o) => o.id === rosterBooth);
 
   const pick = (s: Suggestion) => {
     Keyboard.dismiss();
@@ -132,15 +143,17 @@ function ListContent() {
             </Pressable>
           ) : null}
         </PixelBox>
-        {view === 'roster' ? null : (
-          <View style={styles.pad}>
+        <View style={styles.pad}>
+          {view === 'roster' ? (
+            <DayPicker day={rosterFilter.day} onChange={(day) => setRosterFilter((f) => ({ ...f, day }))} />
+          ) : (
             <DayPicker day={filters.day} onChange={(day) => setFilters({ day })} />
-          </View>
-        )}
+          )}
+        </View>
       </View>
       <SectionList<Item>
         sections={sections}
-        keyExtractor={(item) => ('key' in item ? item.key : item.id)}
+        keyExtractor={(item) => ('profile' in item ? item.profile.key : 'key' in item ? item.key : item.id)}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         initialNumToRender={8}
@@ -150,7 +163,26 @@ function ListContent() {
           <View style={{ gap: 6, paddingTop: 4 }}>
             <UpdateBanner />
             {suggesting && query ? <Suggestions items={suggestions} onPick={pick} onClose={() => setSuggesting(false)} /> : null}
-            {view === 'roster' ? null : (
+            {view === 'roster' ? (
+              <>
+                <Chips value={rosterFilter.kind} options={kinds} onChange={(kind) => setRosterFilter((f) => ({ ...f, kind, booth: '' }))} />
+                {rosterFilter.kind !== 'corporate' ? (
+                  <Pressable accessibilityRole="button" onPress={() => setPickBooth(true)} style={styles.pad}>
+                    <PixelBox contentStyle={styles.boothPick}>
+                      <Txt style={{ flex: 1 }} numberOfLines={1}>
+                        {t.rosterBoothLabel}: {rosterBoothLabel ? `${rosterBoothLabel.place.booth} · ${rosterBoothLabel.people.map(displayPerson).join(t.sep)}` : t.rosterBoothAll}
+                      </Txt>
+                      <Icon name="down" size={16} color={theme.sub} />
+                    </PixelBox>
+                  </Pressable>
+                ) : null}
+                <Chips
+                  value={rosterFilter.country}
+                  options={[['', `${t.rosterCountryLabel} · ${t.rosterCountryAll}`], ...countries.map((c): [string, string] => [c, t.country(c)]), [UNKNOWN_COUNTRY, t.unknownCountry]]}
+                  onChange={(country) => setRosterFilter((f) => ({ ...f, country }))}
+                />
+              </>
+            ) : (
               <>
                 <Chips value={filters.region} options={regions} onChange={(region) => setFilters({ region })} />
                 <Chips value={filters.content} options={contents} onChange={(content) => setFilters({ content })} />
@@ -158,10 +190,18 @@ function ListContent() {
             )}
             {view === 'places' ? (
               <Chips value={sort.booth} options={boothSorts} onChange={(booth) => setSort({ booth })} />
+            ) : view === 'roster' ? (
+              <Chips value={sort.roster} options={rosterSorts} onChange={(next) => setSort({ roster: next })} />
             ) : (
               <Chips value={sort.cos} options={cosSorts} onChange={(cos) => setSort({ cos })} />
             )}
-            {view !== 'places' && sort.cos === 'kana' ? <Txt style={styles.note}>{t.kanaNote}</Txt> : null}
+            {view === 'roster' ? (
+              <Txt style={styles.note}>
+                {[sort.roster === 'kana' ? t.kanaNote : '', sort.roster === 'popularity' ? t.popularityNote : '', t.nationalityNote, t.rosterCount(roster.length)].filter(Boolean).join('\n')}
+              </Txt>
+            ) : view === 'cosers' && sort.cos === 'kana' ? (
+              <Txt style={styles.note}>{t.kanaNote}</Txt>
+            ) : null}
           </View>
         }
         refreshControl={
@@ -179,9 +219,20 @@ function ListContent() {
           <Txt style={styles.section}>▶ {section.title} · {section.data.length}</Txt>
         )}
         renderItem={({ item }) =>
-          'events' in item ? <ProfileCard profile={item} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
+          'profile' in item ? <ProfileCard profile={item.profile} rank={item.rank} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
         }
         ListEmptyComponent={<Empty text={view === 'roster' ? t.emptyRoster : t.emptyList} />}
+      />
+      <PickerModal
+        visible={pickBooth}
+        title={t.rosterBoothPick}
+        value={rosterBooth}
+        options={[{ value: '', label: t.rosterBoothAll }, ...boothOptions.map((o) => ({ value: o.id, label: o.place.booth, sub: o.people.map(displayPerson).join(t.sep) }))]}
+        onPick={(booth) => {
+          setRosterFilter((f) => ({ ...f, booth }));
+          setPickBooth(false);
+        }}
+        onClose={() => setPickBooth(false)}
       />
     </View>
   );
@@ -192,11 +243,11 @@ function Suggestions({ items, onPick, onClose }: { items: Suggestion[]; onPick: 
   const kinds = { booth: t.kindBooth, area: t.kindArea, coser: t.kindCoser, role: t.kindRole };
   const describe = (s: Suggestion): [string, string] => {
     const p = s.place;
-    if (!p) return [s.label, t.unconfirmed];
+    if (!p) return [s.kind === 'coser' ? displayPerson(s.label) : s.label, t.unconfirmed];
     const location = [label(zoneName(p.hall)), p.booth ? (p.kind === 'circle' ? p.booth : `#${p.booth}`) : ''].filter(Boolean).join(' · ');
     if (s.kind === 'booth' || s.kind === 'area') return [placeName(p), location];
     const brief = `${placeName(p)} · ${location}`;
-    return s.kind === 'role' ? [roleName(s.event!), `${s.event!.coser} · ${brief}`] : [s.label, brief];
+    return s.kind === 'role' ? [roleName(s.event!), `${displayPerson(s.event!.coser)} · ${brief}`] : [s.kind === 'coser' ? displayPerson(s.label) : s.label, brief];
   };
   return (
     <PixelBox shadow style={styles.suggestions} contentStyle={{ paddingVertical: 2 }}>
@@ -242,7 +293,7 @@ function CoserCard({ row }: { row: CoserRow }) {
         </Pressable>
         <View style={{ flex: 1, gap: 5 }}>
           <Pressable accessibilityRole="link" hitSlop={6} style={{ alignSelf: 'flex-start' }} onPress={() => key && openProfile(key)}>
-            <Txt style={{ fontSize: size.large, color: theme.accent }}>{row.name} ›</Txt>
+            <Txt style={{ fontSize: size.large, color: theme.accent }}>{displayPerson(row.name)} ›</Txt>
           </Pressable>
           <Txt style={styles.meta} numberOfLines={1}>{characters.join(t.sep) || t.roleTba}</Txt>
           <Txt style={[styles.meta, { color: hallColor(row.place.hall) }]} numberOfLines={1}>
@@ -266,6 +317,7 @@ const styles = StyleSheet.create({
   filters: { gap: 6, paddingBottom: 4 },
   search: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, height: 40 },
   input: { flex: 1, padding: 0 },
+  boothPick: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, minHeight: 36 },
   note: { color: theme.sub, fontSize: size.small, paddingHorizontal: 16 },
   suggestions: { marginLeft: 14, marginRight: 11 },
   suggestHead: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 10, paddingVertical: 6 },

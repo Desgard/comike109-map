@@ -34,5 +34,21 @@ export const site = raw as unknown as {
   /** 摄影区地图:box 是官方会场图(1414x1000)上的裁切框,park 是另画的示意图 */
   areas: Record<string, { name: string; box: number[]; where?: string; hint?: string; hours?: string[] }>;
   areaLinks: { guide: string; pdf: string; park: string };
+  /** X 账号(小写) -> 粉丝数;负数表示只有约数 */
+  xFollowers: Record<string, number>;
+  /** 韩国 Coser 的日文名 -> [韩文艺名, 拉丁名, 中文名, 公开主页] */
+  koreanPublicNames: Record<string, string[]>;
+  /** Coser -> [国籍, 依据链接, 是否有独立报道] */
+  profileNationalities: Record<string, [string, string, boolean?]>;
+  /** X 账号(小写) -> [国籍, 依据链接] */
+  nationalityByProfile: Record<string, [string, string]>;
+  /** DAY2 同人底图:馆 -> [图片地址, 左, 上, 右, 下](后四个是图上显示的官方 PDF 坐标范围) */
+  circleMaps: Record<string, [string, number, number, number, number]>;
+  circleNames: Record<string, string>;
+  /** 区块假名 -> 区块中心的 PDF 坐标 */
+  circleWest: Record<string, [number, number]>;
+  circleSouth: Record<string, [number, number]>;
+  /** 区块假名 + 两位桌号 -> 桌位坐标 */
+  circleExact: Record<string, [number, number]>;
   floorDefs: Record<FloorKey, { label: string; box: string; shapes: Shape[] }>;
 };

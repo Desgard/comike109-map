@@ -3,12 +3,13 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BoothSheet, SHEET_HALF } from '../../components/BoothSheet';
-import { type BoothMark, FloorMap } from '../../components/FloorMap';
+import { type BoothMark, featureColor, FloorMap } from '../../components/FloorMap';
+import { CircleMap } from '../../components/CircleMap';
 import { PhotoAreas } from '../../components/PhotoAreas';
 import { Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Chips, DayPicker, openUrl, Segmented } from '../../components/ui';
-import { type Content, summarize } from '../../lib/model';
+import { boothFlags, type Content } from '../../lib/model';
 import { useLayout } from '../../lib/layout';
 import { filterPlaces } from '../../lib/search';
 import { type FloorKey, site } from '../../lib/site';
@@ -35,14 +36,14 @@ function MapContent() {
   const contents: [Content, string][] = [['', t.all], ['cos', 'COS'], ['free', t.free], ['photo', t.groupPhoto], ['event', t.event], ['purchase', t.bonus]];
   const { filters, setFilters } = useFilters();
   const [floor, setFloor] = useState<FloorKey>('w');
-  const [areas, setAreas] = useState(false);
+  const [mode, setMode] = useState<'floor' | 'areas' | 'circle'>('floor');
   const [selected, setSelected] = useState('');
   const [focusToken, setFocusToken] = useState('');
 
   useEffect(() => {
     const position = focus ? site.officialPositions[focus] : undefined;
     if (!focus || !position) return;
-    setAreas(false);
+    setMode('floor');
     setFloor(position[0]);
     setSelected(focus);
     setFocusToken(`${focus}-${at}`);
@@ -53,37 +54,58 @@ function MapContent() {
     const hits = new Set(filterPlaces(places, filters).map((p) => p.id));
     const result = new Map<string, BoothMark>();
     for (const [num, p] of byBooth) {
-      const s = summarize(p, filters.day);
-      const color = !hits.has(p.id)
-        ? undefined
-        : filters.content === 'free' ? theme.free : filters.content === 'photo' ? theme.photo
-        : s.cos ? theme.cos : s.free || s.photo || s.event ? theme.free : filters.content || filters.day || filters.query || filters.region ? theme.other : undefined;
-      result.set(num, { name: placeName(p), color, favorite: ids.has(p.id) });
+      // 类型按所选日期算:选了具体日期,只看当天已确认的
+      const { feature, gift } = boothFlags(p, filters.day);
+      result.set(num, { name: placeName(p), feature, gift, dim: !hits.has(p.id), favorite: ids.has(p.id) });
     }
     return result;
   }, [places, byBooth, filters, ids, placeName]);
 
+  const swatchBox = (color: string) => <View style={[styles.dot, { backgroundColor: color }]} />;
+  const legend = [
+    { key: 'plain', text: t.legendPlain, swatch: swatchBox(featureColor('plain')) },
+    { key: 'cos', text: t.legendCos, swatch: swatchBox(featureColor('cos')) },
+    { key: 'event', text: t.legendEvent, swatch: swatchBox(featureColor('event')) },
+    {
+      key: 'both',
+      text: t.legendBoth,
+      swatch: (
+        <View style={[styles.dot, { flexDirection: 'row' }]}>
+          <View style={{ flex: 1, backgroundColor: theme.accent }} />
+          <View style={{ flex: 1, backgroundColor: theme.photo }} />
+        </View>
+      ),
+    },
+    { key: 'gift', text: t.legendGift, swatch: swatchBox(theme.gift) },
+  ];
   const place = byBooth.get(selected);
   const close = useCallback(() => setSelected(''), []);
-  const count = [...byBooth.values()].filter((p) => marks.get(p.booth)?.color && site.officialPositions[p.booth]?.[0] === floor).length;
+  const count = [...byBooth.values()].filter((p) => {
+    const m = marks.get(p.booth);
+    return m && !m.dim && (m.feature !== 'plain' || m.gift) && site.officialPositions[p.booth]?.[0] === floor;
+  }).length;
 
   const tabs = (
-    <Segmented<FloorKey | 'areas'>
-      value={areas ? 'areas' : floor}
+    <Segmented<FloorKey | 'areas' | 'circle'>
+      value={mode === 'floor' ? floor : mode}
       onChange={(v) => {
-        setAreas(v === 'areas');
-        if (v === 'areas') return setSelected('');
+        setMode(v === 'areas' || v === 'circle' ? v : 'floor');
+        if (v === 'areas' || v === 'circle') return setSelected('');
         setFloor(v);
         setFocusToken('');
       }}
-      options={[...(['w', 's'] as const).map((f) => ({ value: f, label: label(site.floorDefs[f].label) })), { value: 'areas' as const, label: t.photoAreas }]}
+      options={[
+        ...(['w', 's'] as const).map((f) => ({ value: f, label: label(site.floorDefs[f].label) })),
+        { value: 'areas' as const, label: t.photoAreas },
+        { value: 'circle' as const, label: t.circleTab },
+      ]}
     />
   );
-  if (areas) {
+  if (mode !== 'floor') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 4 }}>
         <View style={styles.bar}>{tabs}</View>
-        <PhotoAreas />
+        {mode === 'circle' ? <CircleMap /> : <PhotoAreas />}
       </View>
     );
   }
@@ -107,9 +129,9 @@ function MapContent() {
             </Pressable>
           ) : null}
           <View style={styles.legend}>
-            {([[theme.cos, 'COS'], [theme.free, t.legendFree]] as const).map(([color, text]) => (
-              <View key={text} style={styles.legendItem}>
-                <View style={[styles.dot, { backgroundColor: color }]} />
+            {legend.map(({ key, text, swatch }) => (
+              <View key={key} style={styles.legendItem}>
+                {swatch}
                 <Txt style={styles.small}>{text}</Txt>
               </View>
             ))}
@@ -135,7 +157,7 @@ function MapContent() {
 
 const styles = StyleSheet.create({
   bar: { paddingHorizontal: 14, gap: 6, paddingBottom: 6 },
-  legend: { flexDirection: 'row', gap: 12, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center' },
+  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 4, columnGap: 12, paddingHorizontal: 16, paddingVertical: 6, alignItems: 'center' },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   dot: { width: 10, height: 10, borderWidth: 1, borderColor: theme.ink },
   small: { color: theme.sub, fontSize: size.small },

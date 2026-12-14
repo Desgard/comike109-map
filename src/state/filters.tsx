@@ -2,11 +2,14 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
 import type { Filters } from '../lib/model';
+import type { RosterSort } from '../lib/directory';
 import type { BoothSort, CosSort } from '../lib/search';
 
 interface Sort {
   booth: BoothSort;
   cos: CosSort;
+  /** Coser 名单还多一个按 X 粉丝数 */
+  roster: RosterSort;
 }
 interface FiltersValue {
   filters: Filters;
@@ -22,7 +25,7 @@ const SORT_KEY = 'sort.v1';
 export function FiltersProvider({ children }: { children: ReactNode }) {
   const [filters, set] = useState(initial);
   const setFilters = (patch: Partial<Filters>) => set((f) => ({ ...f, ...patch }));
-  const [sort, setSortState] = useState<Sort>({ booth: 'default', cos: 'az' });
+  const [sort, setSortState] = useState<Sort>({ booth: 'default', cos: 'az', roster: 'az' });
   useEffect(() => {
     AsyncStorage.getItem(SORT_KEY)
       .then((text) => text && setSortState((s) => ({ ...s, ...(JSON.parse(text) as Partial<Sort>) })))

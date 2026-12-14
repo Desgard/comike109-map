@@ -65,8 +65,21 @@ export function handleName(link: string): string {
   }
 }
 
-export const personMeta = (name: string): string[] =>
-  Object.entries(site.peopleSearch).find(([k]) => fold(k) === fold(name))?.[1] ?? [];
+/** 韩国 Coser 的公开韩文艺名行:[韩文, 拉丁名, 中文名, 主页] */
+export const koreanName = (name: string): string[] | null => (Object.hasOwn(site.koreanPublicNames, name) ? site.koreanPublicNames[name] : null);
+
+/** 名单和卡片上的显示名:韩国 Coser 写成「韩文 · 拉丁名 · 中文名」,其余原样 */
+export const displayPerson = (name: string) => {
+  const row = koreanName(name);
+  return row ? row.slice(0, 3).filter(Boolean).join(' · ') : name;
+};
+
+/** [假名读音, 别名(| 分隔)];韩文艺名、拉丁名、中文名一并算作别名,搜得到也排得进 A–Z */
+export const personMeta = (name: string): string[] => {
+  const current = Object.entries(site.peopleSearch).find(([k]) => fold(k) === fold(name))?.[1] ?? [];
+  const row = koreanName(name);
+  return row ? [current[0] ?? '', [row[1], row[0], row[2], current[1], name].filter(Boolean).join('|')] : current;
+};
 
 const platformOrder = ['X', 'Instagram', '小红书', 'B站', '抖音', 'TikTok', 'YouTube', '微博'];
 
@@ -161,4 +174,56 @@ export function profileMatches(p: Profile, query: string): boolean {
   if (!q) return true;
   const [reading, aliases] = personMeta(p.name);
   return rankSearch(q, searchTerms(p.name, reading, splitAliases(aliases), accountsFor(p).map((a) => handleName(a.url)))) > 0;
+}
+
+// ---- X 粉丝数(热度) ----
+
+/** 某个 X 账号的粉丝数;没有记录是 null,负数表示只有约数 */
+export function followerCount(a: Account): number | null {
+  if (a.label !== 'X') return null;
+  const key = handleName(a.url).toLowerCase();
+  return Object.hasOwn(site.xFollowers, key) ? site.xFollowers[key] : null;
+}
+
+/** 同一个人粉丝最多的已绑定账号的粉丝数;都没有记录是 -1(排末尾,不是零粉丝) */
+export function topFollowers(p: Profile): number {
+  const counts = accountsFor(p)
+    .map(followerCount)
+    .filter((n): n is number => Number.isInteger(n))
+    .map(Math.abs);
+  return counts.length ? Math.max(...counts) : -1;
+}
+
+/** 12345 -> 12.3K;不到 1000 保留三位小数,免得 800 显示成 0.8K 以外的怪数 */
+export function formatFollowers(count: number): string {
+  const k = Math.abs(count) / 1000;
+  return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: Math.abs(count) < 1000 ? 3 : 1 }).format(k)}K`;
+}
+
+/** 这个人有没有绑定 X 账号 */
+export const hasXAccount = (p: Profile) => accountsFor(p).some((a) => a.label === 'X');
+
+// ---- 国籍 ----
+
+export interface Nationality {
+  /** 中文国名,界面按语言翻译 */
+  name: string;
+  source: string;
+}
+
+/**
+ * 已核实的国籍。网页把查不到的人默认归「日本(provisional)」,App 不跟:
+ * 没有依据、或几条依据互相矛盾的,一律返回 null,界面显示「未核实」。
+ */
+export function nationalityOf(p: Profile): Nationality | null {
+  const found: [string, string][] = [];
+  const byName = Object.hasOwn(site.profileNationalities, p.name) ? site.profileNationalities[p.name] : undefined;
+  if (byName) found.push([byName[0], byName[1]]);
+  for (const a of accountsFor(p)) {
+    if (a.label !== 'X') continue;
+    const handle = handleName(a.url).toLowerCase();
+    if (Object.hasOwn(site.nationalityByProfile, handle)) found.push(site.nationalityByProfile[handle]);
+  }
+  if (!found.length || new Set(found.map((f) => f[0])).size > 1) return null;
+  return { name: found[0][0], source: found[0][1] };
 }

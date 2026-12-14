@@ -1,4 +1,5 @@
 // 从原网页脚本移植的归并、筛选、排期规则。纯函数,tests/ 里有测试。
+import { publishedOrder } from './notes';
 import { site } from './site';
 import type { Dataset, EventRecord, PerkKind, Place, PlaceKind } from './types';
 
@@ -68,11 +69,14 @@ export function quickGroups(p: Place, day: string): QuickGroup[] {
 export const areaCast = (events: EventRecord[], hall: string) =>
   events.filter((e) => e.hall === hall && !e.id.endsWith('-area') && !isPerk(e) && !isPin(e) && !isProgram(e) && (e.state === 'confirmed' || e.state === 'cancelled'));
 
-const TIMING_ZH = { sep: '、', timeTba: '时段待公布', dateTimeTba: '日期／时段待公布' };
+const TIMING_ZH = { sep: '、', timeTba: '时段待公布', dateTimeTba: '日期／时段待公布', orderTimeTba: '时间待公布', orderAt: (group: string, rank: number) => `${group} · 第 ${rank} 位` };
 
+/** 出演时间文字:有具体时段写时段;已公布出场顺序的补上「第 n 位」 */
 export function timing(e: EventRecord, day: string, words = TIMING_ZH): string {
   const slots = e.slots.filter((s) => !day || s.startsWith(day + ' '));
-  if (slots.length) return slots.map((s) => '12/' + s).join(' · ');
+  const order = publishedOrder(e, day).map((o) => (day ? '' : `12/${o.day} · `) + words.orderAt(o.group, o.rank));
+  if (slots.length) return [slots.map((s) => '12/' + s).join(' · '), ...(order.length ? [order.join('；')] : [])].join(' · ');
+  if (order.length) return `${order.join('；')} · ${words.orderTimeTba}`;
   if (e.dates.length) return e.dates.map((d) => '12/' + d).join(words.sep) + ' · ' + words.timeTba;
   return words.dateTimeTba;
 }
@@ -278,3 +282,36 @@ export function parseDataset(input: unknown): Dataset {
 }
 
 export const isNewer = (next: Dataset, current: Dataset) => Date.parse(next.updated) > Date.parse(current.updated);
+
+// ---- 地图展位的类型标记 ----
+
+export type BoothFeature = 'plain' | 'cos' | 'event' | 'both';
+export interface BoothFlags {
+  feature: BoothFeature;
+  /** 有无料(部分需完成条件) */
+  gift: boolean;
+}
+
+const isCoserRow = (e: EventRecord) => e.state === 'confirmed' && !isPin(e) && !isPerk(e) && !isProgram(e);
+const isCoserNotice = (e: EventRecord) => e.state === 'confirmed' && !isPin(e) && !isPerk(e) && !isCatalog(e) && isProgram(e);
+const INTERACTIVE = /摄影会|撮影会|拍照|试玩|体验|游戏|挑战|投票|舞台|签名|抽奖|谈话|登场|演出|广播|互动|变装|特典会|自由参加|到场派/;
+const RETAIL = /^(?:会场原创周边销售|「胜利福袋」主题周边物贩|周边销售|本届新绘周边及展台活动)$/;
+
+/** 展位在地图上的标记:有 Coser / 有活动 / 两者 / 一般,另有无料角标。day 非空时只算当天已确认的。 */
+export function boothFlags(p: Place, day: string): BoothFlags {
+  const rows = p.entries.filter((e) => e.state === 'confirmed' && (!day || e.dates.includes(day)));
+  const cos = rows.some(
+    (e) =>
+      isCoserRow(e) ||
+      (isCoserNotice(e) && /coser|官方\s*cos|cosplay|コスプレ/i.test(`${e.coser} ${e.notes}`)) ||
+      (isPerk(e) && /coser(?:\s*摄影会|\s*撮影会|\s*登台)|有\s*coser/i.test(e.coser)),
+  );
+  const event = rows.some(
+    (e) =>
+      isPerk(e) &&
+      (perkKind(e) === 'photo' ||
+        (perkKind(e) === 'free' && /拼图|投票|挑战|试玩|体验|互动|集章/.test(e.coser)) ||
+        (perkKind(e) === 'event' && e.character === '活动' && INTERACTIVE.test(e.coser) && !RETAIL.test(e.coser))),
+  );
+  return { feature: cos ? (event ? 'both' : 'cos') : event ? 'event' : 'plain', gift: rows.some((e) => isPerk(e) && perkKind(e) === 'free') };
+}

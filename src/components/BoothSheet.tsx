@@ -3,13 +3,16 @@ import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { BackHandler, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useLayout } from '../lib/layout';
-import { type QuickCard, quickGroups, summarize, zoneName } from '../lib/model';
+import { type QuickCard, quickGroups, summarize, timing as timingOf, zoneName } from '../lib/model';
+import { compareTimeline, visibleNotes } from '../lib/notes';
+import { displayPerson, profileOfEvent } from '../lib/profiles';
 import { sortPeople } from '../lib/search';
 import { site } from '../lib/site';
+import { useData } from '../state/data';
 import { useFilters } from '../state/filters';
 import type { Place } from '../lib/types';
 import { size, theme } from '../theme';
-import { CoserName } from './CoserName';
+import { ProfilePreview } from './ProfilePreview';
 import { Icon, PixelBox, Txt } from './pixel';
 import { CropImage, Thumb } from './RemoteImage';
 import { BoothBadge, Button, DayPicker, FavoriteButton, Tag } from './ui';
@@ -25,9 +28,13 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
   const name = placeName(place);
   const [day, setDay] = useState(initialDay);
   const [full, setFull] = useState(false);
+  /** 展开了资料的那张卡 */
+  const [opened, setOpened] = useState('');
+  const { places } = useData();
   const { sort } = useFilters();
   const groups = quickGroups(place, day).map((g) => {
-    const order = sortPeople(g.cards.map((c) => c.event), sort.cos);
+    // 先按已公布的时段/出场顺序,同一时间内再按名字排
+    const order = sortPeople(g.cards.map((c) => c.event), sort.cos).sort((a, b) => compareTimeline(a, b, g.day || day));
     return { ...g, cards: order.map((e) => g.cards.find((c) => c.event === e)!) };
   });
   const s = summarize(place, day);
@@ -35,6 +42,7 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
   const cardWidth = Math.floor(((side || screen.width) - 6 - 24 - 8 - 6) / 2);
 
   useEffect(() => setDay(initialDay), [initialDay]);
+  useEffect(() => setOpened(''), [day]);
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       onClose();
@@ -77,8 +85,21 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
             <View key={g.day} style={{ gap: 6 }}>
               {!day ? <Txt style={styles.day}>▶ {t.dayTitle[g.day] ?? t.dateTba}</Txt> : null}
               {g.cards.length ? (
-                <View style={styles.grid}>
-                  {g.cards.map((c) => <CosCard key={c.key} card={c} width={cardWidth} />)}
+                <View style={{ gap: 6 }}>
+                  {chunk(g.cards, 2).map((row) => {
+                    const open = row.find((c) => `${g.day}|${c.key}` === opened);
+                    const profile = open && profileOfEvent(places, open.event);
+                    return (
+                      <View key={row[0].key} style={{ gap: 6 }}>
+                        <View style={styles.grid}>
+                          {row.map((c) => (
+                            <CosCard key={c.key} card={c} width={cardWidth} open={`${g.day}|${c.key}` === opened} onToggle={() => setOpened(opened === `${g.day}|${c.key}` ? '' : `${g.day}|${c.key}`)} day={g.day || day} />
+                          ))}
+                        </View>
+                        {profile ? <ProfilePreview profile={profile} day={g.day || day} onClose={() => setOpened('')} /> : null}
+                      </View>
+                    );
+                  })}
                 </View>
               ) : (
                 <Txt style={styles.empty}>{t.noListDay(g.day)}</Txt>
@@ -92,10 +113,14 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
   );
 }
 
-function CosCard({ card, width }: { card: QuickCard; width: number }) {
+const chunk = <T,>(list: T[], n: number): T[][] => Array.from({ length: Math.ceil(list.length / n) }, (_, i) => list.slice(i * n, i * n + n));
+
+function CosCard({ card, width, open: expanded, onToggle, day }: { card: QuickCard; width: number; open: boolean; onToggle: () => void; day: string }) {
   const e = card.event;
   const { t, roleZh } = useI18n();
+  const { places } = useData();
   const [open, setOpen] = useState(false);
+  const person = card.notice ? undefined : profileOfEvent(places, e);
   const inner = width - 3 * 2 - 6 * 2;
   const personWidth = Math.floor((inner - 4) * 0.55);
   const roleWidth = inner - 4 - personWidth;
@@ -105,10 +130,20 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
   const photo = e.photo && !/合图|阵容图|海报|群像|非 Coser|不是 Coser/.test(e.photoLabel) ? e.photo : '';
   const role = e.characterImage && e.characterImage !== e.photo ? e.characterImage : '';
   const cn = roleZh(e);
+  // 没有具体时段但已公布出场顺序时写「第 n 位」
+  const orderText = timingOf(e, day, t).includes(t.orderTimeTba) ? timingOf(e, day, t).replace(` · ${t.orderTimeTba}`, '') : '';
   const fresh = !!e.updatedAt && Date.now() - Date.parse(e.updatedAt) < 48 * 3600_000;
   return (
-    <Pressable style={{ width }} onPress={() => setOpen(!open)}>
+    <Pressable accessible={false} style={{ width }} onPress={() => setOpen(!open)}>
       <PixelBox contentStyle={styles.card}>
+        <Pressable
+          disabled={!person}
+          accessibilityRole={person ? 'button' : undefined}
+          accessibilityLabel={person ? t.previewOf(displayPerson(e.coser)) : undefined}
+          accessibilityState={{ expanded }}
+          onPress={onToggle}
+          style={{ gap: 5 }}
+        >
         {crop ? (
           <View style={styles.faces}>
             <CropImage url={site.yostarPhoto} source={[1200, 625]} box={crop[0]} width={personWidth} />
@@ -120,7 +155,12 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
             {role ? <Thumb url={role} fit="contain" style={{ width: photo ? roleWidth : inner, height }} /> : null}
           </View>
         ) : null}
-        {card.notice ? <Txt style={styles.name}>{t.listTba}</Txt> : <CoserName event={e} style={styles.name} />}
+        {card.notice ? (
+          <Txt style={styles.name}>{t.listTba}</Txt>
+        ) : (
+          <Txt style={[styles.name, person && { color: theme.accent }]}>{displayPerson(e.coser)}{person ? (expanded ? ' ▴' : ' ▾') : ''}</Txt>
+        )}
+        </Pressable>
         {e.character ? (
           <View style={{ gap: 2 }}>
             <Txt>{cn || e.character}</Txt>
@@ -134,15 +174,15 @@ function CosCard({ card, width }: { card: QuickCard; width: number }) {
           <Txt style={styles.slot}>
             {card.slots.length
               ? card.slots.map((x) => x.slice(3)).join('\n')
-              : e.dates.length ? t.timeTba : t.dateTba}
+              : e.dates.length ? orderText || t.timeTba : t.dateTba}
           </Txt>
         </View>
         <View style={styles.tags}>
           <Tag label={t.confirmed} color={theme.south} />
           {fresh ? <Tag label="NEW" color={theme.free} /> : null}
         </View>
-        {e.notes ? (
-          <Txt style={styles.notes} numberOfLines={open ? undefined : 2}>{e.notes}</Txt>
+        {visibleNotes(e) ? (
+          <Txt style={styles.notes} numberOfLines={open ? undefined : 2}>{visibleNotes(e)}</Txt>
         ) : null}
       </PixelBox>
     </Pressable>

@@ -7,7 +7,9 @@ import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
+import { CircleMenu } from '../../components/CircleMenu';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
+import { visibleNotes } from '../../lib/notes';
 import { profileOfEvent } from '../../lib/profiles';
 import { sortPeople } from '../../lib/search';
 import { site } from '../../lib/site';
@@ -159,7 +161,8 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
             </View>
             {person ? <Txt>{t.roleLine(roleName(e) || t.tba)}</Txt> : null}
             <Time e={e} day={day} />
-            {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
+            {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
+            {place.kind === 'circle' ? <CircleMenu event={e} /> : null}
             {photo || e.characterImage ? (
               <View style={styles.gallery}>
                 {photo ? <Photo url={photo} caption={e.photoLabel || t.officialPhoto} /> : null}
@@ -184,7 +187,7 @@ function PerkCard({ e, day }: { e: EventRecord; day: string }) {
       </View>
       <Txt style={styles.coser}>{label(e.coser)}</Txt>
       <Time e={e} day={day} />
-      {e.notes ? <Txt style={styles.notes}>{e.notes}</Txt> : null}
+      {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
       <Links e={e} />
     </Card>
   );

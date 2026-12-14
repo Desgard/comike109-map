@@ -93,6 +93,28 @@ const zh = {
   updateFailed: '下载或安装没成功,可重试或用浏览器下载', openDownloads: '打开下载页', version: (v: string) => `版本 ${v}`,
   newVersion: (v: string) => `发现新版 ${v}。安装时如提示未知来源,按系统指引允许一次即可;收藏会保留。`,
   checkVersion: '检查新版本', upToDate: '已经是最新版。', checkFailed: '检查失败,请稍后再试',
+  // 名单:类型、日期、摊位、国籍、热度
+  sortPopularity: 'X 粉丝数', rosterAllKinds: '全部', rosterCorp: '企业', rosterCircle: '同人', rosterKindLabel: '类型', rosterDayLabel: '出展日期',
+  rosterBoothLabel: '摊位', rosterBoothAll: '全部同人摊位', rosterBoothPick: '选择同人摊位', rosterCountryLabel: '国籍', rosterCountryAll: '全部', unknownCountry: '未核实',
+  country: (name: string) => name, rosterCount: (n: number) => `${n} 人`, popularityRank: (n: number) => `热度 #${n}`,
+  popularityNote: 'X 热度按同一人粉丝最多的已绑定账号排行;约数来自公开快照,「暂缺」表示尚未核实,并非零粉丝。',
+  nationalityNote: '国籍只列有公开依据的;「未核实」不代表日本人,只是还没有依据。', closePicker: '关闭',
+  xChip: (value: string, approx: boolean) => `X ${approx ? '约 ' : ''}${value}`, xChipMissing: 'X 暂缺',
+  xFollowers: (value: string, approx: boolean) => `${approx ? '约 ' : ''}${value} 粉丝`, xFollowersMissing: '粉丝数暂缺',
+  nationality: '国籍', nationalityUnknown: '国籍未核实', nationalitySource: '国籍依据', followersTitle: 'X 粉丝数',
+  // 出场顺序、品书
+  orderAt: (group: string, rank: number) => `${group} · 第 ${rank} 位`, orderTimeTba: '时间待公布', orderQueueTitle: '按出场顺序 · 具体时间待公布', orderRank: (n: number) => `第 ${n} 位`,
+  menuTitle: '摊位品书(お品書き)', menuNone: '暂无已公布的品书', menuOpen: '打开品书',
+  // 地图类型标记与 DAY2 同人地图
+  legendPlain: '一般展台', legendCos: '有 Coser', legendEvent: '有活动/互动', legendBoth: '两者都有', legendGift: '无料(部分需完成条件)',
+  circleTab: '同人', circleTitle: 'DAY2 · 12/30 同人摊位地图',
+  circleNote: '底图来自主办方官方 PDF。标记只代表本站已核实的 DAY2 摊位或关联记录,不是全展名单;只确认区块时不标具体桌号。',
+  circleSearch: '摊号或 Coser,如 ね42', circleShown: (n: number) => `显示 ${n} 条已核实记录(非全展名单)`, circleNone: '这个馆或搜索词暂无已标注的记录,仍可查看官方底图。',
+  circleExact: '已定位桌号', circleAreaOnly: '地图仅标区块', circleClear: '清除', circleResetZoom: '复位', circleZoomRead: (n: number) => `${n}%`,
+  circleMapAlt: (hall: string) => `${hall}官方 PDF 底图`, circleOffline: '底图要联网加载一次,之后可离线查看。', circleOfficialPdf: '官方 PDF', circleLoading: '底图加载中…',
+  circleSource: '公开来源',
+  // 点展位看 Coser 资料
+  previewOf: (name: string) => `查看${name}的资料`, previewClose: '收起资料', previewFull: '完整资料 ›', previewNoAppear: '这一天没有出展记录',
 };
 
 export type Strings = typeof zh;
@@ -165,6 +187,24 @@ const en: Strings = {
   updateFailed: 'Download or install failed. Retry, or use your browser.', openDownloads: 'Open downloads', version: (v) => `Version ${v}`,
   newVersion: (v) => `Version ${v} is available. If asked about unknown sources, allow it once. Saved items are kept.`,
   checkVersion: 'Check for new version', upToDate: 'You’re up to date.', checkFailed: 'Check failed. Try again later.',
+  sortPopularity: 'X followers', rosterAllKinds: 'All', rosterCorp: 'Corporate', rosterCircle: 'Doujin', rosterKindLabel: 'Type', rosterDayLabel: 'Day',
+  rosterBoothLabel: 'Booth', rosterBoothAll: 'All doujin booths', rosterBoothPick: 'Pick a doujin booth', rosterCountryLabel: 'Country', rosterCountryAll: 'All', unknownCountry: 'Unverified',
+  country: (name) => ({ 中国: 'China', 日本: 'Japan', 韩国: 'Korea', 马来西亚: 'Malaysia' } as Record<string, string>)[name] ?? name, rosterCount: (n) => count(n, 'person', 'people'), popularityRank: (n) => `Rank #${n}`,
+  popularityNote: 'Ranked by the most-followed linked X account of each person. "~" marks rounded public figures; "n/a" means not checked yet, not zero followers.',
+  nationalityNote: 'Countries are listed only with a public source. "Unverified" does not mean Japanese, just that no source is known.', closePicker: 'Close',
+  xChip: (value, approx) => `X ${approx ? '~' : ''}${value}`, xChipMissing: 'X n/a',
+  xFollowers: (value, approx) => `${approx ? '~' : ''}${value} followers`, xFollowersMissing: 'Followers n/a',
+  nationality: 'Country', nationalityUnknown: 'Country unverified', nationalitySource: 'Source for country', followersTitle: 'X followers',
+  orderAt: (group, rank) => `${group} · No. ${rank}`, orderTimeTba: 'Time TBA', orderQueueTitle: 'By appearance order · times TBA', orderRank: (n) => `No. ${n}`,
+  menuTitle: 'Circle menu (oshinagaki)', menuNone: 'No menu published yet', menuOpen: 'Open menu',
+  legendPlain: 'Other booth', legendCos: 'Cosplayers', legendEvent: 'Event / activity', legendBoth: 'Both', legendGift: 'Freebies (some need a task)',
+  circleTab: 'Doujin', circleTitle: 'DAY2 · 12/30 Doujin map',
+  circleNote: 'Base maps come from the official PDF. Markers show only verified DAY2 stalls or related records, not every circle. If only the block is confirmed, no table is marked.',
+  circleSearch: 'Table no. or cosplayer, e.g. ね42', circleShown: (n) => `${count(n, 'verified record')} (not every circle)`, circleNone: 'No marked records for this hall or search. The official base map is still shown.',
+  circleExact: 'Table located', circleAreaOnly: 'Block only', circleClear: 'Clear', circleResetZoom: 'Reset', circleZoomRead: (n) => `${n}%`,
+  circleMapAlt: (hall) => `${hall} official PDF base map`, circleOffline: 'The base map loads once online, then works offline.', circleOfficialPdf: 'Official PDF', circleLoading: 'Loading map…',
+  circleSource: 'Source',
+  previewOf: (name) => `Show profile of ${name}`, previewClose: 'Hide profile', previewFull: 'Full profile ›', previewNoAppear: 'No appearance on this day',
 };
 
 const ja: Strings = {
@@ -235,6 +275,24 @@ const ja: Strings = {
   updateFailed: 'ダウンロードかインストールに失敗しました。再試行するかブラウザで入手してください', openDownloads: 'ダウンロードページ', version: (v) => `バージョン ${v}`,
   newVersion: (v) => `新しいバージョン ${v} があります。提供元不明の確認が出たら一度許可してください。お気に入りは残ります。`,
   checkVersion: '新バージョンを確認', upToDate: '最新版です。', checkFailed: '確認できませんでした。後でお試しください',
+  sortPopularity: 'Xフォロワー数', rosterAllKinds: 'すべて', rosterCorp: '企業', rosterCircle: '同人', rosterKindLabel: '種類', rosterDayLabel: '出展日',
+  rosterBoothLabel: 'スペース', rosterBoothAll: 'すべての同人スペース', rosterBoothPick: '同人スペースを選ぶ', rosterCountryLabel: '国籍', rosterCountryAll: 'すべて', unknownCountry: '未確認',
+  country: (name) => ({ 中国: '中国', 日本: '日本', 韩国: '韓国', 马来西亚: 'マレーシア' } as Record<string, string>)[name] ?? name, rosterCount: (n) => `${n}人`, popularityRank: (n) => `人気 #${n}`,
+  popularityNote: '同じ人がリンクしているXアカウントのうち最多のフォロワー数で並べます。「約」は公開時点の概数、「未取得」は未確認で、0人という意味ではありません。',
+  nationalityNote: '国籍は公開された根拠があるものだけ表示します。「未確認」は日本人という意味ではなく、根拠が見つかっていないだけです。', closePicker: '閉じる',
+  xChip: (value, approx) => `X ${approx ? '約' : ''}${value}`, xChipMissing: 'X 未取得',
+  xFollowers: (value, approx) => `${approx ? '約' : ''}${value} フォロワー`, xFollowersMissing: 'フォロワー数 未取得',
+  nationality: '国籍', nationalityUnknown: '国籍 未確認', nationalitySource: '国籍の根拠', followersTitle: 'Xフォロワー数',
+  orderAt: (group, rank) => `${group} · ${rank}番目`, orderTimeTba: '時間未発表', orderQueueTitle: '出演順 · 時間は未発表', orderRank: (n) => `${n}番目`,
+  menuTitle: 'お品書き', menuNone: '公開されたお品書きはありません', menuOpen: 'お品書きを開く',
+  legendPlain: '一般ブース', legendCos: 'コスプレあり', legendEvent: '企画・体験あり', legendBoth: '両方あり', legendGift: '無料配布(条件付きあり)',
+  circleTab: '同人', circleTitle: 'DAY2 · 12/30 同人スペース図',
+  circleNote: '下地は主催者の公式PDFです。印は確認済みの DAY2 スペースと関連情報だけで、全サークルではありません。ブロックのみ確認できた場合は卓を示しません。',
+  circleSearch: 'スペース番号かレイヤー(例:ね42)', circleShown: (n) => `確認済み ${n}件(全サークルではありません)`, circleNone: 'このホール・検索語に印のある情報はありません。公式の下地は見られます。',
+  circleExact: '卓の位置あり', circleAreaOnly: 'ブロックのみ', circleClear: 'クリア', circleResetZoom: 'リセット', circleZoomRead: (n) => `${n}%`,
+  circleMapAlt: (hall) => `${hall} 公式PDFの下地`, circleOffline: '下地は一度オンラインで読み込むと、オフラインでも見られます。', circleOfficialPdf: '公式PDF', circleLoading: '読み込み中…',
+  circleSource: '出典',
+  previewOf: (name) => `${name}のプロフィールを開く`, previewClose: 'プロフィールを閉じる', previewFull: '詳しいプロフィール ›', previewNoAppear: 'この日の出展はありません',
 };
 
 export const STRINGS: Record<Lang, Strings> = { zh, en, ja };
@@ -246,6 +304,7 @@ const FIXED: Record<string, [en: string, ja: string]> = {
   '南 4': ['S4', '南4'], '南 3': ['S3', '南3'],
   '东8馆摄影区': ['East 8 photo area', '東8ホール撮影エリア'], '东7馆外摄影区': ['Outside East 7 area', '東7外撮影エリア'],
   '屋顶展示场': ['Rooftop', '屋上展示場'], '庭园': ['Garden', '庭園'], '场外 · 防灾公园': ['Off-site · Park', '場外 · 防災公園'], '待核实': ['Unconfirmed', '未確認'], '同人出展': ['Doujin circles', '同人サークル'],
+  '西1・2': ['West 1–2', '西1・2'], '南1・2': ['South 1–2', '南1・2'], '东1・2・3': ['East 1–3', '東1・2・3'], '东7': ['East 7', '東7'],
   '会场总览': ['Overview', '全体図'], '东8馆（内＋外）': ['East 8 (in & out)', '東8(内+外)'], '东7馆外': ['Outside East 7', '東7外'], '天台': ['Rooftop', '屋上'], '防灾公园（场外）': ['Park (off-site)', '防災公園(場外)'], '不开放': ['Closed', '開放なし'],
   '无料': ['Freebie', '無料配布'], '条件无料': ['Conditional freebie', '条件付き無料'], '合照': ['Photo op', '撮影会'], '拍立得': ['Instant photo', 'チェキ'], '购买特典': ['Purchase bonus', '購入特典'], '活动': ['Event', '企画'],
   '官方名录展台': ['Listed company booth', '公式一覧の企業ブース'], '官方 COS 出演（名单待公布）': ['Official cosplayers (TBA)', '公式コスプレ出演(未発表)'], '官方拍摄区': ['Official photo area', '公式撮影エリア'], '独立主办公共拍摄区': ['Independent public photo area', '独立主催の撮影エリア'],

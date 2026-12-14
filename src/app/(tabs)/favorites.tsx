@@ -7,8 +7,10 @@ import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
 import { ProfileCard } from '../../components/ProfileCard';
 import { Card, CoserFavoriteButton, DayPicker, Empty } from '../../components/ui';
-import { activeOn, agenda, zoneName } from '../../lib/model';
-import { profileIndex } from '../../lib/profiles';
+import { activeOn, agenda, isActiveState, zoneName } from '../../lib/model';
+import { publishedOrder } from '../../lib/notes';
+import { displayPerson, profileIndex } from '../../lib/profiles';
+import type { EventRecord, Place } from '../../lib/types';
 import { useData } from '../../state/data';
 import { useFavorites } from '../../state/favorites';
 import { hallColor, size, theme } from '../../theme';
@@ -29,6 +31,21 @@ function FavoritesContent() {
   const all = places.filter((p) => ids.has(p.id));
   const list = all.filter((p) => p.entries.some((e) => activeOn(e, day)));
   const items = day ? agenda(all, day) : [];
+  // 收藏的展台和 Coser 里,已公布出场顺序、但还没有具体时段的
+  const queue = new Map<string, { place: Place; group: string; rows: { e: EventRecord; rank: number }[] }>();
+  if (day) {
+    const seen = new Set<string>();
+    const rows = [...all.flatMap((p) => p.entries.map((e) => ({ place: p, e }))), ...cosers.flatMap((c) => profiles.get(c.key)?.events.map((a) => ({ place: a.place, e: a.event })) ?? [])];
+    for (const { place, e } of rows) {
+      if (seen.has(e.id) || !isActiveState(e) || e.slots.some((s) => s.startsWith(`${day} `))) continue;
+      seen.add(e.id);
+      for (const o of publishedOrder(e, day)) {
+        const group = queue.get(`${place.id}|${o.group}`) ?? { place, group: o.group, rows: [] };
+        group.rows.push({ e, rank: o.rank });
+        queue.set(`${place.id}|${o.group}`, group);
+      }
+    }
+  }
 
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
@@ -60,6 +77,19 @@ function FavoritesContent() {
                         {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}
                       </Txt>
                     </View>
+                  </Pressable>
+                ))}
+              </Card>
+            ) : null}
+            {queue.size ? (
+              <Card style={styles.agenda} contentStyle={{ gap: 10 }}>
+                <Txt style={styles.sub}>{t.orderQueueTitle}</Txt>
+                {[...queue.values()].map((g) => (
+                  <Pressable key={`${g.place.id}|${g.group}`} style={{ gap: 4 }} onPress={() => router.push({ pathname: '/place/[id]', params: { id: g.place.id, day } })}>
+                    <Txt numberOfLines={2}>{placeName(g.place)} · {g.group}</Txt>
+                    {g.rows.sort((a, b) => a.rank - b.rank).map(({ e, rank }) => (
+                      <Txt key={e.id} style={styles.sub}>{t.orderRank(rank)} · {displayPerson(e.coser)}</Txt>
+                    ))}
                   </Pressable>
                 ))}
               </Card>

@@ -21,6 +21,7 @@ test('固定标签都有英日译名', () => {
   const fixed = [
     ...Object.values(site.zones),
     ...Object.values(site.areas).map((a) => a.name),
+    ...Object.values(site.circleNames),
     ...site.sources.map(([label]) => label),
     ...data.events.filter((e) => e.id.startsWith('perks-')).map((e) => e.character),
     ...places.map((p) => zoneName(p.hall)),

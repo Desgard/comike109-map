@@ -19,6 +19,7 @@ export const theme = {
   floor: '#FFFBF0',
   grid: '#F0E2CC',
   booth: '#D8CFE3',
+  gift: '#1F8A5B',
 };
 
 export type Theme = typeof theme;
