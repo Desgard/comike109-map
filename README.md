@@ -30,6 +30,7 @@ npm run apk        # 产物:dist/c109-map-<版本>.apk
 独立的 release 包,不依赖开发服务器,支持 arm64-v8a 和 armeabi-v7a 手机。把 APK 文件直接发给朋友,对方点开后按提示允许"安装未知来源应用"即可。
 
 - 首次打包会在 `credentials/` 生成签名密钥(已 gitignore)。**请备份**:以后的更新必须用同一把,否则朋友要卸载重装(收藏会丢)。
+- 发版到 GitHub:在 Claude Code 里输入 `/publish`。步骤写在 [`.claude/skills/publish/SKILL.md`](.claude/skills/publish/SKILL.md),其他 agent 照着这个文件做即可。
 - 发新版前把 `app.json` 的 `expo.version` 调高,并加上/调高 `expo.android.versionCode`。
 - **App 内更新**(1.3.0 起,仅 Android):启动时查本仓库的最新 GitHub Release,附件 `c109-map-<版本>.apk` 的版本号更高就提示下载安装。所以发版要发正式 Release(不能是草稿或预发布)、标为 Latest,附件保持脚本生成的文件名,并用同一把签名密钥。
 - 用户第一次更新要允许本应用"安装未知应用";Google Play Protect 可能提示没见过这个应用,可扫描后安装,或在"更多详情"里选不扫描直接安装。装 1.2.0 及更早版本的人需要手动装一次新版。
