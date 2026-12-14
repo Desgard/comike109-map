@@ -1,9 +1,12 @@
 import { Image } from 'expo-image';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Mascot, Txt } from '../../components/pixel';
+import { Mascot, PixelBox, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
+import { AuthorAvatar } from '../../components/AuthorAvatar';
+import { AUTHORS } from '../../lib/authors';
 import { Button, Card, LinkButton, Segmented } from '../../components/ui';
 import { VersionCard } from '../../components/Update';
 import { site } from '../../lib/site';
@@ -20,6 +23,7 @@ export default function InfoScreen() {
 
 function InfoContent() {
   const insets = useSafeAreaInsets();
+  const router = useRouter();
   const { data, origin, checkedAt, offline, refreshing, refresh } = useData();
   const { t, lang, setLang, label: fixed } = useI18n();
   // 记数字不记文字,切语言后跟着变
@@ -105,10 +109,16 @@ function InfoContent() {
       </Card>
 
       <Card>
-        <Txt style={styles.heading}>{t.owner}</Txt>
-        <View style={styles.links}>
-          {site.ownerLinks.map(([label, url]) => <LinkButton key={url} label={fixed(label)} url={url} />)}
-        </View>
+        <Txt style={styles.heading}>{t.aboutAuthors}</Txt>
+        {AUTHORS.map((a) => (
+          <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={t.aboutAuthor(a.name)} onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}>
+            <PixelBox unit={2} contentStyle={styles.author}>
+              <AuthorAvatar id={a.id} size={48} />
+              <Txt style={{ flex: 1 }}>{a.name}</Txt>
+              <Txt style={{ color: theme.sub }}>›</Txt>
+            </PixelBox>
+          </Pressable>
+        ))}
       </Card>
 
       <Card>
@@ -130,6 +140,7 @@ const styles = StyleSheet.create({
   title: { fontSize: size.title, paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { fontSize: size.large },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 6, paddingRight: 12 },
   body: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
 });
