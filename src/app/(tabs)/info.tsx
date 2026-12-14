@@ -7,6 +7,7 @@ import { useOpenProfile } from '../../components/CoserName';
 import { Mascot, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Button, Card, LinkButton, Tag } from '../../components/ui';
+import { VersionCard } from '../../components/Update';
 import { normalizeName, zoneName } from '../../lib/model';
 import { profileKeyFor } from '../../lib/profiles';
 import { site } from '../../lib/site';
@@ -71,6 +72,8 @@ function InfoContent() {
         <Button label={download || `预下载全部图片(${images.length}张)`} color={theme.pink} disabled={download.startsWith('下载中')} onPress={prefetch} />
         <Txt style={styles.body}>会场网络很差,出发前请在 Wi-Fi 下点一次预下载。</Txt>
       </Card>
+
+      <VersionCard />
 
       <Card>
         <Txt style={styles.heading}>重点关注({site.watch.length}人)</Txt>

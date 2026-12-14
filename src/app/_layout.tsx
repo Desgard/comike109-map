@@ -6,6 +6,7 @@ import { useIsDuo } from '../lib/layout';
 import { DataProvider } from '../state/data';
 import { FavoritesProvider } from '../state/favorites';
 import { FiltersProvider } from '../state/filters';
+import { UpdateProvider } from '../state/update';
 import { theme } from '../theme';
 
 const navigation = {
@@ -24,8 +25,10 @@ export default function RootLayout() {
         <DataProvider>
           <FavoritesProvider>
             <FiltersProvider>
-              <Stack screenOptions={{ headerShown: false }} />
-              <StatusBar style="dark" />
+              <UpdateProvider>
+                <Stack screenOptions={{ headerShown: false }} />
+                <StatusBar style="dark" />
+              </UpdateProvider>
             </FiltersProvider>
           </FavoritesProvider>
         </DataProvider>

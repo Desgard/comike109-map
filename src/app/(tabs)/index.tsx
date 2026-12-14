@@ -8,6 +8,7 @@ import { Portrait } from '../../components/Portrait';
 import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
 import { Chips, DayPicker, Empty, LinkButton, Segmented, Tag } from '../../components/ui';
+import { UpdateBanner } from '../../components/Update';
 import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
 import { portraitOf, type Profile, profileIndex, profileKeyFor, profileMatches } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, sortProfiles, suggest, type Suggestion } from '../../lib/search';
@@ -142,6 +143,7 @@ function ListContent() {
         // 联想、馆/类型/排序标签随列表滚走,给内容让出屏幕
         ListHeaderComponent={
           <View style={{ gap: 6, paddingTop: 4 }}>
+            <UpdateBanner />
             {query ? null : <OwnerLinks />}
             {suggesting && query ? <Suggestions items={suggestions} onPick={pick} onClose={() => setSuggesting(false)} /> : null}
             {view === 'roster' ? null : (
