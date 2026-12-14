@@ -3,11 +3,11 @@ import type { Author } from '../lib/authors';
 import { PixelBox } from './pixel';
 
 const AVATARS: Record<Author['id'], number> = {
-  taki: require('../../assets/authors/taki.jpg'),
-  donggua: require('../../assets/authors/donggua.jpg'),
+  taki: require('../../assets/authors/taki-pixel.png'),
+  donggua: require('../../assets/authors/donggua-pixel.png'),
 };
 
-/** 带像素框的方形头像。冬瓜的原图是正方形,不会裁掉右下角的署名。 */
+/** 带像素框的方形头像。图片由 scripts/pixelate-avatars.py 从原图生成。 */
 export function AuthorAvatar({ id, size }: { id: Author['id']; size: number }) {
   return (
     <PixelBox unit={2}>

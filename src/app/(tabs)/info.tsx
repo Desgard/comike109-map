@@ -113,7 +113,7 @@ function InfoContent() {
         {AUTHORS.map((a) => (
           <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={t.aboutAuthor(a.name)} onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}>
             <PixelBox unit={2} contentStyle={styles.author}>
-              <AuthorAvatar id={a.id} size={48} />
+              <AuthorAvatar id={a.id} size={40} />
               <Txt style={{ flex: 1 }}>{a.name}</Txt>
               <Txt style={{ color: theme.sub }}>›</Txt>
             </PixelBox>
@@ -140,7 +140,7 @@ const styles = StyleSheet.create({
   title: { fontSize: size.title, paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   heading: { fontSize: size.large },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 6, paddingRight: 12 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 4, paddingRight: 12 },
   body: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
 });
