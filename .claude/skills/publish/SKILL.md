@@ -1,6 +1,6 @@
 ---
 name: publish
-description: 把 main 上的当前版本发布成 GitHub Release(Android APK,标签 APPx.y)。仅在主人明确要求发布/发版时使用。
+description: 把 main 上的当前版本发布成 GitHub Release(Android APK,标签 APPx.y.z)。仅在主人明确要求发布/发版时使用。
 ---
 
 # 发布新版本
@@ -23,7 +23,19 @@ description: 把 main 上的当前版本发布成 GitHub Release(Android APK,标
 - 按附件名里的版本号判断新旧,所以它必须高于上一版,并和 `app.json` 的 `expo.version` 一致。
 - 签名密钥必须和上一版相同,否则装不上。
 
-标签是 `APP<a>.<b>`,每发一次 `<b>` 加 1(APP1.0、APP1.1、APP1.2……),和 App 版本号是两套编号。
+## 版本号与命名
+
+唯一的版本号是 `app.json` 的 `expo.version`(`x.y.z`,下文写作 `<版本>`),一次发布里处处用它:
+
+| 项目 | 格式 |
+| --- | --- |
+| 标签 | `APP<版本>` |
+| Release 标题 | `コ咪ケ109 APP <版本>` |
+| 附件 | `c109-map-<版本>.apk` |
+
+附件名前缀不要改:已安装的旧版靠它做 App 内更新,GitHub 也会改掉非 ASCII 的文件名。
+
+APP1.0 ~ APP1.3 是旧的独立编号(和 App 版本号无关),保持原样,不改名、不补打新标签,也不要接着往下编。
 
 ## 步骤
 
@@ -57,7 +69,7 @@ node -p 'const e=require("./app.json").expo; `${e.version} ${e.android.versionCo
 - `expo.version` 必须高于上一版的 versionName,`expo.android.versionCode` 必须大于上一版的 versionCode。
 - 不满足就升版本:`npm version <x.y.z> --no-git-tag-version`(改 `package.json` 和 lock),再手动改 `app.json` 的 `expo.version` 和 `versionCode`。功能更新升中间位,只修问题升末位。
 - `app.json` 和 `package.json` 的版本号要一致。
-- 下一个标签 = 现有最大的 `APPa.b` 的 `b` 加 1。确认它本地和远端都不存在:`git tag -l 'APP*'`、`git ls-remote --tags origin`。
+- 本次标签就是 `APP<版本>`。确认它本地和远端都不存在:`git tag -l 'APP*'`、`git ls-remote --tags origin`。
 
 ### 3. 检查
 
@@ -97,7 +109,7 @@ git push origin main     # 普通推送;被拒绝就停下,不要强推
 
 ### 7. 写发布说明
 
-内容来自 `git log <上一个标签>..HEAD` 和实际 diff,用中文写给使用者看,只写用户能感知的变化(跳过开发流程类提交)。上一版之后有多个版本号时要一起写全。写到临时文件,格式沿用之前的(`gh release view` 可看):
+上一个标签取 Latest Release 的(`gh release view --json tagName -q .tagName`),新旧两种编号混在一起,不要按标签名排序去猜。内容来自 `git log <上一个标签>..HEAD` 和实际 diff,用中文写给使用者看,只写用户能感知的变化(跳过开发流程类提交)。上一版之后有多个版本号时要一起写全。写到临时文件,格式沿用之前的(`gh release view` 可看):
 
 ```markdown
 Comic Market 109(2026-12-29 ~ 31)展台地图 App。非官方应用。
@@ -116,18 +128,18 @@ SHA-256:`<第 5 步的值>`
 ### 8. 打标签、发 Release
 
 ```sh
-git tag -a APP<a>.<b> -m "コ咪ケ109 APP <a>.<b>"
-git push origin APP<a>.<b>
-gh release create APP<a>.<b> "$APK" --verify-tag --latest \
-  --title "コ咪ケ109 APP <a>.<b>" --notes-file <说明文件>
+git tag -a APP<版本> -m "コ咪ケ109 APP <版本>"
+git push origin APP<版本>
+gh release create APP<版本> "$APK" --verify-tag --latest \
+  --title "コ咪ケ109 APP <版本>" --notes-file <说明文件>
 ```
 
 ### 9. 核实
 
 ```sh
-gh release view APP<a>.<b> --json isDraft,isPrerelease,assets,url
+gh release view APP<版本> --json isDraft,isPrerelease,assets,url
 CHECK_DIR=$(mktemp -d)
-curl -fsSL -o "$CHECK_DIR/app.apk" "https://github.com/Desgard/comike109-map/releases/download/APP<a>.<b>/c109-map-<版本>.apk"
+curl -fsSL -o "$CHECK_DIR/app.apk" "https://github.com/Desgard/comike109-map/releases/download/APP<版本>/c109-map-<版本>.apk"
 shasum -a 256 "$CHECK_DIR/app.apk" "$APK"      # 两个值必须相同
 ```
 
@@ -142,4 +154,4 @@ fetch(LATEST_API).then(r => r.json()).then(j => { const n = parseRelease(j); con
 
 ### 10. 汇报
 
-给主人:版本号和标签、Release 链接、哪些没验证(至少包括:没跑模拟器;没在 Android 真机上安装和走一遍 App 内更新,除非这次确实做了)。
+给主人:版本号、Release 链接、哪些没验证(至少包括:没跑模拟器;没在 Android 真机上安装和走一遍 App 内更新,除非这次确实做了)。
