@@ -232,7 +232,9 @@
     "q": "#FFB3C9",
     "y": "#FFC94A",
     "c": "#6FD6D2",
-    "g": "#B7AEC9"
+    "g": "#B7AEC9",
+    "b": "#D9A066",
+    "o": "#F2762E"
   },
   "mascot": [
     "..kk............kk..",
@@ -252,5 +254,47 @@
     "...kkkggkcwkggkkk...",
     "....kggggkkggggk....",
     "....kkkkkkkkkkkk...."
-  ]
+  ],
+  "props": {
+    "box": [
+      "..kkkkkkkk..",
+      ".kbbbyybbbk.",
+      "kkkkkyykkkkk",
+      "kbbbbyybbbbk",
+      "kbbbbbbbbbbk",
+      "kbwwbbbbbbbk",
+      "kbbbbbbbkbbk",
+      "kbbbbbbkkkbk",
+      "kbbbbbbbbbbk",
+      "kkkkkkkkkkkk"
+    ],
+    "cone": [
+      "....kk....",
+      "...kook...",
+      "...kook...",
+      "..kwwwwk..",
+      "..kwwwwk..",
+      "..kooook..",
+      ".kooooook.",
+      ".kwwwwwwk.",
+      ".kooooook.",
+      "kkkkkkkkkk",
+      "kggggggggk",
+      "kkkkkkkkkk"
+    ],
+    "bag": [
+      "...kkkk...",
+      "..k....k..",
+      "..k....k..",
+      "kkkkkkkkkk",
+      "kqqqqqqqqk",
+      "kqppqqppqk",
+      "kqppppppqk",
+      "kqqppppqqk",
+      "kqqqppqqqk",
+      "kqqqqqqqqk",
+      "kqqqqqqqqk",
+      "kkkkkkkkkk"
+    ]
+  }
 }

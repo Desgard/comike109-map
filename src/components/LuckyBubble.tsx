@@ -1,21 +1,17 @@
 // 作者账号页顶部的好运气泡:吉祥物 + 像素对话框 + 小爱心和星星。
 // 系统开了「减弱动态效果」时全部静止。
 import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Easing, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
+import { Animated, Easing, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { useI18n } from '../state/lang';
 import { theme } from '../theme';
 import { Icon, Mascot, PixelBox, Txt } from './pixel';
+import { useReduceMotion } from './useReduceMotion';
 
 /** 0 → 1 → 0 循环;减弱动态效果时停在 0 */
 function useBob() {
   const [value] = useState(() => new Animated.Value(0));
-  const [still, setStill] = useState(true);
-  useEffect(() => {
-    AccessibilityInfo.isReduceMotionEnabled().then(setStill, () => {});
-    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', setStill);
-    return () => sub.remove();
-  }, []);
+  const still = useReduceMotion();
   useEffect(() => {
     if (still) return;
     const step = (toValue: number) => Animated.timing(value, { toValue, duration: 800, easing: Easing.inOut(Easing.quad), useNativeDriver: true });

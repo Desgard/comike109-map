@@ -73,6 +73,20 @@ export function Mascot({ width = 60 }: { width?: number }) {
   );
 }
 
+const propPaths = Object.fromEntries(
+  Object.entries(sprites.props).map(([name, rows]) => [name, Object.entries(sprites.palette).map(([key, fill]) => [fill, pathOf(rows, (c) => c === key)] as const)]),
+);
+
+/** 彩色像素道具(小游戏的障碍物),拉伸到给定宽高 */
+export function Prop({ name, width, height }: { name: keyof typeof sprites.props; width: number; height: number }) {
+  const rows = sprites.props[name];
+  return (
+    <Svg width={width} height={height} viewBox={`0 0 ${rows[0].length} ${rows.length}`} preserveAspectRatio="none">
+      {propPaths[name].map(([fill, d]) => (d ? <Path key={fill} d={d} fill={fill} /> : null))}
+    </Svg>
+  );
+}
+
 const styles = StyleSheet.create({
   text: { fontFamily: FONT, color: theme.ink, fontSize: size.body, includeFontPadding: false },
 });

@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Mascot, PixelBox, Txt } from '../../components/pixel';
+import { CatEgg } from '../../components/CatEgg';
+import { PixelBox, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { AuthorAvatar } from '../../components/AuthorAvatar';
 import { AUTHORS } from '../../lib/authors';
@@ -66,7 +67,7 @@ function InfoContent() {
       </Card>
 
       <Card contentStyle={styles.hero}>
-        <Mascot width={72} />
+        <CatEgg />
         <View style={{ flex: 1, gap: 6 }}>
           <Txt style={styles.heading}>Comic Market 109</Txt>
           <View style={styles.venueRow}>

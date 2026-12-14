@@ -42,3 +42,6 @@ yarn-error.*
 
 # 签名密钥,切勿提交
 /credentials
+
+# 本地原生模块的构建产物
+modules/*/android/build/
