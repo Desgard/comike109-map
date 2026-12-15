@@ -87,6 +87,8 @@ test('韩语词条:不留中文/日文假名,函数词条能正常调用', () =>
     for (const s of call(v)) assert.doesNotMatch(s.replace(allowed, ''), /[\u3040-\u30ff]/u, `${k}: ${s}`);
   }
   assert.equal(STRINGS.ko.weekday['29'], '화');
+  for (const lang of ['zh', 'ja'] as const) assert.deepEqual(STRINGS[lang].weekday, { '29': '火曜', '30': '水曜', '31': '木曜' });
+  assert.deepEqual(STRINGS.en.weekday, { '29': 'Tue', '30': 'Wed', '31': 'Thu' });
   assert.equal(STRINGS.ko.rosterCount(3), '3명');
 });
 

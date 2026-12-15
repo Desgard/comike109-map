@@ -3,15 +3,15 @@ import { useRouter } from 'expo-router';
 import { memo, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { CircleLink } from '../lib/cosers';
-import { CIRCLE_HALLS, circlePage, DAYS3, loadDirectory, loadLookup } from '../lib/lookup';
+import { CIRCLE_HALLS, circlePage, loadDirectory, loadLookup } from '../lib/lookup';
 import { displayPerson } from '../lib/profiles';
-import { filterSpaceRows, inRegion, type SpaceRegion, type SpaceRow, spaceRows } from '../lib/spaceList';
+import { filterSpaceRows, type SpaceRow, spaceRows } from '../lib/spaceList';
 import type { Place } from '../lib/types';
 import { useData } from '../state/data';
 import { useI18n } from '../state/lang';
 import { size, theme } from '../theme';
 import { Icon, PixelBox, PixelInput, Txt } from './pixel';
-import { Chips, Empty, FavoriteButton, LinkButton, Segmented, Tag } from './ui';
+import { Chips, Empty, FavoriteButton, LinkButton, Tag } from './ui';
 
 const DEBOUNCE_MS = 250;
 
@@ -28,11 +28,9 @@ function rowsFor(places: Place[], circles: CircleLink[], day: string) {
   return rows;
 }
 
-export function SpaceList({ initialDay, banner }: { initialDay: string; banner?: ReactElement }) {
+export function SpaceList({ day, banner }: { day: string; banner?: ReactElement }) {
   const { places, circles, refreshing, refresh } = useData();
   const { t } = useI18n();
-  const [day, setDay] = useState(DAYS3.includes(initialDay as never) ? initialDay : '29');
-  const [region, setRegion] = useState<SpaceRegion>('');
   const [hall, setHall] = useState('');
   const [verified, setVerified] = useState(false);
   const [text, setText] = useState('');
@@ -52,14 +50,13 @@ export function SpaceList({ initialDay, banner }: { initialDay: string; banner?:
     return () => clearTimeout(id);
   }, [places, circles, day]);
   const ready = rows && (!rows.length || rows[0].day === day) ? rows : null;
-  const visible = useMemo(() => (ready ? filterSpaceRows(ready, { region, hall, verified, query }) : []), [ready, region, hall, verified, query]);
+  const visible = useMemo(() => (ready ? filterSpaceRows(ready, { hall, verified, query }) : []), [ready, hall, verified, query]);
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [day, region, hall, verified, query]);
+  }, [day, hall, verified, query]);
 
   const links = cacheFor(places, circles).links;
   const renderItem = useCallback(({ item }: { item: SpaceRow }) => <Row space={item} links={links} />, [links]);
-  const halls = CIRCLE_HALLS.filter((h) => inRegion(h, region));
 
   return (
     <>
@@ -73,9 +70,6 @@ export function SpaceList({ initialDay, banner }: { initialDay: string; banner?:
             </Pressable>
           ) : null}
         </PixelBox>
-        <View style={styles.pad}>
-          <Segmented value={day} onChange={setDay} options={DAYS3.map((d) => ({ value: d as string, label: `12/${d}`, sub: t.weekday[d] }))} />
-        </View>
       </View>
       <FlatList
         ref={list}
@@ -92,8 +86,7 @@ export function SpaceList({ initialDay, banner }: { initialDay: string; banner?:
         ListHeaderComponent={
           <View style={{ gap: 6, paddingTop: 4, paddingBottom: 8 }}>
             {banner}
-            <Chips<SpaceRegion> value={region} options={(['', 'east', 'west', 'south'] as const).map((r) => [r, t.spaces.regions[r]])} onChange={(r) => { setRegion(r); setHall(''); }} />
-            <Chips value={hall} options={[['', t.spaces.allHalls], ...halls.map((h): [string, string] => [h, t.hallNames[h]])]} onChange={setHall} />
+            <Chips value={hall} options={[['', t.spaces.allHalls], ...CIRCLE_HALLS.map((h): [string, string] => [h, t.hallNames[h]])]} onChange={setHall} />
             <Chips value={verified ? 'yes' : ''} options={[['', t.allTypes], ['yes', t.spaces.verifiedOnly]]} onChange={(v) => setVerified(!!v)} />
             {ready ? <Txt style={styles.note}>{t.spacesCount(visible.length)}</Txt> : null}
           </View>

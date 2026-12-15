@@ -9,28 +9,32 @@
         "「检查更新」支持 iOS 和内容在线更新",
         "新增「更新历史」",
         "首页新增「摊位」列表,可按日期、馆搜索并收藏",
-        "「当前位置」点「开始前往」后,按步子和指南针估算还要往哪走、大概还剩多少米"
+        "「当前位置」点「开始前往」后,按步子和指南针估算还要往哪走、大概还剩多少米",
+        "首页头部改版:日期和分类改为标题行里的下拉按钮"
       ],
       "en": [
         "Booths and appearances are sorted by popularity by default",
         "“Check for updates” now works on iOS and finds online content updates",
         "New “Update history” page",
         "New “Spaces” list on the home screen, with date and hall filters, search and favorites",
-        "Tap “Start walking” on the Here tab for an estimate of which way to go and roughly how far is left, based on your steps and the compass"
+        "Tap “Start walking” on the Here tab for an estimate of which way to go and roughly how far is left, based on your steps and the compass",
+        "Compact home header: date and category are now dropdown buttons next to the title"
       ],
       "ja": [
         "ブースと出演は人気順が初期表示に",
         "「アップデートを確認」が iOS とオンラインのコンテンツ更新に対応",
         "「更新履歴」を追加",
         "ホームに「スペース」一覧を追加(日付・ホール絞り込み、検索、お気に入り)",
-        "「現在地」で「歩き始める」を押すと、歩数とコンパスから進む方向とおおよその残り距離を推定"
+        "「現在地」で「歩き始める」を押すと、歩数とコンパスから進む方向とおおよその残り距離を推定",
+        "ホーム上部を整理:日付とカテゴリはタイトル横のドロップダウンに"
       ],
       "ko": [
         "부스와 출연은 기본으로 인기순 정렬",
         "「업데이트 확인」이 iOS와 온라인 콘텐츠 업데이트를 지원",
         "「업데이트 내역」 추가",
         "홈에 「스페이스」 목록 추가 (날짜·홀 필터, 검색, 즐겨찾기)",
-        "「현재 위치」에서 「출발하기」를 누르면 걸음과 나침반으로 갈 방향과 대략 남은 거리를 추정"
+        "「현재 위치」에서 「출발하기」를 누르면 걸음과 나침반으로 갈 방향과 대략 남은 거리를 추정",
+        "홈 상단 개편: 날짜와 분류를 제목 옆 드롭다운 버튼으로"
       ]
     }
   },

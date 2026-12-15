@@ -1,6 +1,6 @@
 // 首页「摊位」列表:在摊位查询的数据(网格 + 各日名录 + 本站已核实记录)上筛选、排序、搜索。纯函数。
 import type { CircleLink } from './cosers';
-import { type Cell, type Circle, isCircleHall, searchSpaces, type Space, spacesOn } from './lookup';
+import { type Cell, type Circle, searchSpaces, type Space, spacesOn } from './lookup';
 import { isActiveState } from './model';
 import { fold } from './text';
 import type { Place } from './types';
@@ -34,12 +34,7 @@ export function spaceRows(cells: Cell[], directory: Map<string, Circle[]>, place
   return rows.sort((a, b) => Number(b.cosers.length > 0) - Number(a.cosers.length > 0) || compareBooth(a.booth, b.booth));
 }
 
-export type SpaceRegion = '' | 'east' | 'west' | 'south';
-const prefix: Record<Exclude<SpaceRegion, ''>, string> = { east: 'e', west: 'w', south: 's' };
-export const inRegion = (hall: string, region: SpaceRegion) => !region || (isCircleHall(hall) && hall[0] === prefix[region]);
-
 export interface SpaceFilter {
-  region: SpaceRegion;
   /** 馆 id,空为不限 */
   hall: string;
   verified: boolean;
@@ -47,7 +42,7 @@ export interface SpaceFilter {
 }
 
 export function filterSpaceRows(rows: SpaceRow[], f: SpaceFilter): SpaceRow[] {
-  const scoped = !f.region && !f.hall && !f.verified ? rows : rows.filter((r) => inRegion(r.hall, f.region) && (!f.hall || r.hall === f.hall) && (!f.verified || r.cosers.length > 0));
+  const scoped = !f.hall && !f.verified ? rows : rows.filter((r) => (!f.hall || r.hall === f.hall) && (!f.verified || r.cosers.length > 0));
   const q = f.query.trim().replace(/^@/, '');
   return q ? (searchSpaces(scoped, q) as SpaceRow[]) : scoped;
 }

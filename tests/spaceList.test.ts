@@ -23,7 +23,7 @@ const directory = new Map<string, Circle[]>([
 ]);
 const links = new Map<number, CircleLink>([[6, [6, 'Minami_Cos', 1]]]);
 const rows = (events: EventRecord[] = [ev({})], day = '29') => spaceRows(cells, directory, buildPlaces(events), links, day);
-const none: SpaceFilter = { region: '', hall: '', verified: false, query: '' };
+const none: SpaceFilter = { hall: '', verified: false, query: '' };
 const booths = (f: Partial<SpaceFilter>) => filterSpaceRows(rows(), { ...none, ...f }).map((r) => r.booth);
 
 test('桌号自然升序:东 A–Z、ア,西 あ,南 a', () => {
@@ -40,9 +40,8 @@ test('已取消或不在当天的记录不算已核实', () => {
   assert.equal(rows([ev({ dates: ['30'] })]).every((r) => !r.cosers.length), true);
 });
 
-test('区域、馆、已核实筛选', () => {
-  assert.deepEqual(booths({ region: 'east' }), ['A01', 'ア05']);
-  assert.deepEqual(booths({ region: 'west', hall: 'w1' }), ['め13', 'あ02', 'あ10']);
+test('馆、已核实筛选', () => {
+  assert.deepEqual(booths({ hall: 'w1' }), ['め13', 'あ02', 'あ10']);
   assert.deepEqual(booths({ hall: 's1' }), ['a03']);
   assert.deepEqual(booths({ verified: true }), ['め13']);
 });
@@ -56,7 +55,7 @@ test('搜索:桌号、区块、社团、作者、分类、Coser、X 账号', () 
   assert.deepEqual(booths({ query: '創作' }), ['あ02']);
   assert.deepEqual(booths({ query: 'みかん' }), ['め13']);
   assert.deepEqual(booths({ query: '@minami_cos' }), ['a03']);
-  assert.deepEqual(booths({ query: '夕焼け', region: 'east' }), []);
+  assert.deepEqual(booths({ query: '夕焼け', hall: 's1' }), []);
 });
 
 test('内置数据:三天都能列出,id 与摊位查询的收藏键同一格式', () => {

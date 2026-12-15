@@ -3,6 +3,7 @@ import { useDeferredValue, useMemo, useState } from 'react';
 import { Keyboard, Pressable, RefreshControl, SectionList, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOpenProfile } from '../../components/CoserName';
+import { CategoryMenu, DayMenu } from '../../components/HomeHeaderMenu';
 import { Icon, Mascot, PixelBox, PixelInput, Txt } from '../../components/pixel';
 import { Portrait } from '../../components/Portrait';
 import { ProfileCard } from '../../components/ProfileCard';
@@ -10,13 +11,14 @@ import { Sides } from '../../components/Sides';
 import { SpaceList } from '../../components/SpaceList';
 import { PlaceCard } from '../../components/PlaceCard';
 import { PickerModal } from '../../components/PickerModal';
-import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
+import { Chips, CoserFavoriteButton, Empty } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type Region, zoneName } from '../../lib/model';
 import { type CastCard, type CastItem, castItems, groupByDate, groupCasts } from '../../lib/castCards';
 import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
 import { displayPerson, followerSummary, personMeta, portraitsFor, profileIndex, profileKeyFor } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBoothsByCosers, sortBy, suggest, type Suggestion } from '../../lib/search';
+import { useLayout } from '../../lib/layout';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
 import type { Place } from '../../lib/types';
 import { formatJst, useData } from '../../state/data';
@@ -36,6 +38,8 @@ function ListContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const openProfile = useOpenProfile();
+  // 窄屏上标题行的两个按钮收窄,给标题让位
+  const narrow = useLayout().width < 390;
   const { data, places, offline, refreshing, refresh } = useData();
   const { t, label } = useI18n();
   const regions: [Region, string][] = [['', t.allHalls], ['west', t.westHalls], ['south', t.southHalls], ['other', t.otherHalls]];
@@ -77,11 +81,11 @@ function ListContent() {
   const allProfiles = useMemo(() => [...profileIndex(places).all.values()], [places]);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>(emptyRoster);
   const [pickBooth, setPickBooth] = useState(false);
-  const boothOptions = useMemo(() => circleBoothOptions(allProfiles, rosterFilter.day), [allProfiles, rosterFilter.day]);
+  const boothOptions = useMemo(() => circleBoothOptions(allProfiles, filters.day), [allProfiles, filters.day]);
   // 换了日期后选中的摊位可能当天没有记录:当作没选
   const rosterBooth = boothOptions.some((o) => o.id === rosterFilter.booth) ? rosterFilter.booth : '';
   const countries = useMemo(() => countryOptions(allProfiles), [allProfiles]);
-  const effective = useMemo<RosterFilter>(() => ({ ...rosterFilter, booth: rosterBooth, query }), [rosterFilter, rosterBooth, query]);
+  const effective = useMemo<RosterFilter>(() => ({ ...rosterFilter, day: filters.day, booth: rosterBooth, query }), [rosterFilter, filters.day, rosterBooth, query]);
   const roster = useMemo(() => sortRoster(filterRoster(allProfiles, effective), sort.roster), [allProfiles, effective, sort.roster]);
   // 选了时段时,另列该时段有安排的企业摊位;有搜索/国籍/摊位筛选时只列所选人员的记录
   const hourList = useMemo(
@@ -132,15 +136,20 @@ function ListContent() {
           <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ咪ケ109</Txt>
           <Txt style={styles.updated} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
         </View>
+        {/* 日期与大分类四个分段共用;摊位没有「三天」,未选日期时看 29 日 */}
+        <DayMenu day={view === 'spaces' ? filters.day || '29' : filters.day} all={view !== 'spaces'} narrow={narrow} onChange={(day) => setFilters({ day })} />
+        <CategoryMenu<View_>
+          narrow={narrow}
+          value={view}
+          onChange={(next) => {
+            Keyboard.dismiss();
+            setSuggesting(false);
+            setView(next);
+          }}
+          options={[{ value: 'places', label: t.viewBooths, icon: 'shop' }, { value: 'spaces', label: t.viewSpaces, icon: 'layers' }, { value: 'cosers', label: t.viewCast, icon: 'eye' }, { value: 'roster', label: t.viewRoster, icon: 'book' }]}
+        />
       </View>
-      {/* 四个分段一行放不进标题栏,单独占一行 */}
-      <Segmented<View_>
-        style={[styles.pad, { marginBottom: 6 }]}
-        value={view}
-        onChange={setView}
-        options={[{ value: 'places', label: t.viewBooths }, { value: 'spaces', label: t.viewSpaces }, { value: 'cosers', label: t.viewCast }, { value: 'roster', label: t.viewRoster }]}
-      />
-      {view === 'spaces' ? <SpaceList initialDay={filters.day} banner={<UpdateBanner />} /> : (
+      {view === 'spaces' ? <SpaceList day={filters.day || '29'} banner={<UpdateBanner />} /> : (
       <>
       <View style={styles.filters}>
         <PixelBox style={styles.pad} contentStyle={styles.search}>
@@ -161,13 +170,6 @@ function ListContent() {
             </Pressable>
           ) : null}
         </PixelBox>
-        <View style={styles.pad}>
-          {view === 'roster' ? (
-            <DayPicker day={rosterFilter.day} onChange={(day) => setRosterFilter((f) => ({ ...f, day }))} />
-          ) : (
-            <DayPicker day={filters.day} onChange={(day) => setFilters({ day })} />
-          )}
-        </View>
       </View>
       <SectionList<Item>
         sections={sections}
@@ -204,7 +206,7 @@ function ListContent() {
                   options={[['', `${t.rosterHourLabel} · ${t.rosterHourAll}`], ...HOURS.map((h): [string, string] => [h, `${h}:00–${Number(h) + 1}:00`])]}
                   onChange={(hour) => setRosterFilter((f) => ({ ...f, hour }))}
                 />
-                {rosterFilter.hour ? <HourBooths list={hourList} status={t.hourStatus(rosterFilter.day, rosterFilter.hour, roster.length, hourList.length)} /> : null}
+                {rosterFilter.hour ? <HourBooths list={hourList} status={t.hourStatus(filters.day, rosterFilter.hour, roster.length, hourList.length)} /> : null}
               </>
             ) : (
               <>
@@ -371,7 +373,7 @@ function CoserCard({ card, day }: { card: CastCard; day: string }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 6 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 7, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 6 },
   title: { fontSize: size.title },
   updated: { color: theme.sub, fontSize: size.small },
   pad: { marginHorizontal: 14 },

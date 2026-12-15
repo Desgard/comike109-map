@@ -63,7 +63,7 @@ const zh = {
   viewSpaces: '摊位',
   spaces: {
     search: '桌号(如 ア01)、社团、作者、分类、Coser',
-    regions: { '': '全部区域', east: '东', west: '西', south: '南' } as Record<string, string>, allHalls: '全部馆', verifiedOnly: '有已核实 Coser',
+    allHalls: '全部馆', verifiedOnly: '有已核实 Coser',
     empty: '没有符合条件的摊位\n换个日期、馆或搜索词试试',
   },
   spacesCount: (n: number) => `${n} 个摊位 · 有已核实 Coser 的在前,其余按桌号`,
@@ -71,7 +71,7 @@ const zh = {
   offlinePrefix: '离线 ', updated: (time: string) => `更新 ${time}`,
   // 日期
   allDays: '三天', overview: '总览',
-  weekday: { '29': '周二', '30': '周三', '31': '周四' } as Record<string, string>,
+  weekday: { '29': '火曜', '30': '水曜', '31': '木曜' } as Record<string, string>,
   dayTitle: { '29': '12/29 · 第一天', '30': '12/30 · 第二天', '31': '12/31 · 第三天' } as Record<string, string>,
   dateTba: '日期待公布', timeTba: '时段待公布', dateTimeTba: '日期／时段待公布',
   // 筛选与排序
@@ -269,7 +269,7 @@ const en: Strings = {
   viewSpaces: 'Spaces',
   spaces: {
     search: 'Space (ア01), circle, author, genre, coser',
-    regions: { '': 'All areas', east: 'East', west: 'West', south: 'South' }, allHalls: 'All halls', verifiedOnly: 'Verified cosplayers',
+    allHalls: 'All halls', verifiedOnly: 'Verified cosplayers',
     empty: 'No matching spaces\nTry another date, hall or search',
   },
   spacesCount: (n) => `${n} spaces · verified cosplayers first, then by space number`,
@@ -456,14 +456,14 @@ const ja: Strings = {
   viewSpaces: 'スペース',
   spaces: {
     search: '番号(ア01)、サークル、作者、ジャンル、レイヤー',
-    regions: { '': '全エリア', east: '東', west: '西', south: '南' }, allHalls: '全ホール', verifiedOnly: '確認済みレイヤーあり',
+    allHalls: '全ホール', verifiedOnly: '確認済みレイヤーあり',
     empty: '該当するスペースがありません\n日付・ホール・検索語を変えてみてください',
   },
   spacesCount: (n) => `${n} スペース · 確認済みレイヤーが先、以降はスペース番号順`,
   spaceCoserRelated: 'コスプレ関連 · 参加は未確認', spaceMenu: 'お品書き情報 ↗', spaceDetail: 'スペース詳細 ›',
   offlinePrefix: 'オフライン ', updated: (time) => `更新 ${time}`,
   allDays: '3日間', overview: 'まとめ',
-  weekday: { '29': '火', '30': '水', '31': '木' },
+  weekday: { '29': '火曜', '30': '水曜', '31': '木曜' },
   dayTitle: { '29': '12/29 · 1日目', '30': '12/30 · 2日目', '31': '12/31 · 3日目' },
   dateTba: '日程未発表', timeTba: '時間未発表', dateTimeTba: '日程・時間未発表',
   allHalls: '全ホール', westHalls: '西', southHalls: '南', otherHalls: '撮影エリア/同人',
@@ -643,7 +643,7 @@ const ko: Strings = {
   viewSpaces: '스페이스',
   spaces: {
     search: '번호(ア01), 서클, 작가, 장르, 코스어',
-    regions: { '': '전체 구역', east: '동', west: '서', south: '남' }, allHalls: '전체 홀', verifiedOnly: '확인된 코스어 있음',
+    allHalls: '전체 홀', verifiedOnly: '확인된 코스어 있음',
     empty: '해당하는 스페이스가 없어요\n날짜, 홀, 검색어를 바꿔 보세요',
   },
   spacesCount: (n) => `${n}개 스페이스 · 확인된 코스어 먼저, 나머지는 번호순`,
