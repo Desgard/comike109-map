@@ -1,5 +1,5 @@
 // 多语言搜索、联想和名录排序。移植自原网页。纯函数。
-import { activeOn, chineseRole, type Filters, hasContent, inRegion, isPerk, isPin, isProgram, roleLabel, zoneName } from './model';
+import { activeOn, chineseRole, type Filters, hasContent, inRegion, isPerk, isPin, isProgram, roleLabel, summarize, zoneName } from './model';
 import { fixedLabel } from './i18n';
 import { handleName, personMeta, type Profile } from './profiles';
 import { site } from './site';
@@ -89,7 +89,7 @@ export function filterPlaces(places: Place[], f: Filters): Place[] {
 }
 
 export type BoothSort = 'default' | 'az' | 'kana';
-export type CosSort = 'az' | 'kana';
+export type CosSort = 'az' | 'kana' | 'followers';
 
 const azOrder = new Intl.Collator('en', { sensitivity: 'base', numeric: true });
 const jaOrder = new Intl.Collator('ja', { sensitivity: 'base', numeric: true });
@@ -135,3 +135,15 @@ export const sortPeople = <T extends { coser: string; profile: string }>(list: T
 
 export const sortProfiles = (list: Profile[], mode: CosSort) =>
   sortBy(list, (p) => personKeys(p.name, p.homepage || p.events[0]?.event.profile), mode);
+
+/**
+ * 展台默认排序(热门):当天 Coser 人数多的在前(口径同展台卡片的「COS N 人」,即 summarize().cosers,
+ * 随日期筛选);同数按展台号自然升序(1161 在 2621 前),没有展台号的排同数组最后;其余保持传入顺序。
+ */
+export function sortBoothsByCosers(list: Place[], day: string): Place[] {
+  const booth = new Intl.Collator('ja', { sensitivity: 'base', numeric: true });
+  return list
+    .map((p, i) => ({ p, i, n: summarize(p, day).cosers }))
+    .sort((a, b) => b.n - a.n || (a.p.booth ? 0 : 1) - (b.p.booth ? 0 : 1) || booth.compare(a.p.booth, b.p.booth) || a.i - b.i)
+    .map((x) => x.p);
+}

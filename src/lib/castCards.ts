@@ -84,7 +84,7 @@ export function castItems(places: Place[], day: string, identify: (e: EventRecor
  * 按人聚合:有资料页 key 的按 key 合并(同一人的别名写法已在 key 里归一,同名不同账号则是不同 key);
  * 没有 key 的只在名字完全相同时才合并。卡片按 Coser 名排序(与原列表一致),同名次序保持首次出现的先后。
  */
-export function groupCasts(items: CastItem[], sort: CosSort): CastCard[] {
+export function groupCasts(items: CastItem[], sort: CosSort, followers: (card: CastCard) => number = () => 0): CastCard[] {
   const cards = new Map<string, CastCard>();
   for (const item of items) {
     const who = item.who;
@@ -101,6 +101,11 @@ export function groupCasts(items: CastItem[], sort: CosSort): CastCard[] {
   }
   // 先按最早条目定个稳定的先后,再按名字排序(排序本身稳定)
   const ordered = [...cards.values()].sort((a, b) => compareItems(a.items[0], b.items[0]));
+  if (sort === 'followers') {
+    // X 粉丝数从多到少(缺失/0 排最后),并列按名字 A–Z;排序稳定
+    const counts = new Map(ordered.map((c) => [c, Math.max(0, followers(c))]));
+    return sortBy(ordered, (c) => personKeys(c.name), 'az').sort((a, b) => counts.get(b)! - counts.get(a)!);
+  }
   return sortBy(ordered, (c) => personKeys(c.name), sort);
 }
 

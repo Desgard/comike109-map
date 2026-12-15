@@ -15,8 +15,8 @@ import { type Content, type Region, zoneName } from '../../lib/model';
 import { type CastCard, type CastItem, castItems, groupByDate, groupCasts } from '../../lib/castCards';
 import { useLayout } from '../../lib/layout';
 import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
-import { displayPerson, personMeta, portraitsFor, profileIndex, profileKeyFor } from '../../lib/profiles';
-import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, suggest, type Suggestion } from '../../lib/search';
+import { displayPerson, followerSummary, personMeta, portraitsFor, profileIndex, profileKeyFor } from '../../lib/profiles';
+import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBoothsByCosers, sortBy, suggest, type Suggestion } from '../../lib/search';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
 import type { Place } from '../../lib/types';
 import { formatJst, useData } from '../../state/data';
@@ -42,8 +42,8 @@ function ListContent() {
   const { t, label } = useI18n();
   const regions: [Region, string][] = [['', t.allHalls], ['west', t.westHalls], ['south', t.southHalls], ['other', t.otherHalls]];
   const contents: [Content, string][] = [['', t.allTypes], ['cos', t.cosAppearance], ['free', t.free], ['photo', t.groupPhoto], ['instant', t.instantPhoto], ['event', t.liveEvent], ['purchase', t.purchaseBonus]];
-  const boothSorts: [BoothSort, string][] = [['default', t.byHall], ['az', t.boothAz], ['kana', t.boothKana]];
-  const cosSorts: [CosSort, string][] = [['az', t.coserAz], ['kana', t.coserKana]];
+  const boothSorts: [BoothSort, string][] = [['default', t.byHot], ['az', t.boothAz], ['kana', t.boothKana]];
+  const cosSorts: [CosSort, string][] = [['followers', t.coserFollowers], ['az', t.coserAz], ['kana', t.coserKana]];
   const rosterSorts: [RosterSort, string][] = [['az', t.coserAz], ['kana', t.coserKana], ['popularity', t.sortPopularity]];
   const kinds: [RosterKind, string][] = [['', t.allTypes], ['corporate', t.rosterCorp], ['circle', t.rosterCircle]];
   const { filters, setFilters, sort, setSort } = useFilters();
@@ -70,7 +70,11 @@ function ListContent() {
       });
       if (hit.length) items = hit;
     }
-    return groupCasts(items, sort.cos);
+    const followers = (c: CastCard) => {
+      const profile = c.profileKey ? index.all.get(c.profileKey) : undefined;
+      return profile ? followerSummary(profile)?.count ?? 0 : 0;
+    };
+    return groupCasts(items, sort.cos, followers);
   }, [places, visible, filters.day, query, sort.cos]);
   const allProfiles = useMemo(() => [...profileIndex(places).all.values()], [places]);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>(emptyRoster);
@@ -94,14 +98,14 @@ function ListContent() {
     if (view === 'roster') for (const r of roster) add(t.sectionRoster, r);
     else if (view === 'cosers') {
       for (const r of rows) add(t.sectionCast, r);
-    } else if (sort.booth === 'default') for (const p of visible) add(label(zoneName(p.hall)), p);
+    } else if (sort.booth === 'default') for (const p of sortBoothsByCosers(visible, filters.day)) add(t.sectionHot, p);
     else {
       const title = t.sectionCorp(sort.booth);
       for (const p of sortBy(visible.filter((p) => p.kind === 'corp'), placeKeys, sort.booth)) add(title, p);
       for (const p of visible) if (p.kind !== 'corp') add(t.sectionOther, p);
     }
     return [...groups].map(([title, items]) => ({ title, data: items }));
-  }, [view, visible, rows, roster, sort.booth, t, label]);
+  }, [view, visible, rows, roster, sort.booth, filters.day, t]);
   const rosterBoothLabel = boothOptions.find((o) => o.id === rosterBooth);
 
   const pick = (s: Suggestion) => {

@@ -77,3 +77,12 @@ test('快照:合并后每人唯一,条目不少于原来的卡片、信息不丢
     }
   }
 });
+
+test('Coser 按 X 粉丝数从多到少,缺失/0 排最后,并列按名字稳定', () => {
+  const p = place('p', ['Delta', 'Bravo', 'Echo', 'Alpha', 'Charlie'].map((coser) => ev({ coser })));
+  const counts: Record<string, number> = { Delta: 500, Bravo: 500, Echo: 0, Alpha: 9000 };
+  const names = (sort: 'followers' | 'az') =>
+    groupCasts(castItems([p], '', (e) => ({ key: e.coser, name: e.coser })), sort, (c) => counts[c.name] ?? 0).map((c) => c.name);
+  assert.deepEqual(names('followers'), ['Alpha', 'Bravo', 'Delta', 'Charlie', 'Echo']);
+  assert.deepEqual(names('az'), ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo']);
+});

@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import snapshot from '../src/data/snapshot.json';
 import { buildPlaces, parseDataset } from '../src/lib/model';
 import { accountsFor, platformFor, portraitOf, profileIndex, profileKeyFor, profileMatches } from '../src/lib/profiles';
-import { filterPlaces, personKeys, placeKeys, sortBy, sortProfiles, suggest } from '../src/lib/search';
+import { filterPlaces, personKeys, placeKeys, sortBoothsByCosers, sortBy, sortProfiles, suggest } from '../src/lib/search';
 import { site } from '../src/lib/site';
 import { fold, rankSearch, romanize } from '../src/lib/text';
 
@@ -74,4 +74,16 @@ test('资料页账号只收 https 的个人主页并带核实来源', () => {
 test('站主社交链接', () => {
   assert.equal(site.ownerLinks.length, 3);
   assert.ok(site.ownerLinks.every(([, url]) => url.startsWith('https://')));
+});
+
+test('展台默认排序:Coser 多者在前,同数按展台号升序,无展台号最后,遵循日期筛选', () => {
+  const mk = (booth: string, coser: string[], date = '29') =>
+    ({
+      id: `x${booth}-${coser.length}`, hall: 'west4', booth, name: booth, kind: 'corp',
+      entries: coser.map((c, i) => ({ id: `${booth}${i}`, hall: 'west4', booth, brand: booth, coser: c, character: 'k', dates: [date], slots: [], state: 'confirmed', photo: '' })),
+    }) as unknown as Parameters<typeof sortBoothsByCosers>[0][number];
+  const list = [mk('2621', ['a']), mk('', ['b']), mk('1161', ['c']), mk('3001', ['d', 'e', 'f']), mk('1111', []), mk('1500', ['g', 'h'], '30')];
+  assert.deepEqual(sortBoothsByCosers(list, '').map((p) => p.booth), ['3001', '1500', '1161', '2621', '', '1111']);
+  // 选 12/30 只有 1500 有人;其余同为 0,按展台号升序、无展台号最后
+  assert.deepEqual(sortBoothsByCosers(list, '30').map((p) => p.booth), ['1500', '1111', '1161', '2621', '3001', '']);
 });
