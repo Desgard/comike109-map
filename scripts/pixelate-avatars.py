@@ -8,7 +8,7 @@ COLORS = 32
 OUT = 480
 
 folder = Path(__file__).resolve().parent.parent / 'assets' / 'authors'
-for name in ('taki', 'donggua'):
+for name in ('taki', 'donggua', 'clantri'):
     img = Image.open(folder / f'{name}.jpg').convert('RGB')
     img = ImageOps.fit(img, (OUT, OUT))  # 居中裁成正方形
     img = ImageEnhance.Color(img).enhance(1.15)

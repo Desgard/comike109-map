@@ -9,7 +9,7 @@ import { PixelBox, Txt } from './pixel';
 const AVATARS: Record<Author['id'], number | null> = {
   taki: require('../../assets/authors/taki-pixel.png'),
   donggua: require('../../assets/authors/donggua-pixel.png'),
-  clantri: null,
+  clantri: require('../../assets/authors/clantri-pixel.png'),
 };
 
 /** 带像素框的方形头像。图片由 scripts/pixelate-avatars.py 从原图生成。 */
