@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agendaEntries, agendaGroups, AGENDA_FILTERS, hideEntry, parseAgendaFilter, parseHidden, parseSessions, pruneHidden, pruneSessions, resolveSessions, revealGroup, savedSessionList, serializeHidden, serializeSessions, sessionKey, toggleSession } from '../src/lib/agenda';
+import { agendaEntries, agendaGroups, AGENDA_FILTERS, hiddenKey, hideEntry, parseAgendaFilter, parseHidden, parseSessions, pruneHidden, pruneSessions, resolveSessions, revealGroup, savedSessionList, serializeHidden, serializeSessions, sessionKey, toggleSession } from '../src/lib/agenda';
 import type { EventRecord, Place } from '../src/lib/types';
 
 let n = 0;
@@ -108,10 +108,12 @@ test('筛选值解析', () => {
 // —— 隐藏 / 小眼睛 ——
 const cx = ev('丙', ['29 10:15-10:45']);
 const pc = place('C', [cx]);
+const kA = hiddenKey(ea.id, '29 10:00-10:30');
+const kC = hiddenKey(cx.id, '29 10:15-10:45');
 const conflictInput = { ...both, places: [pa, pc, place('D', [ev('丁', ['29 13:00-13:30'])])] };
 
 test('隐藏单条:不改变分组,visible 少一条,hidden 计数', () => {
-  const g = agendaGroups({ ...conflictInput, hidden: new Set([ea.id]) });
+  const g = agendaGroups({ ...conflictInput, hidden: new Set([kA]) });
   assert.equal(g.length, 2);
   assert.equal(g[0].conflict, true);
   assert.deepEqual([g[0].entries.length, g[0].visible.length, g[0].hidden], [2, 1, 1]);
@@ -120,20 +122,20 @@ test('隐藏单条:不改变分组,visible 少一条,hidden 计数', () => {
 });
 
 test('冲突组全部隐藏:组仍在(时间范围、冲突标记不变),visible 为空', () => {
-  const g = agendaGroups({ ...conflictInput, hidden: new Set([ea.id, cx.id]) });
+  const g = agendaGroups({ ...conflictInput, hidden: new Set([kA, kC]) });
   assert.equal(g.length, 2);
   assert.deepEqual([g[0].start, g[0].end, g[0].conflict, g[0].visible.length, g[0].hidden], ['10:00', '10:45', true, 0, 2]);
 });
 
 test('无冲突单条隐藏后该时段仍保留一组', () => {
-  const g = agendaGroups({ ...conflictInput, hidden: new Set([conflictInput.places[2].entries[0].id]) });
+  const g = agendaGroups({ ...conflictInput, hidden: new Set([hiddenKey(conflictInput.places[2].entries[0].id, '29 13:00-13:30')]) });
   assert.equal(g[1].entries.length, 1);
   assert.equal(g[1].visible.length, 0);
 });
 
 test('小眼睛只恢复当前时段,其他时段的隐藏保留', () => {
-  const dKey = conflictInput.places[2].entries[0].id;
-  const hidden = new Set([ea.id, cx.id, dKey]);
+  const dKey = hiddenKey(conflictInput.places[2].entries[0].id, '29 13:00-13:30');
+  const hidden = new Set([kA, kC, dKey]);
   const g = agendaGroups({ ...conflictInput, hidden });
   const next = revealGroup(hidden, g[0]);
   assert.deepEqual([...next], [dKey]);
@@ -143,7 +145,7 @@ test('小眼睛只恢复当前时段,其他时段的隐藏保留', () => {
 
 test('隐藏在各筛选档位下都生效(先筛选再隐藏),切档位不丢隐藏', () => {
   const input = { places: [pa], cosers: [{ key: 'k3' }], profiles: profile({ k3: [[pc, cx]] }), day: '29' };
-  const hidden = hideEntry(new Set(), cx.id);
+  const hidden = hideEntry(new Set(), kC);
   assert.equal(agendaGroups({ ...input, filter: 'coser', hidden })[0].visible.length, 0);
   assert.equal(agendaGroups({ ...input, filter: 'place', hidden }).length, 1);
   const all = agendaGroups({ ...input, hidden });
@@ -158,22 +160,42 @@ test('隐藏集合序列化/反序列化,坏数据容错', () => {
 });
 
 test('清理:数据里已不存在的事件 id 被丢掉,存在的保留(与是否收藏无关)', () => {
-  const r = pruneHidden(new Set([ea.id, 'gone']), [pa]);
-  assert.deepEqual([...r], [ea.id]);
+  const r = pruneHidden(new Set([kA, 'gone|29 10:00-10:30', 'gone']), [pa]);
+  assert.deepEqual([...r], [kA]);
 });
 
-test('隐藏粒度是整条出演记录:同一事件当天多个时段一起折叠,小眼睛一起恢复;新事件默认显示', () => {
-  const multi = ev('多段', ['29 10:00-10:30', '29 14:00-14:30']);
-  const input = { ...both, places: [place('M', [multi]), pa] };
-  const hidden = hideEntry(new Set(), multi.id);
+test('隐藏粒度是单个时段:同记录三个时段只隐藏被点的那个;新事件默认显示', () => {
+  const three = ev('三段', ['29 10:30-12:00', '29 12:45-14:00', '29 14:45-17:00']);
+  const input = { ...both, places: [place('M', [three])] };
+  const hidden = hideEntry(new Set(), hiddenKey(three.id, '29 12:45-14:00'));
   const g = agendaGroups({ ...input, hidden });
-  assert.equal(g.length, 2);
-  assert.deepEqual(g.map((x) => x.hidden), [1, 1]);
-  const next = revealGroup(hidden, g.find((x) => x.hidden)!);
+  assert.equal(g.length, 3);
+  assert.deepEqual(g.map((x) => x.hidden), [0, 1, 0]);
+  assert.deepEqual(g.map((x) => x.visible.length), [1, 0, 1]);
+  const next = revealGroup(hidden, g[1]);
   assert.equal(next.size, 0);
   assert.ok(agendaGroups({ ...input, hidden: next }).every((x) => x.hidden === 0));
   const fresh = ev('新', ['29 15:00-15:30']);
-  assert.equal(agendaGroups({ ...input, places: [...input.places, place('N', [fresh])], hidden })[2].hidden, 0);
+  assert.deepEqual(agendaGroups({ ...input, places: [...input.places, place('N', [fresh])], hidden }).map((x) => x.hidden), [0, 1, 0]); // 新事件与第三段重叠并入同组,仍显示
+});
+
+test('恢复只恢复该冲突组内的时段,同记录别处的隐藏保留', () => {
+  const two = ev('两段', ['29 10:00-10:30', '29 14:00-14:30']);
+  const input = { ...both, places: [place('M', [two]), pa] };
+  const k1 = hiddenKey(two.id, '29 10:00-10:30');
+  const k2 = hiddenKey(two.id, '29 14:00-14:30');
+  const hidden = new Set([k1, k2, kA]);
+  const g = agendaGroups({ ...input, hidden });
+  assert.deepEqual(g.map((x) => [x.conflict, x.entries.length, x.hidden]), [[true, 2, 2], [false, 1, 1]]);
+  assert.deepEqual([...revealGroup(hidden, g[0])], [k2]);
+});
+
+test('无时段条目的 key 就是记录 id;有时段为 记录id|时段', () => {
+  assert.equal(hiddenKey('e9'), 'e9');
+  assert.equal(hiddenKey('e9', ''), 'e9');
+  assert.equal(hiddenKey('e9', '29 10:00-10:30'), 'e9|29 10:00-10:30');
+  assert.equal(hiddenKey('e9', '29 10:00-10:30'), sessionKey('e9', '29 10:00-10:30'));
+  assert.deepEqual([...pruneHidden(new Set(['gone']), [pa])], []);
 });
 
 // —— 收藏单个场次 ——
@@ -225,7 +247,7 @@ test('场次对应的事件已不存在/已取消/时段已改:容忍并可清�
 
 test('场次与隐藏互不影响:隐藏的场次仍在组里,visible 不含', () => {
   const k = sessionKey(ea.id, '29 10:00-10:30');
-  const g = agendaGroups({ ...sIn([k]), hidden: new Set([ea.id]) });
+  const g = agendaGroups({ ...sIn([k]), hidden: new Set([kA]) });
   assert.equal(g[0].entries.length, 1);
   assert.equal(g[0].visible.length, 0);
   assert.equal(g[0].hidden, 1);

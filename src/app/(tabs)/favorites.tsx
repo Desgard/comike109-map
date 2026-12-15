@@ -117,7 +117,7 @@ function FavoritesContent() {
                           </Pressable>
                           <View style={styles.actions}>
                             <AgendaCalendarButton event={i.event} place={i.place} slot={i.slot} />
-                            <Pressable accessibilityRole="button" accessibilityLabel={t.agendaHide} hitSlop={8} onPress={() => hide(i.event.id)}>
+                            <Pressable accessibilityRole="button" accessibilityLabel={t.agendaHide} hitSlop={8} onPress={() => hide(i.key)}>
                               <Icon name="eyeOff" size={24} color={theme.sub} />
                             </Pressable>
                           </View>

@@ -5,7 +5,8 @@ import { type AgendaFilter, type AgendaGroup, DEFAULT_AGENDA_FILTER, hideEntry, 
 import type { Place } from '../lib/types';
 
 const FILTER_KEY = 'agendaFilter.v1';
-const HIDDEN_KEY = 'agendaHidden.v1';
+// 旧版 agendaHidden.v1 是整条记录粒度,与新的时段键不兼容:不再读取,直接忽略(不迁移,旧的隐藏会恢复显示)
+const HIDDEN_KEY = 'agendaHiddenSlots.v1';
 
 export function useAgendaPrefs(places: Place[]) {
   const [filter, setFilterState] = useState<AgendaFilter>(DEFAULT_AGENDA_FILTER);

@@ -105,13 +105,15 @@ export function agendaGroups(input: AgendaInput & { hidden?: ReadonlySet<string>
     }
   }
   for (const g of groups) {
-    g.visible = g.entries.filter((e) => !input.hidden?.has(e.event.id));
+    g.visible = g.entries.filter((e) => !input.hidden?.has(hiddenKey(e.event.id, e.slot)));
     g.hidden = g.entries.length - g.visible.length;
   }
   return groups;
 }
 
-// —— 隐藏:只影响收藏页日程的显示;粒度是整条出演记录(事件 id),它在当天所有时段都折叠。 ——
+// —— 隐藏:只影响收藏页日程的显示;粒度是单个时段,键 = 记录 id|时段(与收藏单个场次同格式);无时段则只用记录 id。 ——
+
+export const hiddenKey = (eventId: string, slot?: string) => (slot ? `${eventId}|${slot}` : eventId);
 
 /** 读本机存的 JSON(字符串数组);坏数据、非字符串项丢掉。 */
 export function parseHidden(text: string | null | undefined): Set<string> {
@@ -128,18 +130,18 @@ export function hideEntry(hidden: ReadonlySet<string>, key: string): Set<string>
   return new Set(hidden).add(key);
 }
 
-/** 小眼睛:把这个时段(组)里的演出恢复显示;恢复的是整条出演记录,同一记录的其他时段也会一并显示,别的记录不动。 */
+/** 小眼睛:把这个时段(组)里的演出恢复显示;只恢复这一组里的各个时段,同记录在别处的其他时段、别的演出都不动。 */
 export function revealGroup(hidden: ReadonlySet<string>, group: Pick<AgendaGroup, 'entries'>): Set<string> {
   const next = new Set(hidden);
-  for (const e of group.entries) next.delete(e.event.id);
+  for (const e of group.entries) next.delete(hiddenKey(e.event.id, e.slot));
   return next;
 }
 
-/** 清掉数据里已不存在的事件 id;取消收藏不清,重新收藏仍然隐藏;新事件不在集合里,默认显示。 */
+/** 清掉数据里已不存在的事件(键里 | 前的记录 id);取消收藏不清,重新收藏仍然隐藏;新事件不在集合里,默认显示。 */
 export function pruneHidden(hidden: ReadonlySet<string>, places: readonly Place[]): Set<string> {
   const valid = new Set<string>();
   for (const p of places) for (const e of p.entries) valid.add(e.id);
-  return new Set([...hidden].filter((k) => valid.has(k)));
+  return new Set([...hidden].filter((k) => valid.has(k.split('|')[0])));
 }
 
 // —— 收藏单个场次:一条出演/活动记录里的某一个时段;键是 事件 id|时段(与日程条目 key 相同)。 ——
