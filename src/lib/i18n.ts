@@ -1,16 +1,16 @@
-// 界面文字:中文 / English / 日本語。纯函数,tests/ 覆盖。
+// 界面文字:中文 / English / 日本語 / 한국어。纯函数,tests/ 覆盖。
 // 展台名、Coser 名、角色名保持原文;数据里的说明性文字(公告备注、图片说明等)没有译文,照原样显示。
 import { chineseRole, roleLabel, timing } from './model';
 import type { EventRecord, Place } from './types';
 
-export type Lang = 'zh' | 'en' | 'ja';
-export const LANGS: [Lang, string][] = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
+export type Lang = 'zh' | 'en' | 'ja' | 'ko';
+export const LANGS: [Lang, string][] = [['zh', '中文'], ['en', 'English'], ['ja', '日本語'], ['ko', '한국어']];
 
-/** 系统语言代码(如 zh-Hans-JP、ja_JP)→ 界面语言;中、日以外用英文 */
+/** 系统语言代码(如 zh-Hans-JP、ja_JP)→ 界面语言;中、日、韩以外用英文 */
 /** 本机存的语言值 → Lang;不认识的返回 undefined */
 export const parseLang = (saved: string | null | undefined): Lang | undefined => LANGS.find(([code]) => code === saved)?.[0];
 
-export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.test(locale ?? '') ? 'zh' : /^ja\b|^ja_/i.test(locale ?? '') ? 'ja' : 'en');
+export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.test(locale ?? '') ? 'zh' : /^ja\b|^ja_/i.test(locale ?? '') ? 'ja' : /^ko\b|^ko_/i.test(locale ?? '') ? 'ko' : 'en');
 
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
@@ -433,7 +433,140 @@ const ja: Strings = {
   previewOf: (name) => `${name}のプロフィールを開く`, previewClose: 'プロフィールを閉じる', previewFull: '詳しいプロフィール ›', previewNoAppear: 'この日の出展はありません',
 };
 
-export const STRINGS: Record<Lang, Strings> = { zh, en, ja };
+const ko: Strings = {
+  sep: ', ',
+  tabBooths: '부스', tabMap: '지도', tabFavorites: '즐겨찾기', tabInfo: '정보',
+  viewBooths: '부스', viewCast: '출연', viewRoster: '명단',
+  offlinePrefix: '오프라인 ', updated: (time) => `업데이트 ${time}`,
+  allDays: '3일간', overview: '전체 보기',
+  weekday: { '29': '화', '30': '수', '31': '목' },
+  dayTitle: { '29': '12/29 · 1일차', '30': '12/30 · 2일차', '31': '12/31 · 3일차' },
+  dateTba: '일정 미발표', timeTba: '시간 미발표', dateTimeTba: '일정·시간 미발표',
+  allHalls: '전체 홀', westHalls: '서', southHalls: '남', otherHalls: '촬영 구역/동인',
+  allTypes: '전체 유형', all: '전체', cosAppearance: '코스프레', free: '무료 배포', groupPhoto: '촬영회', instantPhoto: '인스탁스', liveEvent: '무대 등', purchaseBonus: '구매 특전', event: '이벤트', bonus: '특전',
+  byHall: '홀 순서', boothAz: '기업 A–Z', boothKana: '기업 50음순', coserAz: '코스어 A–Z', coserKana: '코스어 50음순',
+  kanaNote: '일본어 읽기를 확인할 수 없는 이름은 맨 끝에 놓여요.',
+  searchAll: '부스·코스어·캐릭터', searchRoster: '이름·로마자·ID', clearSearch: '검색어 지우기',
+  suggestions: '추천', noSuggestions: '추천 결과가 없어요. 약칭, 로마자, 부스 번호로 검색해 보세요', closeSuggestions: '추천 닫기',
+  kindBooth: '부스', kindArea: '구역', kindCoser: '코스어', kindRole: '캐릭터', unconfirmed: '참가 미확인',
+  sectionRoster: '코스어 명단', sectionCast: '출연자', sectionCorp: (mode) => `기업 부스 · ${mode === 'az' ? 'A–Z' : '50음순'}`, sectionOther: '촬영 구역 등',
+  emptyRoster: '해당하는 코스어가 없어요', emptyList: '해당하는 결과가 없어요\n날짜나 유형을 바꿔 보세요',
+  castShowAll: (n) => `전체 ${n}건 보기`, castCollapse: '접기',
+  roleTba: '캐릭터 미발표', cosers: (n) => `COS ${n}명`, cosTba: 'COS 미발표', eventBonus: '이벤트/특전',
+  records: (n) => `공개 정보 ${n}건`, unverified: 'C109 미확인',
+  openInMaps: (name) => `${name}을(를) Google 지도에서 열기`, catTap: '고양이 쓰다듬기', catLuck: '여러 번 탭하면 좋은 일이 생길지도 몰라요', gameTitle: '고양이 대시', gameStart: '탭하면 점프해요. 장애물을 피하세요', gameJump: '점프', gamePaused: '일시정지 중이에요. 탭하면 다시 시작해요', gameOver: '부딪혔어요!', gameScore: (n) => `점수 ${n}`, gameBest: (n) => `최고 점수 ${n}`, gameAgain: '한 번 더', gameExit: '그만하기', favorite: (name) => `${name}을(를) 즐겨찾기에 추가`, unfavorite: (name) => `${name}을(를) 즐겨찾기에서 삭제`,
+  profileOf: (name) => `${name} 프로필`,
+  favoritesTitle: '♥ 즐겨찾기', favoritesEmpty: '아직 등록한 항목이 없어요\n부스나 코스어의 하트를 누르면\n당일 일정이 표시돼요',
+  agendaTitle: (day) => `12/${day} 발표된 시간(일본 시간)`, boothsSection: '부스', coserSection: '코스어', goneCoser: (name) => `${name}(현재 정보에 없음)`,
+  agendaFilterAll: '전체', agendaFilterPlace: '부스만', agendaFilterCoser: '코스어만', agendaFilterLabel: '일정 필터', agendaFilterEmpty: '이 필터로는 이날 발표된 시간이 없어요',
+  agendaConflict: (n, hidden) => `겹침 ${n}건${hidden ? ` · 숨김 ${hidden}` : ''}`, followedPlace: '즐겨찾기한 부스', followedCoser: '즐겨찾기한 코스어', followedSession: '즐겨찾기한 시간대', agendaFilterSession: '시간대만', favoriteSession: '이 시간대를 즐겨찾기에 추가', unfavoriteSession: '이 시간대를 즐겨찾기에서 삭제', favoriteBooth: '부스를 즐겨찾기에 추가', unfavoriteBooth: '부스를 즐겨찾기에서 삭제', savedSessionsTitle: '즐겨찾기한 시간대',
+  calWrite: '캘린더에 기록', calWritten: '캘린더에 추가됨. 탭하면 삭제해요', agendaHide: '이 출연 숨기기', agendaReveal: '숨긴 출연 보기', agendaAllHidden: '숨김',
+  photoAreas: '촬영 구역', legendFree: '무료/이벤트', marked: (n) => `${n}건 표시`,
+  stillSearching: (query) => `목록의 검색어 "${query}"가 적용 중이에요`, stillRegion: '목록의 홀 필터가 적용 중이에요', tapToClear: '탭하면 해제해요',
+  mapHint: '부스를 탭 · 약도 · ', officialPdf: '공식 배치도 PDF ›',
+  floorMap: (floor) => `${floor} 부스 지도`, zoomIn: '확대', zoomOut: '축소', fit: '전체 보기',
+  half: '절반 보기', expand: '펼치기', close: '닫기', hasFree: '무료 배포 있음', canPhoto: '촬영 가능', seeBelow: '자세한 내용은 아래 버튼을 눌러 주세요',
+  noCos: '코스프레 출연은 아직 발표되지 않았어요.', noListDay: (day) => `12/${day}에 확정된 출연자가 아직 없어요.`, boothDetail: '부스 상세 보기',
+  listTba: '출연자 미발표', confirmed: '확정', cancelled: '취소',
+  back: '뒤로', boothTitle: '부스 상세', boothGone: '이 부스는 최신 정보에 없어요', showOnMap: '지도에서 보기', officialList: '공식 목록',
+  noArrangement: '이날은 발표된 내용이 없어요',
+  emptyCos: '이날의 코스프레 출연은\n아직 발표되지 않았어요', emptyFree: '이날 확인된 무료 배포가 없어요\n구매 특전은 "이벤트"에서 확인하세요',
+  emptyEvent: '이날 확인된 이벤트·\n구매 특전이 없어요', emptyPhoto: '이날 확인된 촬영회가 없어요\n출연하더라도 촬영할 수 있다는 뜻은 아니에요',
+  roleLine: (role) => `캐릭터 · ${role}`, tba: '미발표',
+  officialPhoto: '공식·본인 공개 사진', officialRoleImage: '캐릭터 공식 이미지',
+  linkSource: '공지 출처', linkProfile: '프로필', linkReference: '참고',
+  coserTitle: '코스어 정보', coserGone: '이 코스어는 최신 정보에 없어요', hasRecord: 'C109 참가 공개 정보 있음', noRecord: 'C109 참가 미확인',
+  appearances: '▶ C109 참가 정보 · 일본 시간', noAnnouncement: '이번 참가 공지는 아직 찾지 못했어요', noneThisDay: '이날 확정된 참가가 없어요.',
+  undatedNote: '일정 미발표 항목은 "3일간 전체 보기"에서 확인할 수 있어요.', accounts: '본인 공개 계정', accountSources: '확인 출처',
+  sourceOf: (label) => `${label} 확인 출처`, fromHomepage: '확인된 본인 공개 페이지 기준이에요.', noAccounts: '확인된 공개 계정이 없어요.',
+  kindCircle: '동인 서클', kindCorp: '기업 부스 출연', kindPublic: '촬영 구역', kindPending: '미확인',
+  circleSpot: (booth) => (booth ? `스페이스 ${booth}` : '스페이스 미발표'), announcement: '참가 공지', roleSource: '이벤트·캐릭터 출처',
+  showRoleImage: '캐릭터 참고 이미지 보기', searchRoleImage: '캐릭터 참고 이미지',
+  notCached: '이미지가 저장되지 않았어요\n탭하면 원본 이미지를 열어요', tapToClose: (caption) => `${caption} · 탭하면 닫아요`,
+  areaMap: (name) => `${name} 지도`, parkNote: '라이트 스탠드, 삼각대, 반사판은 사용할 수 없어요. 탈의실은 없어요. 약도이므로 범위는 주최 측 지도를 확인해 주세요.',
+  areaNote: '혼잡할 때는 라이트 스탠드, 삼각대, 반사판이 제한될 수 있어요. 시간은 날씨나 혼잡도에 따라 달라질 수 있어요.', jstNote: '시각은 일본 시간이에요. 구역 개방 시간은 코스어의 출연 시간이 아니에요.',
+  parkOriginal: '주최 측 지도', parkRules: '방재공원 이벤트 및 주의사항', comiketOriginal: '코미케 공식 원본 지도', photoGuide: '개방 시간 및 촬영 안내',
+  publicTimes: '발표된 출연 시간', noPublicTimes: '장소를 명시한 공지는 아직 없어요.', areaOffline: '공식 구역 지도가 저장되어 있지 않아요. 온라인에서 한 번 열거나 "정보"에서 미리 다운로드해 주세요.',
+  parkCaption: '방재공원 · 위치 약도',
+  parkLabels: ['아리아케 출입구', '아리아케 병원', 'COS 광장', '남쪽 잔디밭', '남쪽 출입구', '남동쪽 출입구', '도쿄 빅사이트 방면'],
+  infoTitle: '정보', language: '언어',
+  eventDates: '2026/12/29~31', venue: '도쿄 빅사이트', eventHours: '기업 부스 10:30~17:00, 31일은 16:00까지\n(일본 시간)',
+  dataTitle: '데이터 및 오프라인', dataSummary: (time, n) => `정보 업데이트 ${time} JST · ${n}건`, using: (origin) => `사용 중: ${origin}`,
+  origin: { bundled: '앱 내장 데이터', cache: '기기에 저장된 데이터', network: '방금 받은 데이터' },
+  offlineNote: '인터넷에 연결할 수 없어요. 저장된 정보는 볼 수 있어요', syncedNote: '동기화됨. 실행 중에는 90초마다 확인해요',
+  checking: '확인 중…', checkData: '지금 업데이트 확인', downloading: (i, n) => `다운로드 중 ${i}/${n}…`, cached: (ok, n) => `${ok}/${n}장을 저장했어요`,
+  prefetch: (n) => `이미지 모두 저장(${n}장)`, prefetchHint: '행사장은 전파가 약하니 출발 전에 Wi-Fi로 저장해 주세요.',
+  luckyFollow: '팔로우하면 행운이 찾아와요!', aboutAuthors: '제작자 소개', aboutAuthor: (name) => `${name} 소개`, official: '공식 자료', officialMap: '공식 부스 배치도',
+  disclaimer: '비공식 앱이에요. 코미케 준비회 및 참가자와는 관계가 없어요. 공개된 공지를 바탕으로 하므로 오류나 오래된 정보가 있을 수 있어요. 공식 발표와 현장 안내를 우선해 주세요. 이미지의 권리는 각 권리자에게 있어요.\n폰트: Fusion Pixel Font(SIL OFL 1.1).',
+  privacyTitle: '데이터 및 개인정보', privacy: '동의하시면 익명의 충돌 보고서와 이용 통계(열어 본 화면 종류, 이용 시간, 기기 모델, OS 버전, 언어, 대략적인 지역, 무작위 식별자)를 Google Firebase로 전송해 앱 개선에 사용해요. 광고 ID, 검색어, 즐겨찾기 내용은 수집하지 않아요.\n캘린더 권한은 선택한 출연 시간을 내 캘린더에 저장하는 용도로만 사용하며, 처리는 기기 안에서만 이루어지고 캘린더 데이터는 업로드하지 않아요.',
+  consentTitle: '앱 개선에 협조해 주시겠어요?', consentHint: '기본 상태에서는 아무것도 수집하지 않아요. 동의하지 않아도 모든 기능을 사용할 수 있어요. 나중에 "정보"에서 변경할 수 있어요.', consentAllow: '동의', consentDeny: '동의 안 함',
+  shareData: '충돌 보고서 및 이용 통계 전송', switchOn: '켜짐', switchOff: '꺼짐', privacyPolicy: '개인정보 처리방침', contact: '문의', reportIssue: 'GitHub Issues',
+  // 시스템 캘린더에 추가
+  calAdd: '캘린더에 추가', calAddN: (n) => `캘린더에 추가 · ${n}건`, calAddedAll: '캘린더에 추가됨', calAddedSome: (done, total) => `${total}건 중 ${done}건 추가됨`, calAddRest: (n) => `나머지 ${n}건 추가`,
+  calRemove: '캘린더에서 삭제', calReminder: '알림', calMinutes: (n) => `${n}분 전`, calHint: '내 캘린더에 일본 시간으로 저장해요.',
+  calDone: (n) => `${n}건을 캘린더에 추가했어요`, calRemoved: '캘린더에서 삭제했어요', calPartial: (ok, total) => `${total}건 중 ${ok}건 추가(나머지는 실패)`,
+  calDeniedTitle: '캘린더 접근이 허용되지 않았어요', calDeniedBody: '출연 시간을 저장하려면 캘린더 권한이 필요해요. 설정에서 "コ咪ケ109"에 캘린더 접근을 허용한 뒤 다시 시도해 주세요.', calOpenSettings: '설정 열기', calCancel: '취소', calOk: '확인',
+  calNoCalendar: '기록할 수 있는 캘린더가 없어요. 캘린더 앱에서 계정에 로그인하거나 캘린더를 만들어 주세요.', calFailed: '추가하지 못했어요. 잠시 후 다시 시도해 주세요.', calUnavailable: '이 기기에서는 캘린더에 기록할 수 없어요.',
+  calCoser: '코스어', calRole: '캐릭터', calStage: '무대', calPlace: '장소', calBooth: '부스 번호', calTime: '시간(일본 시간)', calPhoto: '코스어 사진(링크)', calMap: 'Google 지도', calAnnouncement: '원본 공지', calSource: '출처', calDisclaimer: '비공식 가이드예요. 공식 안내를 확인해 주세요.',
+  updatingPercent: (p) => `다운로드 중 ${p}%`, installApk: '설치', updateTo: (v, mb) => `${v}(으)로 업데이트(${mb}MB)`,
+  updateFailed: '다운로드 또는 설치에 실패했어요. 다시 시도하거나 브라우저에서 받아 주세요', openDownloads: '다운로드 페이지', version: (v) => `버전 ${v}`,
+  newVersion: (v) => `새 버전 ${v}이(가) 있어요. 출처를 알 수 없는 앱 확인이 나오면 한 번 허용해 주세요. 즐겨찾기는 유지돼요.`,
+  checkVersion: '새 버전 확인', upToDate: '최신 버전이에요.', checkFailed: '확인하지 못했어요. 나중에 다시 시도해 주세요',
+  sortPopularity: 'X 팔로워 수', rosterAllKinds: '전체', rosterCorp: '기업', rosterCircle: '동인', rosterKindLabel: '종류', rosterDayLabel: '참가일',
+  rosterBoothLabel: '스페이스', rosterBoothAll: '모든 동인 스페이스', rosterBoothPick: '동인 스페이스 선택', rosterCountryLabel: '국적', rosterCountryAll: '전체', unknownCountry: '미확인',
+  country: (name) => ({ 中国: '중국', 日本: '일본', 韩国: '한국', 马来西亚: '말레이시아' } as Record<string, string>)[name] ?? name, rosterCount: (n) => `${n}명`, popularityRank: (n) => `인기 #${n}`,
+  // 스페이스 검색
+  lookupTitle: '스페이스 검색', lookupOpen: '스페이스 검색 ›', lookupSearch: '스페이스(예: ア01), 서클명, 필명, 장르', lookupAll: '이 홀', lookupFav: '즐겨찾기', lookupPins: '핀',
+  lookupHelp: '드래그로 이동, 핀치로 확대해요. 스페이스를 탭하면 서클이 보이고 ♥로 저장해요. 저장한 스페이스로 경로를 만들 수 있어요.',
+  hallNames: { e1: '동1', e2: '동2', e3: '동3', e7: '동7', w1: '서1', w2: '서2', s1: '남1', s2: '남2', w: '서3·4 · 기업', s: '남3·4 · 기업' } as Record<string, string>,
+  lookupInfoCircle: (day) => `동인 구역 · a/b는 같은 위치를 공유, 날짜별로 저장${day === '30' ? ' · 오늘 き구역 없음' : day === '31' ? ' · 오늘 イ·N·O구역 없음' : ''}`, lookupInfoCorp: '기업 구역 · 3일 공통',
+  lookupNone: '해당 없음. 가나, 영문, 날짜를 확인해 주세요.', lookupNoFav: '이날 즐겨찾기가 없어요', lookupNoPins: '"＋ 핀"을 누르고 지도에서 위치를 선택하세요.', lookupMore: (n) => `더 보기 · ${n}개 남음`,
+  lookupSpot: (hall, booth) => `${hall} · ${booth}`, lookupBlock: (b) => `${b} 블록`, lookupNoCircles: '공개 명단에 이 위치의 서클이 없어요. 공식 배치도를 확인해 주세요.',
+  circlePenName: '필명', circleGenre: '장르', circleProfile: '서클 정보 ↗', circleLabo: (day) => `코미케 라보 · ${Number(day) - 28}일차 ↗`, verifiedHere: '확인됨', openPlaceCard: '부스와 코스어 보기',
+  officialLayout: '공식 배치도 ↗', officialPamphlet: '공식 기업 팸플릿 ↗',
+  pinAdd: '＋ 핀', pinMarking: '지도의 원하는 위치를 탭해서 핀을 놓으세요', pinNamePlaceholder: '핀 이름', pinSave: '저장', pinDelete: '삭제', pinCancel: '취소', pinDefault: '핀',
+  routeMake: '경로 만들기', routeEnd: '경로 종료', routeToday: '이날', routeAll: '전체', routeStep: (i, n) => `${i} / ${n}곳`, routeStart: '출발', routeEmpty: '이날 즐겨찾기가 없어요. "전체"를 눌러 보세요.', routeNoFav: '스페이스나 부스를 저장하면 경로를 만들 수 있어요.',
+  routePrev: '이전', routeNext: '다음', routeOtherDay: '다른 날을 표시 중이에요. "경로 만들기"로 다시 계산해요.', routeSchematic: '선은 같은 홀 안의 직선 기준이에요. 현장의 통로와 안내를 따라 주세요.',
+  ticketLabel: '입장', gatesShow: '출입구 표시', gatesHide: '출입구 숨기기', gateStartHere: '행사장 안에 있어요: 여기서 출발', gateRestore: '입장구로 되돌리기', gateOfficial: '팸플릿의 출입구', gateSchematic: '행사장 내 통로 기준(개찰구가 아니에요)',
+  gateLabel: (code, label) => `${code} · ${label}`, manualStart: (code) => `행사장 내 출발점 ${code}`,
+  admission: {
+    amWest: ['오전 · 서남 구역', '프롬나드 공원에서 대기한 뒤 서쪽으로 입장해요. 11:00경부터예요.'],
+    amEast: ['오전 · 동 구역', '동쪽 주차장에서 대기해요. 11:00경부터예요. 12:00 이후에는 서남쪽으로 가요.'],
+    pm: ['오후 · 서쪽만', '프롬나드 공원에서 대기해요. 12:30경부터 서쪽으로만 입장해요.'],
+    earlyWest: ['조기 입장 · 서남 구역', '8:00부터 입구 광장 2층 Tully’s 옆에서 접수하고 옥상 전시장에서 대기해요. 10:30경 입장해요.'],
+    earlyEast: ['조기 입장 · 동 구역(12시 전)', '8:00부터 동쪽 주차장에서 접수·대기해요. 10:30경 입장해요. 12:00 이후에는 서남쪽으로 가요.'],
+    lateEast: ['동 조기 입장 · 12시 이후는 서남', '12:00 이후에는 동 조기 입장권도 서남쪽에서 입장해요. 직원의 안내를 따라 주세요.'],
+    tft: ['탈의실 우선 · TFT', 'TFT Hall에서 접수·탈의해요. 티켓에 적힌 시간대에 도착하면 직원이 안내해요.'],
+  } as Record<string, [string, string]>,
+  areaNames: { east: '동 구역 1층', west: '서남 구역 1층', corp: '4층 기업 구역' } as Record<string, string>,
+  dirStart: (note, gate, link, first) => `${note} → ${gate}${link ? ` → ${link}` : ''} → 첫 목적지 ${first}`,
+  dirEnd: (last) => `마지막 · ${last}`, dirNextDay: (day, next) => `오늘은 종료. 다음 입장은 12/${day} · 다음은 ${next}`, dirSame: (next) => `같은 홀 · 다음은 ${next}`,
+  dirHall: (from, to, corridor, next) => `${from} → ${to} · ${corridor === 'upper' ? '4층 연결 통로' : corridor === 'west' ? '서남 연결 통로' : '홀 사이'} · 다음은 ${next}`,
+  dirSheet: (from, to, east, level, gate, next) => `${from} → ${to}${east ? ' · 동서 연결 통로 경유' : ''}${level ? ' · 층 이동' : ''} · ${gate}에서 이어짐 · 다음은 ${next}`,
+  linkTransfer: (east, area, gate) => `${east ? '동서 연결 통로를 거쳐' : '층을 이동해서'} ${area}(으)로 → ${gate}`,
+  favSpaces: '동인 스페이스', favSpaceRow: (day, booth) => `12/${day} · 동인 스페이스 ${booth}`,
+  rosterHourLabel: '시간대', rosterHourAll: '모든 시간대', hourBoothsTitle: (n) => `기업 부스 · ${n}`, hourBoothsNone: '이 시간대에 해당하는 기업 부스가 없어요.',
+  hourStatus: (day, hour, people, booths) =>
+    `${day ? `12/${day}` : '12/29–31'} · ${hour}:00–${Number(hour) + 1}:00 JST · 코스어 ${people}명, 기업 부스 ${booths}건. 시작·종료 시각이 공개된 기록만 대상으로 하며, 개장 시간은 출연 시간으로 취급하지 않아요.`,
+  popularityNote: '같은 사람이 링크한 X 계정 중 가장 많은 팔로워 수로 정렬해요. "약"은 공개 시점의 대략적인 수치이고, "미확인"은 확인하지 못했다는 뜻이며 0명이라는 뜻이 아니에요.',
+  nationalityNote: '국적은 공개된 근거가 있는 경우에만 표시해요. "미확인"은 일본인이라는 뜻이 아니라 근거를 찾지 못했다는 뜻이에요.', closePicker: '닫기',
+  xChip: (value, approx) => `X ${approx ? '약 ' : ''}${value}`, xChipMissing: 'X 미확인',
+  xFollowers: (value, approx) => `팔로워 ${approx ? '약 ' : ''}${value}명`, xFollowersMissing: '팔로워 수 미확인',
+  nationality: '국적', nationalityUnknown: '국적 미확인', nationalitySource: '국적 근거', followersTitle: 'X 팔로워 수',
+  orderAt: (group, rank) => `${group} · ${rank}번째`, orderTimeTba: '시간 미발표', orderQueueTitle: '출연 순서 · 시간 미발표', orderRank: (n) => `${n}번째`,
+  menuTitle: '신간 안내(오시나가키)', menuNone: '공개된 신간 안내가 없어요', menuOpen: '신간 안내 열기',
+  legendPlain: '일반 부스', legendCos: '코스프레 있음', legendEvent: '이벤트·체험 있음', legendBoth: '둘 다 있음', legendGift: '무료 배포(조건부 포함)',
+  circleTab: '동인', circleTitle: 'DAY2 · 12/30 동인 스페이스 지도',
+  circleNote: '바탕은 주최 측 공식 PDF예요. 표시는 확인된 DAY2 스페이스와 관련 정보뿐이며 모든 서클은 아니에요. 블록만 확인된 경우에는 테이블 위치를 표시하지 않아요.',
+  circleSearch: '스페이스 번호나 코스어(예: ね42)', circleShown: (n) => `확인됨 ${n}건(모든 서클은 아니에요)`, circleNone: '이 홀·검색어에 표시된 정보가 없어요. 공식 바탕 지도는 볼 수 있어요.',
+  circleExact: '테이블 위치 있음', circleAreaOnly: '블록만', circleClear: '지우기', circleResetZoom: '초기화', circleZoomRead: (n) => `${n}%`,
+  circleMapAlt: (hall) => `${hall} 공식 PDF 바탕`, circleOffline: '바탕 지도는 한 번 온라인으로 불러오면 오프라인에서도 볼 수 있어요.', circleOfficialPdf: '공식 PDF', circleLoading: '불러오는 중…',
+  circleSource: '출처',
+  circleListTitle: (n) => `서클 목록 · ${n}건`, circleDrawerHandle: '드래그해서 목록 높이 조절', circleDrawerDetent: ['닫힘', '절반', '전체'], circleRetry: '지도 다시 불러오기', circleBlockOnly: '블록만(테이블 위치 불명)', circleFocused: (n) => `${n}건 표시 중`, circleTapHint: '이름을 탭하면 지도가 확대돼요',
+  previewOf: (name) => `${name} 프로필 열기`, previewClose: '프로필 닫기', previewFull: '자세한 프로필 ›', previewNoAppear: '이날은 참가하지 않아요',
+};
+
+export const STRINGS: Record<Lang, Strings> = { zh, en, ja, ko };
 
 // 数据里写死的固定标签(馆名、特典类型、占位名单、链接名)。表里没有的原样返回。
 const FIXED: Record<string, [en: string, ja: string]> = {
@@ -450,7 +583,23 @@ const FIXED: Record<string, [en: string, ja: string]> = {
   '小红书': ['RedNote', 'RED'], 'B 站': ['Bilibili', 'bilibili'], 'B站': ['Bilibili', 'bilibili'], '抖音': ['Douyin', 'Douyin'], '微博': ['Weibo', 'Weibo'],
 };
 
-export const fixedLabel = (lang: Lang, text: string) => (lang !== 'zh' && Object.hasOwn(FIXED, text) ? FIXED[text][lang === 'en' ? 0 : 1] : text);
+// 韩语只覆盖需要本地化的几类;表里没有的回退到英文译名
+const FIXED_KO: Record<string, string> = {
+  '西 3 馆': '서3홀', '西 4 馆': '서4홀', '西 3／4 馆区': '서3·4홀', '西 3／4 馆': '서3·4', '南 3 馆': '남3홀', '南 4 馆': '남4홀', '南 3／4 馆区': '남3·4홀', '南 3／4 馆': '남3·4', '南 4': '남4', '南 3': '남3',
+  '东8馆摄影区': '동8홀 촬영 구역', '东7馆外摄影区': '동7홀 밖 촬영 구역', '屋顶展示场': '옥상 전시장', '庭园': '정원', '场外 · 防灾公园': '장외 · 방재공원', '待核实': '미확인', '同人出展': '동인 서클',
+  '西1・2': '서1·2', '南1・2': '남1·2', '东1・2・3': '동1·2·3', '东7': '동7',
+  '会场总览': '전체 지도', '东8馆（内＋外）': '동8홀(내부+외부)', '东7馆外': '동7홀 밖', '天台': '옥상', '防灾公园（场外）': '방재공원(장외)', '不开放': '개방 안 함',
+  '无料': '무료 배포', '条件无料': '조건부 무료', '合照': '촬영회', '拍立得': '인스탁스', '购买特典': '구매 특전', '活动': '이벤트',
+  '官方名录展台': '공식 목록 기업 부스', '官方 COS 出演（名单待公布）': '공식 코스프레 출연(명단 미발표)', '官方拍摄区': '공식 촬영 구역', '独立主办公共拍摄区': '독립 주최 공개 촬영 구역',
+  'C109 官方公告': 'C109 공식 공지', '官方会场图 PDF': '공식 행사장 지도 PDF', '西馆／南馆楼层图': '서·남 홀 층별 지도', '企业展台手册': '기업 부스 팸플릿', 'Web Catalog 企业目录': 'Web Catalog 기업 목록', '官方 COS 摄影公告': '공식 코스프레 촬영 안내',
+  '小红书': '샤오홍슈', 'B 站': '비리비리', 'B站': '비리비리', '抖音': '더우인', '微博': '웨이보',
+};
+
+export const fixedLabel = (lang: Lang, text: string) => {
+  if (lang === 'zh' || !Object.hasOwn(FIXED, text)) return text;
+  if (lang === 'ko') return FIXED_KO[text] ?? FIXED[text][0];
+  return FIXED[text][lang === 'en' ? 0 : 1];
+};
 
 /** 中文界面用中文展台名;其他语言用主办方原名,摄影区用馆区译名 */
 export function placeName(lang: Lang, p: Place): string {

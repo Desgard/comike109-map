@@ -76,8 +76,14 @@ export function Tag({ label, color }: { label: string; color: string }) {
 
 export function BoothBadge({ place, large }: { place: Place; large?: boolean }) {
   const { lang } = useI18n();
-  const zone = place.hall.startsWith('west') ? (lang === 'en' ? 'W' : '西') : place.hall.startsWith('south') ? (lang === 'en' ? 'S' : '南') : place.kind === 'circle' ? (lang === 'en' ? 'Circle' : '同人') : lang === 'en' ? 'Photo' : lang === 'ja' ? '撮影' : '摄影';
-  const number = place.booth || (place.kind === 'area' ? (lang === 'en' ? '★' : '区') : '?');
+  const zone = place.hall.startsWith('west')
+    ? lang === 'en' ? 'W' : lang === 'ko' ? '서' : '西'
+    : place.hall.startsWith('south')
+      ? lang === 'en' ? 'S' : lang === 'ko' ? '남' : '南'
+      : place.kind === 'circle'
+        ? lang === 'en' ? 'Circle' : lang === 'ko' ? '동인' : '同人'
+        : lang === 'en' ? 'Photo' : lang === 'ko' ? '촬영' : lang === 'ja' ? '撮影' : '摄影';
+  const number = place.booth || (place.kind === 'area' ? (lang === 'en' ? '★' : lang === 'ko' ? '구역' : '区') : '?');
   return (
     <PixelBox color={hallColor(place.hall)} style={[styles.badge, large && styles.badgeLarge]} contentStyle={styles.badgeContent}>
       <Txt style={styles.badgeZone}>{zone}</Txt>
