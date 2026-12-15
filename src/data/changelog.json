@@ -1,0 +1,363 @@
+[
+  {
+    "version": "1.9.0",
+    "date": "",
+    "draft": true,
+    "notes": {
+      "zh": [
+        "展台和出演默认按热门排序",
+        "「检查更新」支持 iOS 和内容在线更新",
+        "新增「更新历史」"
+      ],
+      "en": [
+        "Booths and appearances are sorted by popularity by default",
+        "“Check for updates” now works on iOS and finds online content updates",
+        "New “Update history” page"
+      ],
+      "ja": [
+        "ブースと出演は人気順が初期表示に",
+        "「アップデートを確認」が iOS とオンラインのコンテンツ更新に対応",
+        "「更新履歴」を追加"
+      ],
+      "ko": [
+        "부스와 출연은 기본으로 인기순 정렬",
+        "「업데이트 확인」이 iOS와 온라인 콘텐츠 업데이트를 지원",
+        "「업데이트 내역」 추가"
+      ]
+    }
+  },
+  {
+    "version": "1.8.5",
+    "date": "2026-12-16",
+    "notes": {
+      "zh": [
+        "Coser 名单、出演卡和详情页显示人物头像",
+        "更新 Coser 名录数据"
+      ],
+      "en": [
+        "Portraits in the Coser list, appearance cards and profiles",
+        "Updated Coser directory data"
+      ],
+      "ja": [
+        "Coser 名簿、出演カード、詳細ページに顔写真を表示",
+        "Coser 名簿データを更新"
+      ],
+      "ko": [
+        "Coser 명단, 출연 카드, 상세 페이지에 프로필 사진 표시",
+        "Coser 명단 데이터 업데이트"
+      ]
+    }
+  },
+  {
+    "version": "1.8.4",
+    "date": "2026-12-15",
+    "notes": {
+      "zh": [
+        "名单补全至 309 位 Coser,并同步最新展台数据",
+        "国籍改为像素国旗显示",
+        "日程里可以按单个时段隐藏",
+        "展台收藏改为星标,Coser 收藏仍为爱心",
+        "新增韩语;语言与隐私设置移到二级页面"
+      ],
+      "en": [
+        "Coser list expanded to 309 people, with the latest booth data",
+        "Nationality is shown as a pixel flag",
+        "Hide individual time slots in your schedule",
+        "Booths are saved with a star; Cosers keep the heart",
+        "Added Korean; language and privacy settings have their own pages"
+      ],
+      "ja": [
+        "Coser 名簿を309人に拡充し、ブース情報も最新化",
+        "国籍をドット絵の国旗で表示",
+        "スケジュールで時間帯ごとに非表示にできるように",
+        "ブースのお気に入りは星、Coser はハートに",
+        "韓国語を追加。言語とプライバシー設定は個別ページに"
+      ],
+      "ko": [
+        "Coser 명단을 309명으로 확충하고 부스 데이터를 최신화",
+        "국적을 픽셀 국기로 표시",
+        "일정에서 시간대별로 숨기기",
+        "부스 즐겨찾기는 별, Coser는 하트로 표시",
+        "한국어 추가. 언어와 개인정보 설정은 별도 페이지로 이동"
+      ]
+    }
+  },
+  {
+    "version": "1.8.3",
+    "date": "2026-12-15",
+    "notes": {
+      "zh": [
+        "同一位 Coser 的全部出演合并成一张卡片",
+        "收藏页日程支持 Coser,可按展台、Coser、场次筛选",
+        "时间冲突的安排自动分组",
+        "可以单独收藏某一个时段,也能单独写入日历"
+      ],
+      "en": [
+        "All appearances by the same Coser are grouped into one card",
+        "The schedule includes saved Cosers, with filters for booths, Cosers and sessions",
+        "Overlapping time slots are grouped together",
+        "Save a single time slot or add it to your calendar on its own"
+      ],
+      "ja": [
+        "同じ Coser の出演を1枚のカードに集約",
+        "スケジュールに Coser を追加し、ブース・Coser・出演回で絞り込み可能に",
+        "時間が重なる予定を自動でまとめて表示",
+        "時間帯ごとにお気に入り登録、カレンダー追加ができるように"
+      ],
+      "ko": [
+        "같은 Coser의 출연을 카드 한 장으로 통합",
+        "일정에 Coser 추가, 부스·Coser·회차별 필터 지원",
+        "시간이 겹치는 일정을 자동으로 묶어서 표시",
+        "시간대 하나만 즐겨찾기하거나 캘린더에 추가 가능"
+      ]
+    }
+  },
+  {
+    "version": "1.8.2",
+    "date": "2026-12-15",
+    "notes": {
+      "zh": [
+        "已公布的演出时段可以添加到系统日历",
+        "提醒时间可选 5、15 或 30 分钟前"
+      ],
+      "en": [
+        "Add announced show times to your system calendar",
+        "Reminders 5, 15 or 30 minutes before"
+      ],
+      "ja": [
+        "発表済みの出演時間を端末のカレンダーに追加できるように",
+        "リマインダーは5分・15分・30分前から選択可能"
+      ],
+      "ko": [
+        "공개된 출연 시간을 기기 캘린더에 추가",
+        "알림은 5분, 15분, 30분 전 중 선택"
+      ]
+    }
+  },
+  {
+    "version": "1.8.1",
+    "date": "2026-12-15",
+    "notes": {
+      "zh": [
+        "新增摊位查询:全馆桌位、社团名录、收藏路线、入场口和标签点",
+        "Coser 可按整点时段筛选",
+        "更新同人摊位与头像数据,头像加载失败时自动换源"
+      ],
+      "en": [
+        "New space finder: every hall’s tables, circle directory, routes through saved spaces, entrances and custom pins",
+        "Filter Cosers by hour",
+        "Updated doujin space and avatar data, with fallback when an avatar fails to load"
+      ],
+      "ja": [
+        "スペース検索を追加:全館の机配置、サークル一覧、お気に入りルート、入場口、ピン",
+        "Coser を時間帯で絞り込めるように",
+        "同人スペースとアイコンのデータを更新。読み込み失敗時は別の画像に切り替え"
+      ],
+      "ko": [
+        "부스 검색 추가: 전관 테이블 배치, 서클 목록, 즐겨찾기 동선, 입장구, 핀",
+        "Coser를 시간대별로 필터링",
+        "동인 부스와 프로필 이미지 데이터 업데이트, 로드 실패 시 자동 대체"
+      ]
+    }
+  },
+  {
+    "version": "1.8.0",
+    "date": "2026-12-15",
+    "notes": {
+      "zh": [
+        "新增 DAY2 同人摊位地图,与名单联动",
+        "名单支持筛选和按粉丝数排序",
+        "新增国籍、品书和韩文艺名",
+        "新增「关于作者」",
+        "资料页的小猫加了彩蛋和跳跃小游戏"
+      ],
+      "en": [
+        "New DAY 2 doujin space map, linked with the list",
+        "Filter the list and sort by follower count",
+        "Added nationality, menus (oshinagaki) and Korean stage names",
+        "New “About the authors” page",
+        "The cat on the Info tab has an easter egg and a jumping game"
+      ],
+      "ja": [
+        "DAY2 同人スペースマップを追加し、名簿と連動",
+        "名簿の絞り込みとフォロワー数順に対応",
+        "国籍、お品書き、韓国語の芸名を追加",
+        "「作者について」を追加",
+        "情報タブの猫にイースターエッグとジャンプゲームを追加"
+      ],
+      "ko": [
+        "DAY2 동인 부스 지도 추가, 명단과 연동",
+        "명단 필터와 팔로워순 정렬 지원",
+        "국적, 판매 목록, 한국어 활동명 추가",
+        "「제작자 소개」 추가",
+        "정보 탭 고양이에 이스터에그와 점프 게임 추가"
+      ]
+    }
+  },
+  {
+    "version": "1.7.0",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "展台详情里可以直接收藏 Coser",
+        "点会场名称打开 Google 地图",
+        "资料页的小猫可以摸了",
+        "匿名崩溃报告和使用统计改为同意后才发送"
+      ],
+      "en": [
+        "Save a Coser right from the booth page",
+        "Tap the venue name to open Google Maps",
+        "You can pet the cat on the Info tab",
+        "Anonymous crash reports and usage statistics are sent only if you agree"
+      ],
+      "ja": [
+        "ブース詳細から Coser を直接お気に入りに登録",
+        "会場名をタップすると Google マップが開くように",
+        "情報タブの猫をなでられるように",
+        "匿名のクラッシュレポートと利用状況は同意した場合のみ送信"
+      ],
+      "ko": [
+        "부스 상세에서 Coser를 바로 즐겨찾기",
+        "행사장 이름을 누르면 Google 지도 열기",
+        "정보 탭의 고양이를 쓰다듬을 수 있음",
+        "익명 충돌 보고서와 이용 통계는 동의한 경우에만 전송"
+      ]
+    }
+  },
+  {
+    "version": "1.6.0",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "修复安卓投屏或电脑窗口里文字显示不全",
+        "窄屏首页布局优化",
+        "加入匿名崩溃报告和使用统计,用于定位问题"
+      ],
+      "en": [
+        "Fixed clipped text on Android when mirrored or shown in a desktop window",
+        "Better home layout on narrow screens",
+        "Added anonymous crash reports and usage statistics to help fix problems"
+      ],
+      "ja": [
+        "Android のミラーリングや PC ウィンドウで文字が切れる問題を修正",
+        "幅の狭い画面のホームを調整",
+        "不具合調査のため匿名のクラッシュレポートと利用状況を追加"
+      ],
+      "ko": [
+        "Android 화면 미러링이나 PC 창에서 글자가 잘리는 문제 수정",
+        "좁은 화면의 홈 레이아웃 개선",
+        "문제 파악을 위한 익명 충돌 보고서와 이용 통계 추가"
+      ]
+    }
+  },
+  {
+    "version": "1.5.0",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "界面支持中文、English、日本語,可在资料页切换"
+      ],
+      "en": [
+        "The app is available in Chinese, English and Japanese; switch on the Info tab"
+      ],
+      "ja": [
+        "中国語・英語・日本語に対応。情報タブで切り替え可能"
+      ],
+      "ko": [
+        "중국어, 영어, 일본어 지원. 정보 탭에서 전환 가능"
+      ]
+    }
+  },
+  {
+    "version": "1.4.1",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "作者的社交账号从首页移到资料页"
+      ],
+      "en": [
+        "The author’s social accounts moved from the home screen to the Info tab"
+      ],
+      "ja": [
+        "作者の SNS アカウントをホームから情報タブへ移動"
+      ],
+      "ko": [
+        "제작자 SNS 계정을 홈에서 정보 탭으로 이동"
+      ]
+    }
+  },
+  {
+    "version": "1.4.0",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "Coser 可以收藏了,取代原来的「重点关注」名单",
+        "安卓支持在 App 内检查并下载新版本"
+      ],
+      "en": [
+        "Save your favourite Cosers, replacing the old featured list",
+        "Android can check for and download new versions in the app"
+      ],
+      "ja": [
+        "Coser をお気に入り登録できるように(従来の注目リストは廃止)",
+        "Android でアプリ内から新バージョンの確認とダウンロードが可能に"
+      ],
+      "ko": [
+        "Coser 즐겨찾기 추가(기존 주목 목록 대체)",
+        "Android에서 앱 안에서 새 버전 확인 및 다운로드 지원"
+      ]
+    }
+  },
+  {
+    "version": "1.2.0",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "搜索支持中、日、英、假名和罗马字,带联想提示",
+        "展台和 Coser 支持多种排序",
+        "新增 Coser 名单与资料页"
+      ],
+      "en": [
+        "Search in Chinese, Japanese, English, kana or romaji, with suggestions",
+        "More ways to sort booths and Cosers",
+        "New Coser list and profile pages"
+      ],
+      "ja": [
+        "中国語・日本語・英語・かな・ローマ字の検索と候補表示に対応",
+        "ブースと Coser の並べ替えを追加",
+        "Coser 名簿とプロフィールページを追加"
+      ],
+      "ko": [
+        "중국어, 일본어, 영어, 가나, 로마자 검색과 자동 완성 지원",
+        "부스와 Coser 정렬 방식 추가",
+        "Coser 명단과 프로필 페이지 추가"
+      ]
+    }
+  },
+  {
+    "version": "1.1.1",
+    "date": "2026-12-14",
+    "notes": {
+      "zh": [
+        "首个公开版本:C109 展台列表与会场地图",
+        "点展位查看 COS 出演,附摄影区地图",
+        "支持收藏展台,离线可看"
+      ],
+      "en": [
+        "First public release: C109 booth list and venue map",
+        "Tap a booth to see its cosplay appearances; photo area maps included",
+        "Save booths and browse offline"
+      ],
+      "ja": [
+        "初回公開版:C109 のブース一覧と会場マップ",
+        "ブースをタップして出演 Coser を確認。撮影エリアのマップ付き",
+        "ブースのお気に入り登録とオフライン閲覧に対応"
+      ],
+      "ko": [
+        "첫 공개 버전: C109 부스 목록과 행사장 지도",
+        "부스를 눌러 코스프레 출연 확인, 촬영 구역 지도 포함",
+        "부스 즐겨찾기와 오프라인 열람 지원"
+      ]
+    }
+  }
+]

@@ -1,10 +1,11 @@
 // 首页的新版提示条和「资料」页的版本卡片。
 import * as Updates from 'expo-updates';
-import { StyleSheet, View } from 'react-native';
-import { RELEASES_PAGE } from '../lib/update';
+import { useRouter } from 'expo-router';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { RELEASES_PAGE, TESTFLIGHT_URL } from '../lib/update';
 import { useUpdate } from '../state/update';
 import { size, theme } from '../theme';
-import { Txt } from './pixel';
+import { PixelBox, Txt } from './pixel';
 import { Button, Card, LinkButton } from './ui';
 import { useI18n } from '../state/lang';
 
@@ -12,11 +13,12 @@ function Action() {
   const { status, release, percent, install } = useUpdate();
   const { t } = useI18n();
   if (!release) return null;
+  if (Platform.OS !== 'android') return <Button label={t.openTestFlight} color={theme.pink} onPress={install} />;
   const label =
     status === 'downloading' ? t.updatingPercent(percent) : status === 'ready' ? t.installApk : t.updateTo(release.version, Math.round(release.size / 1048576));
   return (
     <>
-      <Button label={label} color={theme.pink} disabled={status === 'downloading'} onPress={install} />
+      <Button label={label} color={theme.pink} disabled={status === 'downloading' || status === 'checking'} onPress={install} />
       {status === 'error' ? (
         <View style={styles.fallback}>
           <Txt style={styles.sub}>{t.updateFailed}</Txt>
@@ -27,11 +29,13 @@ function Action() {
   );
 }
 
-// 热更新(expo-updates)的状态,只读:原生层启动时自动检查并下载,下次启动才应用,这里不触发重启。
+// 热更新(expo-updates)的状态行。后台自动下载的和手动检查下载的都显示在这一行;
+// 已下载待生效时,手动检查的结果换成带「立即重启 / 稍后」的提示,不再重复显示这一行。
 function ContentStatus() {
   const { currentlyRunning, isDownloading, isUpdatePending } = Updates.useUpdates();
+  const { status } = useUpdate();
   const { t } = useI18n();
-  if (__DEV__ || !Updates.isEnabled) return null;
+  if (__DEV__ || !Updates.isEnabled || status === 'restart') return null;
   const id = currentlyRunning.updateId?.slice(0, 8) ?? '';
   const label = isUpdatePending
     ? t.contentPending
@@ -43,9 +47,40 @@ function ContentStatus() {
   return <Txt style={styles.sub}>{label}</Txt>;
 }
 
+function CheckResult() {
+  const { status, later, restart } = useUpdate();
+  const { t } = useI18n();
+  switch (status) {
+    case 'latest':
+      return <Txt style={styles.sub}>{t.upToDate}</Txt>;
+    case 'hotFailed':
+      return <Txt style={styles.sub}>{t.hotCheckFailed}</Txt>;
+    case 'majorFailed':
+    case 'checkFailed':
+      return (
+        <View style={styles.fallback}>
+          <Txt style={styles.sub}>{status === 'majorFailed' ? t.majorCheckFailed : t.checkFailed}</Txt>
+          {Platform.OS === 'android' ? <LinkButton label={t.openDownloads} url={RELEASES_PAGE} /> : <LinkButton label={t.openTestFlight} url={TESTFLIGHT_URL} />}
+        </View>
+      );
+    case 'restart':
+      return (
+        <>
+          <Txt style={styles.sub}>{t.restartReady}</Txt>
+          <View style={styles.row}>
+            <Button label={t.restartNow} color={theme.pink} style={styles.rowButton} onPress={restart} />
+            <Button label={t.restartLater} color={theme.card} style={styles.rowButton} onPress={later} />
+          </View>
+        </>
+      );
+    default:
+      return null;
+  }
+}
+
 export function UpdateBanner() {
   const { release } = useUpdate();
-  if (!release) return null;
+  if (!release || Platform.OS !== 'android') return null;
   return (
     <View style={styles.banner}>
       <Action />
@@ -54,30 +89,26 @@ export function UpdateBanner() {
 }
 
 export function VersionCard() {
-  const { supported, current, status, release, check } = useUpdate();
+  const { current, status, release, check } = useUpdate();
   const { t } = useI18n();
+  const router = useRouter();
+  const busy = status === 'checking' || status === 'downloading';
   return (
     <Card>
       <Txt style={styles.heading}>{t.version(current)}</Txt>
       <ContentStatus />
-      {supported ? (
-        <>
-          {release ? <Txt style={styles.sub}>{t.newVersion(release.version)}</Txt> : null}
-          <Action />
-          {release ? null : (
-            <>
-              <Button label={status === 'checking' ? t.checking : t.checkVersion} disabled={status === 'checking'} onPress={check} />
-              {status === 'latest' ? <Txt style={styles.sub}>{t.upToDate}</Txt> : null}
-              {status === 'error' ? (
-                <View style={styles.fallback}>
-                  <Txt style={styles.sub}>{t.checkFailed}</Txt>
-                  <LinkButton label={t.openDownloads} url={RELEASES_PAGE} />
-                </View>
-              ) : null}
-            </>
-          )}
-        </>
-      ) : null}
+      {release ? <Txt style={styles.sub}>{(Platform.OS === 'android' ? t.newVersion : t.newVersionIos)(release.version)}</Txt> : null}
+      <Action />
+      <Button label={status === 'checking' ? t.checking : t.checkVersion} disabled={busy} onPress={check} />
+      <CheckResult />
+      <Pressable accessibilityRole="button" onPress={() => router.push('/changelog')}>
+        {({ pressed }) => (
+          <PixelBox unit={2} shadow={!pressed} contentStyle={styles.history}>
+            <Txt style={{ flex: 1 }}>{t.changelogTitle}</Txt>
+            <Txt style={{ color: theme.sub }}>›</Txt>
+          </PixelBox>
+        )}
+      </Pressable>
     </Card>
   );
 }
@@ -87,4 +118,7 @@ const styles = StyleSheet.create({
   heading: { fontSize: size.large },
   sub: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   fallback: { gap: 6, alignItems: 'flex-start' },
+  row: { flexDirection: 'row', gap: 8 },
+  rowButton: { flex: 1 },
+  history: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 12, minHeight: 44 },
 });

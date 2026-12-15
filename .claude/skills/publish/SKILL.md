@@ -76,6 +76,8 @@ node -p 'const e=require("./app.json").expo; `${e.version} ${e.android.versionCo
 
 ### 3. 检查
 
+先确认 App 内「更新历史」里有这一版:`src/data/changelog.json` 里 `<版本>` 的条目已存在、四语齐全、没有 `"draft": true`、`date` 是发布日(日本时间)。没有就按 `docs/changelog.md` 补上,并在第 6 步和版本号一起提交。它随包发出去,所以要在打包之前改。
+
 ```sh
 npm run typecheck && npm test
 ```
