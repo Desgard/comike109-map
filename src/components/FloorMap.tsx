@@ -260,7 +260,7 @@ const Booths = memo(function Booths(props: {
               fill={picked ? theme.ink : text}
             />
             {mark?.gift ? <Path d={giftAt(x, y + b.size, u * 0.8)} fill={theme.gift} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
-            {mark?.favorite ? <Path d={heartAt(x + b.size, y, u * 0.7)} fill={theme.accent} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
+            {mark?.favorite ? <Path d={starAt(x + b.size, y, u * 0.7)} fill={theme.star} stroke={theme.ink} strokeWidth={u * 0.3} /> : null}
           </G>
         );
       })}
@@ -271,8 +271,8 @@ const Booths = memo(function Booths(props: {
 
 /** 无料角标:左下角的绿色小方块,中间一个白色十字 */
 const giftAt = (cx: number, cy: number, u: number) => `M${cx - 2 * u} ${cy - 3 * u}h${5 * u}v${5 * u}h${-5 * u}z`;
-const heartAt = (cx: number, cy: number, u: number) =>
-  `M${cx - 3 * u} ${cy - 2 * u}h${2 * u}v${u}h${2 * u}v${-u}h${2 * u}v${u}h${u}v${2 * u}h${-u}v${u}h${-u}v${u}h${-u}v${u}h${-2 * u}v${-u}h${-u}v${-u}h${-u}v${-u}h${-u}v${-2 * u}h${u}z`;
+const starAt = (cx: number, cy: number, u: number) =>
+  `M${cx - u} ${cy - 4 * u}h${2 * u}v${2 * u}h${3 * u}v${2 * u}h${-2 * u}v${2 * u}h${u}v${3 * u}h${-2 * u}v${-u}h${-2 * u}v${u}h${-2 * u}v${-3 * u}h${u}v${-2 * u}h${-2 * u}v${-2 * u}h${3 * u}z`;
 const arrowAt = (cx: number, tip: number, u: number) =>
   `M${cx - u} ${tip - 6 * u}h${2 * u}v${3 * u}h${2 * u}v${u}h${-u}v${u}h${-u}v${u}h${-2 * u}v${-u}h${-u}v${-u}h${-u}v${-u}h${2 * u}z`;
 

@@ -89,8 +89,9 @@ export function BoothBadge({ place, large }: { place: Place; large?: boolean }) 
 }
 
 export function FavoriteButton({ id, size }: { id: string; size?: number }) {
+  const { t } = useI18n();
   const { ids, toggle } = useFavorites();
-  return <HeartButton on={ids.has(id)} size={size} onPress={() => toggle(id)} />;
+  return <HeartButton kind="star" on={ids.has(id)} size={size} label={(ids.has(id) ? t.unfavoriteBooth : t.favoriteBooth)} onPress={() => toggle(id)} />;
 }
 
 export function CoserFavoriteButton({ coser, size, style }: { coser: SavedCoser; size?: number; style?: StyleProp<ViewStyle> }) {
@@ -125,11 +126,12 @@ export function SessionFavorites({ event, day }: { event: EventRecord; day: stri
   );
 }
 
-function HeartButton({ on, name = '', label, size: s = 26, style, onPress }: { on: boolean; name?: string; label?: string; size?: number; style?: StyleProp<ViewStyle>; onPress: () => void }) {
+/** 收藏按钮:kind=heart 为 Coser/场次(桃心),star 为展台/摊位(像素星标)。 */
+function HeartButton({ kind = 'heart', on, name = '', label, size: s = 26, style, onPress }: { kind?: 'heart' | 'star'; on: boolean; name?: string; label?: string; size?: number; style?: StyleProp<ViewStyle>; onPress: () => void }) {
   const { t } = useI18n();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label ?? (on ? t.unfavorite : t.favorite)(name)} hitSlop={style ? 4 : 12} onPress={onPress} style={style}>
-      <Icon name={on ? 'heartFill' : 'heart'} size={s} color={on ? theme.accent : theme.sub} />
+      <Icon name={kind === 'star' ? (on ? 'starFill' : 'star') : on ? 'heartFill' : 'heart'} size={s} color={on ? (kind === 'star' ? theme.star : theme.accent) : theme.sub} />
     </Pressable>
   );
 }

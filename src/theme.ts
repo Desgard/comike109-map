@@ -9,6 +9,7 @@ export const theme = {
   accent: '#E5316B',
   pink: '#FF8FB1',
   yellow: '#FFC94A',
+  star: '#E39A00',
   west: '#3B52CC',
   south: '#0B7A66',
   other: '#7B47B8',
