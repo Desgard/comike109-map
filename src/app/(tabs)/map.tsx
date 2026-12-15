@@ -90,7 +90,7 @@ function MapContent() {
   }).length;
 
   const lookupLink = (
-    <Pressable accessibilityRole="button" onPress={() => router.push('/lookup')} style={mode === 'areas' ? { alignSelf: 'flex-end' } : styles.lookupLink}>
+    <Pressable accessibilityRole="button" onPress={() => router.push('/lookup')} style={styles.lookupLink}>
       <Txt style={{ color: theme.accent }}>{t.lookupOpen}</Txt>
     </Pressable>
   );
@@ -115,7 +115,7 @@ function MapContent() {
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 4 }}>
         <View style={styles.bar}>
           {tabs}
-          {mode === 'circle' ? <View style={styles.styleRow}><View style={{ flex: 1 }}><MapStyleSwitch /></View>{lookupLink}</View> : lookupLink}
+          {mode === 'circle' ? <View style={styles.styleRow}>{lookupLink}<MapStyleSwitch /></View> : lookupLink}
         </View>
         {mode === 'circle' ? <CircleMap /> : <PhotoAreas />}
       </View>
@@ -130,8 +130,8 @@ function MapContent() {
           <View style={styles.bar}>
             {tabs}
             <View style={styles.styleRow}>
-              <View style={{ flex: 1 }}><MapStyleSwitch /></View>
               {lookupLink}
+              <MapStyleSwitch />
             </View>
             <DayPicker day={filters.day} onChange={(day) => setFilters({ day })} />
           </View>
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderWidth: 1, borderColor: theme.ink },
   small: { color: theme.sub, fontSize: size.small },
   filtering: { marginHorizontal: 14, marginTop: 6, padding: 7, backgroundColor: theme.card, borderWidth: 2, borderColor: theme.ink },
-  lookupLink: { alignSelf: 'center' },
-  styleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  lookupLink: { alignSelf: 'flex-end' },
+  styleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: 10 },
   footnote: { paddingHorizontal: 12, paddingVertical: 7 },
 });

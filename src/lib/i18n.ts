@@ -15,6 +15,7 @@ export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.t
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 const zh = {
+  mapStyleLabel: '地图样式',
   mapStyleOfficial: '原版官方图', mapStyleRadar: '多拉贡雷达图',
   // 当前位置(导航 Tab)
   tabNav: '当前位置',
@@ -207,6 +208,7 @@ const zh = {
 export type Strings = typeof zh;
 
 const en: Strings = {
+  mapStyleLabel: 'Map style',
   mapStyleOfficial: 'Official map', mapStyleRadar: 'Doragon Radar',
   // Here (navigation tab)
   tabNav: 'Here',
@@ -379,6 +381,7 @@ const en: Strings = {
 };
 
 const ja: Strings = {
+  mapStyleLabel: '地図のスタイル',
   mapStyleOfficial: '公式マップ', mapStyleRadar: 'ドラゴンマップ',
   // 現在地(ナビ Tab)
   tabNav: '現在地',
@@ -551,6 +554,7 @@ const ja: Strings = {
 };
 
 const ko: Strings = {
+  mapStyleLabel: '지도 스타일',
   mapStyleOfficial: '공식 지도', mapStyleRadar: '도라곤 레이더',
   // 현재 위치(길찾기 탭)
   tabNav: '현재 위치',

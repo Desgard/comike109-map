@@ -38,7 +38,8 @@ export default function LookupScreen() {
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 6 }}>
         <View style={styles.head}>
           <IconButton icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-          <Txt style={styles.title}>{t.lookupTitle}</Txt>
+          <Txt style={[styles.title, { flex: 1 }]}>{t.lookupTitle}</Txt>
+          <MapStyleSwitch />
         </View>
         {ready ? <Lookup /> : <ActivityIndicator style={{ marginTop: 40 }} color={theme.accent} />}
       </View>
@@ -308,7 +309,6 @@ function Lookup() {
         </PixelBox>
       ) : null}
 
-      {showList ? null : <View style={[styles.pad, { marginBottom: 6 }]}><MapStyleSwitch /></View>}
       <Txt style={styles.info}>{marking ? t.pinMarking : isCircleHall(hall) ? t.lookupInfoCircle(day) : t.lookupInfoCorp}</Txt>
 
       {showList ? (

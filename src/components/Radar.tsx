@@ -1,12 +1,12 @@
 // 雷达图风格地图的绘制件:方格底、表盘外壳、发光点、红色三角、边缘指示、风格切换按钮。全部自绘,无外部素材。
-import { useEffect, useRef } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { clusterPoints, dialPoint, edgeIndicator, gridPath, gridStep } from '../lib/radar';
 import { useI18n } from '../state/lang';
 import { useMapStyle } from '../state/mapStyle';
 import { size as fontSize, theme } from '../theme';
-import { PixelBox, Txt } from './pixel';
+import { Icon, PixelBox, Txt } from './pixel';
 import { useReduceMotion } from './useReduceMotion';
 
 export const radar = {
@@ -136,21 +136,59 @@ function dialGrid(R: number, step: number): string {
   return d;
 }
 
-/** 「原版官方图 / 多拉贡雷达图」切换 */
+/** 「原版官方图 / 多拉贡雷达图」切换:一个小图标按钮,点开是两项的小菜单,选完或点外面收起。 */
 export function MapStyleSwitch() {
   const { t } = useI18n();
   const { style, setStyle } = useMapStyle();
+  const screen = useWindowDimensions();
+  const button = useRef<ViewInstance | null>(null);
+  /** 菜单位置(窗口坐标);null 表示收起 */
+  const [at, setAt] = useState<{ top: number; right: number } | null>(null);
+  const close = () => setAt(null);
+  // 旋转、折叠屏开合后锚点就不对了,直接收起
+  useEffect(close, [screen.width, screen.height]);
+  const open = () => button.current?.measureInWindow((x, y, w, h) => setAt({ top: y + h - 2, right: Math.max(8, screen.width - x - w) }));
+  const name = (v: 'official' | 'radar') => (v === 'radar' ? t.mapStyleRadar : t.mapStyleOfficial);
   return (
-    <PixelBox color={theme.sunken} unit={2} contentStyle={styles.switch}>
-      {(['official', 'radar'] as const).map((v) => {
-        const on = v === style;
-        return (
-          <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: on }} hitSlop={4} onPress={() => setStyle(v)} style={[styles.option, on && { backgroundColor: v === 'radar' ? radar.screen : theme.ink }]}>
-            <Txt numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontSize: fontSize.small, color: on ? theme.card : theme.ink }}>{v === 'radar' ? t.mapStyleRadar : t.mapStyleOfficial}</Txt>
-          </Pressable>
-        );
-      })}
-    </PixelBox>
+    <>
+      <Pressable
+        ref={button}
+        collapsable={false}
+        accessibilityRole="button"
+        accessibilityLabel={`${t.mapStyleLabel}: ${name(style)}`}
+        accessibilityState={{ expanded: !!at }}
+        onPress={open}
+        style={styles.switchHit}
+      >
+        <PixelBox unit={2} color={style === 'radar' ? radar.screen : theme.card} contentStyle={styles.switchFace}>
+          <Icon name="layers" size={18} color={style === 'radar' ? theme.card : theme.ink} />
+        </PixelBox>
+      </Pressable>
+      <Modal visible={!!at} transparent animationType="none" statusBarTranslucent navigationBarTranslucent supportedOrientations={['portrait', 'landscape']} onRequestClose={close}>
+        <Pressable style={StyleSheet.absoluteFill} accessibilityRole="button" accessibilityLabel={t.close} onPress={close} />
+        {at ? (
+          <View style={[styles.menu, at]} accessibilityViewIsModal>
+            <PixelBox shadow unit={2}>
+              {(['official', 'radar'] as const).map((v) => (
+                <Pressable
+                  key={v}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected: v === style }}
+                  onPress={() => {
+                    setStyle(v);
+                    close();
+                  }}
+                  style={[styles.option, v === style && { backgroundColor: theme.sunken }]}
+                >
+                  <View style={styles.check}>{v === style ? <Icon name="check" size={16} /> : null}</View>
+                  <Txt style={{ fontSize: fontSize.small }}>{name(v)}</Txt>
+                </Pressable>
+              ))}
+            </PixelBox>
+          </View>
+        ) : null}
+      </Modal>
+    </>
   );
 }
 
@@ -161,6 +199,10 @@ const styles = StyleSheet.create({
   shellEdge: { flex: 1, borderWidth: 2, borderColor: radar.shellEdge, borderRadius: 18 },
   count: { position: 'absolute', color: radar.dot, fontSize: fontSize.body },
   dial: { width: '100%', maxWidth: 340, aspectRatio: 1, alignSelf: 'center' },
-  switch: { flexDirection: 'row' },
-  option: { flex: 1, minHeight: 32, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  // 看得见的只有 32pt,热区 44pt;负边距让它不把所在的行撑高
+  switchHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -8, marginRight: -6 },
+  switchFace: { width: 28, height: 28, alignItems: 'center', justifyContent: 'center' },
+  menu: { position: 'absolute' },
+  option: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingLeft: 8, paddingRight: 14 },
+  check: { width: 16, alignItems: 'center' },
 });

@@ -70,9 +70,11 @@ function NavContent() {
   const destText = (d: Target) => [d.code, d.name].filter(Boolean).join(' · ');
   const header = (
     <View style={styles.header}>
-      <Txt style={styles.title}>{t.navTitle}</Txt>
+      <View style={styles.titleRow}>
+        <Txt style={[styles.title, { flex: 1 }]}>{t.navTitle}</Txt>
+        {phase === 'locate' || phase === 'idle' || phase === 'navigate' ? <MapStyleSwitch /> : null}
+      </View>
       {state.dest && phase !== 'navigate' && phase !== 'unreachable' ? <Txt style={styles.sub} numberOfLines={2}>{t.navTo(destText(state.dest))}</Txt> : null}
-      {phase === 'locate' || phase === 'idle' || phase === 'navigate' ? <MapStyleSwitch /> : null}
     </View>
   );
   const page = { flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 6 };
@@ -472,6 +474,7 @@ function RadarMini({ hall, me, goal, heading }: { hall: HallId; me: Point; goal:
 
 const styles = StyleSheet.create({
   header: { paddingHorizontal: 16, paddingBottom: 8, gap: 4 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   title: { fontSize: size.title },
   content: { paddingHorizontal: 14, gap: 12, width: '100%', maxWidth: 640, alignSelf: 'center' },
   step: { fontSize: size.large, lineHeight: 26 },
