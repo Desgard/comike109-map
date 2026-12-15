@@ -6,12 +6,16 @@ import { Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { PlaceCard } from '../../components/PlaceCard';
 import { ProfileCard } from '../../components/ProfileCard';
-import { Card, CoserFavoriteButton, DayPicker, Empty } from '../../components/ui';
-import { activeOn, agenda, isActiveState, zoneName } from '../../lib/model';
+import { AgendaCalendarButton } from '../../components/AgendaCalendarButton';
+import { Icon } from '../../components/pixel';
+import { Card, Chips, CoserFavoriteButton, DayPicker, Empty, Tag } from '../../components/ui';
+import { type AgendaFilter, agendaGroups } from '../../lib/agenda';
+import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { publishedOrder } from '../../lib/notes';
 import { parseSpaceId } from '../../lib/lookup';
 import { displayPerson, profileIndex } from '../../lib/profiles';
 import type { EventRecord, Place } from '../../lib/types';
+import { useAgendaPrefs } from '../../state/agendaPrefs';
 import { useData } from '../../state/data';
 import { useFavorites } from '../../state/favorites';
 import { hallColor, size, theme } from '../../theme';
@@ -34,7 +38,9 @@ function FavoritesContent() {
   const spaces = [...ids].map(parseSpaceId).filter((s): s is NonNullable<typeof s> => !!s && (!day || s.day === day)).sort((a, b) => a.day.localeCompare(b.day) || a.booth.localeCompare(b.booth, 'ja'));
   const hasSpaces = [...ids].some((id) => parseSpaceId(id));
   const list = all.filter((p) => p.entries.some((e) => activeOn(e, day)));
-  const items = day ? agenda(all, day) : [];
+  const { filter, setFilter, hidden, hide, reveal } = useAgendaPrefs(places);
+  const groups = agendaGroups({ places: all, cosers, profiles, day, filter, hidden });
+  const hasAgendaSource = all.length > 0 || cosers.length > 0;
   // 收藏的展台和 Coser 里,已公布出场顺序、但还没有具体时段的
   const queue = new Map<string, { place: Place; group: string; rows: { e: EventRecord; rank: number }[] }>();
   if (day) {
@@ -54,7 +60,7 @@ function FavoritesContent() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
       <Txt style={styles.title}>{t.favoritesTitle}</Txt>
-      {all.length || hasSpaces ? (
+      {hasAgendaSource || hasSpaces ? (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
           <DayPicker day={day} onChange={setDay} />
         </View>
@@ -63,28 +69,67 @@ function FavoritesContent() {
         {!all.length && !cosers.length && !hasSpaces ? (
           <Empty text={t.favoritesEmpty} />
         ) : null}
-        {all.length ? (
+        {hasAgendaSource ? (
           <>
-            {items.length ? (
+            {groups.length || filter !== 'all' ? (
               <Card style={styles.agenda} contentStyle={{ gap: 12 }}>
                 <Txt style={styles.sub}>{t.agendaTitle(day)}</Txt>
-                {items.map((i) => (
-                  <Pressable key={i.key} style={styles.slot} onPress={() => router.push({ pathname: '/place/[id]', params: { id: i.place.id } })}>
-                    <View style={{ width: 50, gap: 4 }}>
-                      <Txt>{i.start}</Txt>
-                      <Txt style={styles.sub}>~{i.end}</Txt>
+                <Chips<AgendaFilter>
+                  value={filter}
+                  onChange={setFilter}
+                  options={[['all', t.agendaFilterAll], ['place', t.agendaFilterPlace], ['coser', t.agendaFilterCoser]]}
+                />
+                {groups.length ? null : <Txt style={styles.sub}>{t.agendaFilterEmpty}</Txt>}
+                {groups.map((g) => {
+                  const eye = g.hidden ? (
+                    <Pressable accessibilityRole="button" accessibilityLabel={t.agendaReveal} hitSlop={8} onPress={() => reveal(g)} style={styles.eye}>
+                      <Icon name="eye" size={24} color={theme.accent} />
+                      <View style={styles.badge}><Txt style={styles.badgeText}>{g.hidden}</Txt></View>
+                    </Pressable>
+                  ) : null;
+                  const header = g.conflict || !g.visible.length ? (
+                    <View style={styles.groupHead}>
+                      <Txt>{g.start}~{g.end}</Txt>
+                      {g.conflict ? <Tag label={t.agendaConflict(g.entries.length, g.hidden)} color={theme.accent} /> : <Txt style={styles.sub}>{t.agendaAllHidden}</Txt>}
+                      <View style={{ flex: 1 }} />
+                      {eye}
                     </View>
-                    <View style={[styles.rail, { backgroundColor: hallColor(i.place.hall) }]} />
-                    <View style={{ flex: 1, gap: 4 }}>
-                      <Txt numberOfLines={2}>{label(i.title)}</Txt>
-                      <Txt style={styles.sub} numberOfLines={1}>
-                        {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}
-                      </Txt>
+                  ) : null;
+                  return (
+                    <View key={g.key} style={g.conflict ? styles.conflict : { gap: 8 }}>
+                      {header}
+                      {g.visible.map((i) => (
+                        <View key={i.key} style={styles.slot}>
+                          <Pressable style={styles.slotMain} onPress={() => router.push({ pathname: '/place/[id]', params: { id: i.place.id } })}>
+                            <View style={{ width: 50, gap: 4 }}>
+                              <Txt>{i.start}</Txt>
+                              <Txt style={styles.sub}>~{i.end}</Txt>
+                            </View>
+                            <View style={[styles.rail, { backgroundColor: hallColor(i.place.hall) }]} />
+                            <View style={{ flex: 1, gap: 4 }}>
+                              <Txt numberOfLines={2}>{label(i.event.coser)}{i.sources.includes('coser') ? `(${t.followedCoser})` : ''}</Txt>
+                              <Txt style={styles.sub} numberOfLines={3}>
+                                {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}{i.sources.includes('place') ? `(${t.followedPlace})` : ''}
+                              </Txt>
+                            </View>
+                          </Pressable>
+                          <View style={styles.actions}>
+                            <AgendaCalendarButton event={i.event} place={i.place} slot={i.slot} />
+                            <Pressable accessibilityRole="button" accessibilityLabel={t.agendaHide} hitSlop={8} onPress={() => hide(i.event.id)}>
+                              <Icon name="eyeOff" size={24} color={theme.sub} />
+                            </Pressable>
+                          </View>
+                        </View>
+                      ))}
                     </View>
-                  </Pressable>
-                ))}
+                  );
+                })}
               </Card>
             ) : null}
+          </>
+        ) : null}
+        {all.length ? (
+          <>
             {queue.size ? (
               <Card style={styles.agenda} contentStyle={{ gap: 10 }}>
                 <Txt style={styles.sub}>{t.orderQueueTitle}</Txt>
@@ -139,7 +184,14 @@ const styles = StyleSheet.create({
   agenda: { marginLeft: 14, marginRight: 11, marginBottom: 6 },
   gone: { marginLeft: 14, marginRight: 11, marginBottom: 7 },
   goneRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  slot: { flexDirection: 'row', gap: 10, minHeight: 40 },
+  slot: { flexDirection: 'row', gap: 8, minHeight: 40, alignItems: 'flex-start' },
+  slotMain: { flex: 1, flexDirection: 'row', gap: 10 },
+  actions: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingTop: 2 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
+  conflict: { gap: 10, padding: 8, borderWidth: 2, borderColor: theme.accent, backgroundColor: theme.sunken },
+  eye: { padding: 2 },
+  badge: { position: 'absolute', right: -6, top: -6, minWidth: 16, height: 16, paddingHorizontal: 3, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.accent },
+  badgeText: { color: '#FFFFFF', fontSize: 11, lineHeight: 14 },
   rail: { width: 6, borderWidth: 1, borderColor: theme.ink },
   sub: { color: theme.sub, fontSize: size.small },
   spaceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 6, padding: 10, backgroundColor: theme.card, borderWidth: 2, borderColor: theme.ink },
