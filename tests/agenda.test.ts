@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { agendaEntries, agendaGroups, hideEntry, parseAgendaFilter, parseHidden, pruneHidden, revealGroup, serializeHidden } from '../src/lib/agenda';
+import { agendaEntries, agendaGroups, AGENDA_FILTERS, hideEntry, parseAgendaFilter, parseHidden, parseSessions, pruneHidden, pruneSessions, resolveSessions, revealGroup, savedSessionList, serializeHidden, serializeSessions, sessionKey, toggleSession } from '../src/lib/agenda';
 import type { EventRecord, Place } from '../src/lib/types';
 
 let n = 0;
@@ -174,4 +174,79 @@ test('隐藏粒度是整条出演记录:同一事件当天多个时段一起折�
   assert.ok(agendaGroups({ ...input, hidden: next }).every((x) => x.hidden === 0));
   const fresh = ev('新', ['29 15:00-15:30']);
   assert.equal(agendaGroups({ ...input, places: [...input.places, place('N', [fresh])], hidden })[2].hidden, 0);
+});
+
+// —— 收藏单个场次 ——
+const multi = ev('丙', ['29 12:00-12:30', '29 15:00-15:30', '30 10:00-10:30']);
+const pm = place('M', [multi]);
+const sIn = (keys: string[], extra: Record<string, unknown> = {}) => ({ places: [], cosers: [], profiles: new Map(), day: '29', sessions: new Set(keys), allPlaces: [pa, pb, pm], ...extra });
+
+test('仅收藏某一个场次:只出现那个时段,来源 session', () => {
+  const r = agendaEntries(sIn([sessionKey(multi.id, '29 15:00-15:30')]));
+  assert.deepEqual(r.map((e) => [e.start, e.sources]), [['15:00', ['session']]]);
+  assert.equal(r[0].place.id, 'M');
+  assert.equal(agendaEntries(sIn([sessionKey(multi.id, '29 15:00-15:30')], { day: '30' })).length, 0);
+});
+
+test('三种来源混合:同一事件+时段只出现一次,来源按 place/coser/session 顺序', () => {
+  const input = sIn([sessionKey(ea.id, '29 10:00-10:30')], { places: [pa], cosers: [{ key: 'k1' }], profiles: profile({ k1: [[pa, ea]] }) });
+  const r = agendaEntries(input);
+  assert.equal(r.length, 1);
+  assert.deepEqual(r[0].sources, ['place', 'coser', 'session']);
+  for (const f of AGENDA_FILTERS) assert.equal(agendaEntries({ ...input, filter: f }).length, 1);
+});
+
+test('筛选四档:仅场次只留场次来源;全部包含场次', () => {
+  const input = sIn([sessionKey(eb.id, '29 10:30-11:00')], { places: [pa] });
+  assert.deepEqual(agendaEntries(input).map((e) => e.event.coser), ['甲', '乙']);
+  assert.deepEqual(agendaEntries({ ...input, filter: 'session' }).map((e) => e.event.coser), ['乙']);
+  assert.deepEqual(agendaEntries({ ...input, filter: 'place' }).map((e) => e.event.coser), ['甲']);
+  assert.equal(agendaEntries({ ...input, filter: 'coser' }).length, 0);
+});
+
+test('筛选值兼容:旧值照常,新值 session 可读,未知回默认 all', () => {
+  for (const v of ['all', 'place', 'coser']) assert.equal(parseAgendaFilter(v), v);
+  assert.equal(parseAgendaFilter('session'), 'session');
+  assert.equal(parseAgendaFilter('x'), 'all');
+  assert.equal(parseAgendaFilter(null), 'all');
+});
+
+test('场次对应的事件已不存在/已取消/时段已改:容忍并可清理', () => {
+  const gone = sessionKey('nope', '29 10:00-10:30');
+  const old = sessionKey(multi.id, '29 09:00-09:30');
+  const live = sessionKey(multi.id, '29 12:00-12:30');
+  const keys = new Set([gone, old, live]);
+  assert.deepEqual(resolveSessions(keys, [pm]).map((r) => r.key), [live]);
+  assert.equal(agendaEntries(sIn([gone, old])).length, 0);
+  assert.deepEqual([...pruneSessions(keys, [pm])], [live]);
+  const cancelled = place('C', [ev('丁', ['29 10:00-10:30'], { state: 'cancelled' })]);
+  assert.equal(resolveSessions(new Set([sessionKey(cancelled.entries[0].id, '29 10:00-10:30')]), [cancelled]).length, 0);
+});
+
+test('场次与隐藏互不影响:隐藏的场次仍在组里,visible 不含', () => {
+  const k = sessionKey(ea.id, '29 10:00-10:30');
+  const g = agendaGroups({ ...sIn([k]), hidden: new Set([ea.id]) });
+  assert.equal(g[0].entries.length, 1);
+  assert.equal(g[0].visible.length, 0);
+  assert.equal(g[0].hidden, 1);
+});
+
+test('场次冲突组:与展台演出重叠合并', () => {
+  const clash = ev('戊', ['29 10:15-10:45']);
+  const pc = place('K', [clash]);
+  const g = agendaGroups({ ...sIn([sessionKey(clash.id, '29 10:15-10:45')], { places: [pa], allPlaces: [pc] }) });
+  assert.equal(g.length, 1);
+  assert.equal(g[0].conflict, true);
+});
+
+test('场次存取:坏数据忽略,切换、序列化往返,列表按日期时间排序', () => {
+  assert.equal(parseSessions('{bad').size, 0);
+  assert.equal(parseSessions(null).size, 0);
+  assert.deepEqual([...parseSessions('["a",1,"",null,"b"]')], ['a', 'b']);
+  const s1 = toggleSession(new Set(), 'x');
+  assert.ok(s1.has('x'));
+  assert.ok(!toggleSession(s1, 'x').has('x'));
+  assert.deepEqual([...parseSessions(serializeSessions(new Set(['b', 'a'])))], ['a', 'b']);
+  const list = savedSessionList(new Set([sessionKey(multi.id, '30 10:00-10:30'), sessionKey(multi.id, '29 15:00-15:30'), sessionKey(multi.id, '29 12:00-12:30')]), [pm]);
+  assert.deepEqual(list.map((r) => `${r.day} ${r.start}`), ['29 12:00', '29 15:00', '30 10:00']);
 });

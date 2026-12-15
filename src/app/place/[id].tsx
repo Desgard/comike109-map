@@ -7,7 +7,7 @@ import { CoserName } from '../../components/CoserName';
 import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
-import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, Tag } from '../../components/ui';
+import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, SessionFavorites, Tag } from '../../components/ui';
 import { CircleMenu } from '../../components/CircleMenu';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
@@ -162,6 +162,7 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
             </View>
             {person ? <Txt>{t.roleLine(roleName(e) || t.tba)}</Txt> : null}
             <Time e={e} day={day} />
+            <SessionFavorites event={e} day={day} />
             <AddToCalendar event={e} place={place} day={day} />
             {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
             {place.kind === 'circle' ? <CircleMenu event={e} /> : null}
@@ -189,6 +190,7 @@ function PerkCard({ place, e, day }: { place: Place; e: EventRecord; day: string
       </View>
       <Txt style={styles.coser}>{label(e.coser)}</Txt>
       <Time e={e} day={day} />
+      <SessionFavorites event={e} day={day} />
       <AddToCalendar event={e} place={place} day={day} />
       {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
       <Links e={e} />

@@ -8,7 +8,7 @@ import { FollowerChip, NationalityTag } from '../../components/PersonInfo';
 import { Icon, Txt } from '../../components/pixel';
 import { Photo } from '../../components/RemoteImage';
 import { Sides } from '../../components/Sides';
-import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, Tag } from '../../components/ui';
+import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, SessionFavorites, Tag } from '../../components/ui';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
 import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitFor, profileIndex } from '../../lib/profiles';
@@ -153,6 +153,7 @@ function AppearanceCard({ item: { place, event: e }, day }: { item: Appearance; 
         <Icon name="clock" size={14} color={theme.cos} />
         <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : t.cancelled}</Txt>
       </View>
+      <SessionFavorites event={e} day={day} />
       <AddToCalendar event={e} place={place} day={day} />
       {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
       {place.kind === 'circle' ? <CircleMenu event={e} /> : null}

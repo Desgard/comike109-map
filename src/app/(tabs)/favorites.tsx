@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Txt } from '../../components/pixel';
@@ -9,7 +9,7 @@ import { ProfileCard } from '../../components/ProfileCard';
 import { AgendaCalendarButton } from '../../components/AgendaCalendarButton';
 import { Icon } from '../../components/pixel';
 import { Card, Chips, CoserFavoriteButton, DayPicker, Empty, Tag } from '../../components/ui';
-import { type AgendaFilter, agendaGroups } from '../../lib/agenda';
+import { type AgendaFilter, agendaGroups, savedSessionList } from '../../lib/agenda';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { publishedOrder } from '../../lib/notes';
 import { parseSpaceId } from '../../lib/lookup';
@@ -30,7 +30,8 @@ function FavoritesContent() {
   const router = useRouter();
   const { places } = useData();
   const { t, label, placeName } = useI18n();
-  const { ids, cosers } = useFavorites();
+  const { ids, cosers, sessions, toggleSession, pruneSessions } = useFavorites();
+  useEffect(() => pruneSessions(places), [places, pruneSessions]);
   const profiles = profileIndex(places).all;
   const [day, setDay] = useState('29');
   const all = places.filter((p) => ids.has(p.id));
@@ -39,8 +40,9 @@ function FavoritesContent() {
   const hasSpaces = [...ids].some((id) => parseSpaceId(id));
   const list = all.filter((p) => p.entries.some((e) => activeOn(e, day)));
   const { filter, setFilter, hidden, hide, reveal } = useAgendaPrefs(places);
-  const groups = agendaGroups({ places: all, cosers, profiles, day, filter, hidden });
-  const hasAgendaSource = all.length > 0 || cosers.length > 0;
+  const groups = agendaGroups({ places: all, cosers, profiles, day, filter, hidden, sessions, allPlaces: places });
+  const savedSessions = savedSessionList(sessions, places);
+  const hasAgendaSource = all.length > 0 || cosers.length > 0 || savedSessions.length > 0;
   // 收藏的展台和 Coser 里,已公布出场顺序、但还没有具体时段的
   const queue = new Map<string, { place: Place; group: string; rows: { e: EventRecord; rank: number }[] }>();
   if (day) {
@@ -66,7 +68,7 @@ function FavoritesContent() {
         </View>
       ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {!all.length && !cosers.length && !hasSpaces ? (
+        {!all.length && !cosers.length && !hasSpaces && !savedSessions.length ? (
           <Empty text={t.favoritesEmpty} />
         ) : null}
         {hasAgendaSource ? (
@@ -77,7 +79,7 @@ function FavoritesContent() {
                 <Chips<AgendaFilter>
                   value={filter}
                   onChange={setFilter}
-                  options={[['all', t.agendaFilterAll], ['place', t.agendaFilterPlace], ['coser', t.agendaFilterCoser]]}
+                  options={[['all', t.agendaFilterAll], ['place', t.agendaFilterPlace], ['coser', t.agendaFilterCoser], ['session', t.agendaFilterSession]]}
                 />
                 {groups.length ? null : <Txt style={styles.sub}>{t.agendaFilterEmpty}</Txt>}
                 {groups.map((g) => {
@@ -109,7 +111,7 @@ function FavoritesContent() {
                             <View style={{ flex: 1, gap: 4 }}>
                               <Txt numberOfLines={2}>{label(i.event.coser)}{i.sources.includes('coser') ? `(${t.followedCoser})` : ''}</Txt>
                               <Txt style={styles.sub} numberOfLines={3}>
-                                {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}{i.sources.includes('place') ? `(${t.followedPlace})` : ''}
+                                {label(zoneName(i.place.hall))}{i.place.booth ? ` #${i.place.booth}` : ''} · {placeName(i.place)}{i.sources.includes('place') ? `(${t.followedPlace})` : ''}{i.sources.includes('session') ? `(${t.followedSession})` : ''}
                               </Txt>
                             </View>
                           </Pressable>
@@ -126,6 +128,22 @@ function FavoritesContent() {
                 })}
               </Card>
             ) : null}
+          </>
+        ) : null}
+        {savedSessions.length ? (
+          <>
+            <Txt style={styles.section}>▶ {t.savedSessionsTitle} · {savedSessions.length}</Txt>
+            {savedSessions.map((s) => (
+              <View key={s.key} style={styles.spaceRow}>
+                <Pressable style={{ flex: 1, gap: 4 }} accessibilityRole="button" onPress={() => router.push({ pathname: '/place/[id]', params: { id: s.place.id, day: s.day } })}>
+                  <Txt numberOfLines={2}>{label(s.event.coser)}</Txt>
+                  <Txt style={styles.sub} numberOfLines={2}>{placeName(s.place)} · 12/{s.day} {s.start}~{s.end}</Txt>
+                </Pressable>
+                <Pressable accessibilityRole="button" accessibilityLabel={t.unfavoriteSession} hitSlop={8} onPress={() => toggleSession(s.key)}>
+                  <Icon name="heartFill" size={24} color={theme.accent} />
+                </Pressable>
+              </View>
+            ))}
           </>
         ) : null}
         {all.length ? (

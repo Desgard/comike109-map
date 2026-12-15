@@ -5,9 +5,10 @@ import { isActiveState } from './model';
 import type { Appearance } from './profiles';
 import type { EventRecord, Place } from './types';
 
-export type AgendaSource = 'place' | 'coser';
-export type AgendaFilter = 'all' | 'place' | 'coser';
-export const AGENDA_FILTERS: AgendaFilter[] = ['all', 'place', 'coser'];
+export type AgendaSource = 'place' | 'coser' | 'session';
+export type AgendaFilter = 'all' | 'place' | 'coser' | 'session';
+export const AGENDA_FILTERS: AgendaFilter[] = ['all', 'place', 'coser', 'session'];
+const SOURCE_ORDER: readonly AgendaSource[] = ['place', 'coser', 'session'];
 export const DEFAULT_AGENDA_FILTER: AgendaFilter = 'all';
 
 export const parseAgendaFilter = (value: unknown): AgendaFilter => (AGENDA_FILTERS as unknown[]).includes(value) ? (value as AgendaFilter) : DEFAULT_AGENDA_FILTER;
@@ -22,7 +23,7 @@ export interface AgendaEntry {
   endMin: number;
   event: EventRecord;
   place: Place;
-  /** 因为关注了展台 / Coser 而出现;两者都关注则都有 */
+  /** 因为关注了展台 / Coser / 单个场次而出现;同时满足的都有 */
   sources: AgendaSource[];
 }
 
@@ -52,15 +53,19 @@ export interface AgendaInput {
   profiles: ReadonlyMap<string, { events: readonly Appearance[] }>;
   day: string;
   filter?: AgendaFilter;
+  /** 收藏的单个场次(sessionKey);解析要用 allPlaces 里的事件,找不到的忽略 */
+  sessions?: ReadonlySet<string>;
+  allPlaces?: readonly Place[];
 }
 
 /** 当天有具体起止时段、没取消的条目(按事件+时段去重),带关注来源,按开始时间排序。 */
-export function agendaEntries({ places, cosers, profiles, day, filter = DEFAULT_AGENDA_FILTER }: AgendaInput): AgendaEntry[] {
+export function agendaEntries({ places, cosers, profiles, day, filter = DEFAULT_AGENDA_FILTER, sessions, allPlaces = [] }: AgendaInput): AgendaEntry[] {
   if (!day) return [];
   const found = new Map<string, AgendaEntry>();
-  const add = (place: Place, event: EventRecord, source: AgendaSource) => {
+  const add = (place: Place, event: EventRecord, source: AgendaSource, only?: string) => {
     if (!isActiveState(event)) return;
     for (const slot of new Set(event.slots)) {
+      if (only !== undefined && slot !== only) continue;
       const s = parseSlot(slot);
       if (!s || s.day !== day) continue;
       const key = `${event.id}|${slot}`;
@@ -76,8 +81,9 @@ export function agendaEntries({ places, cosers, profiles, day, filter = DEFAULT_
   };
   for (const place of places) for (const e of place.entries) add(place, e, 'place');
   for (const c of cosers) for (const a of profiles.get(c.key)?.events ?? []) add(a.place, a.event, 'coser');
+  if (sessions?.size) for (const { place, event, slot } of resolveSessions(sessions, allPlaces)) add(place, event, 'session', slot);
   return [...found.values()]
-    .map((e) => ({ ...e, sources: (['place', 'coser'] as const).filter((s) => e.sources.includes(s)) }))
+    .map((e) => ({ ...e, sources: SOURCE_ORDER.filter((s) => e.sources.includes(s)) }))
     .filter((e) => filter === 'all' || e.sources.includes(filter))
     .sort((a, b) => a.startMin - b.startMin || a.endMin - b.endMin || a.key.localeCompare(b.key));
 }
@@ -134,4 +140,57 @@ export function pruneHidden(hidden: ReadonlySet<string>, places: readonly Place[
   const valid = new Set<string>();
   for (const p of places) for (const e of p.entries) valid.add(e.id);
   return new Set([...hidden].filter((k) => valid.has(k)));
+}
+
+// —— 收藏单个场次:一条出演/活动记录里的某一个时段;键是 事件 id|时段(与日程条目 key 相同)。 ——
+
+export const sessionKey = (eventId: string, slot: string) => `${eventId}|${slot}`;
+
+/** 读本机存的 JSON(字符串数组);坏数据、非字符串项丢掉。 */
+export const parseSessions = parseHidden;
+export const serializeSessions = serializeHidden;
+
+export function toggleSession(sessions: ReadonlySet<string>, key: string): Set<string> {
+  const next = new Set(sessions);
+  if (!next.delete(key)) next.add(key);
+  return next;
+}
+
+export interface SavedSession {
+  key: string;
+  event: EventRecord;
+  place: Place;
+  slot: string;
+}
+
+/** 把收藏的场次键对回数据里的事件;事件已不存在、已取消或时段已改的忽略(不报错)。 */
+export function resolveSessions(sessions: ReadonlySet<string>, places: readonly Place[]): SavedSession[] {
+  if (!sessions.size) return [];
+  const out: SavedSession[] = [];
+  for (const place of places)
+    for (const event of place.entries) {
+      if (!isActiveState(event)) continue;
+      for (const slot of new Set(event.slots)) {
+        const key = sessionKey(event.id, slot);
+        if (sessions.has(key) && parseSlot(slot)) out.push({ key, event, place, slot });
+      }
+    }
+  return out;
+}
+
+/** 收藏页「收藏的场次」列表:跨日,按日期、开始时间排序。 */
+export function savedSessionList(sessions: ReadonlySet<string>, places: readonly Place[]): (SavedSession & { day: string; start: string; end: string })[] {
+  return resolveSessions(sessions, places)
+    .map((r) => {
+      const s = parseSlot(r.slot)!;
+      return { ...r, day: s.day, start: hhmm(s.startHour * 60 + s.startMinute), end: hhmm(s.endHour * 60 + s.endMinute) };
+    })
+    .sort((a, b) => a.day.localeCompare(b.day) || a.start.localeCompare(b.start) || a.key.localeCompare(b.key));
+}
+
+/** 清掉数据里已不存在的场次(事件没了或时段不在了)。只在数据已加载后调用。 */
+export function pruneSessions(sessions: ReadonlySet<string>, places: readonly Place[]): Set<string> {
+  const valid = new Set<string>();
+  for (const p of places) for (const e of p.entries) for (const slot of e.slots) valid.add(sessionKey(e.id, slot));
+  return new Set([...sessions].filter((k) => valid.has(k)));
 }

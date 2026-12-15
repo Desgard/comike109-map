@@ -2,8 +2,10 @@ import * as Linking from 'expo-linking';
 import { type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, type StyleProp, View, type ViewStyle } from 'react-native';
 import type { SavedCoser } from '../lib/favorites';
-import { DAYS } from '../lib/model';
-import type { Place } from '../lib/types';
+import { sessionKey } from '../lib/agenda';
+import { parseSlot } from '../lib/calendar';
+import { DAYS, isActiveState } from '../lib/model';
+import type { EventRecord, Place } from '../lib/types';
 import { useFavorites } from '../state/favorites';
 import { hallColor, size, theme } from '../theme';
 import { Icon, type IconName, Mascot, PixelBox, Txt } from './pixel';
@@ -97,10 +99,36 @@ export function CoserFavoriteButton({ coser, size, style }: { coser: SavedCoser;
   return <HeartButton on={on} name={coser.name} size={size} style={style} onPress={() => toggleCoser(coser)} />;
 }
 
-function HeartButton({ on, name = '', size: s = 26, style, onPress }: { on: boolean; name?: string; size?: number; style?: StyleProp<ViewStyle>; onPress: () => void }) {
+/** 一条出演/活动记录里的每个已公布时段各一颗心:收藏单个场次(day 为空时列全部日期)。 */
+export function SessionFavorites({ event, day }: { event: EventRecord; day: string }) {
+  const { t } = useI18n();
+  const { sessions, toggleSession } = useFavorites();
+  if (!isActiveState(event)) return null;
+  const rows = [...new Set(event.slots)]
+    .map((slot) => ({ slot, s: parseSlot(slot) }))
+    .filter((r): r is { slot: string; s: NonNullable<ReturnType<typeof parseSlot>> } => !!r.s && (!day || r.s.day === day))
+    .sort((a, b) => a.s.day.localeCompare(b.s.day) || a.s.startHour * 60 + a.s.startMinute - (b.s.startHour * 60 + b.s.startMinute));
+  if (!rows.length) return null;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return (
+    <View style={styles.sessions}>
+      {rows.map(({ slot, s }) => {
+        const key = sessionKey(event.id, slot);
+        return (
+          <View key={slot} style={styles.session}>
+            <Txt style={{ flex: 1, fontSize: size.small }}>{day ? '' : `12/${s.day} `}{pad(s.startHour)}:{pad(s.startMinute)}~{pad(s.endHour)}:{pad(s.endMinute)}</Txt>
+            <HeartButton on={sessions.has(key)} size={24} label={(sessions.has(key) ? t.unfavoriteSession : t.favoriteSession)} onPress={() => toggleSession(key)} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+function HeartButton({ on, name = '', label, size: s = 26, style, onPress }: { on: boolean; name?: string; label?: string; size?: number; style?: StyleProp<ViewStyle>; onPress: () => void }) {
   const { t } = useI18n();
   return (
-    <Pressable accessibilityRole="button" accessibilityLabel={(on ? t.unfavorite : t.favorite)(name)} hitSlop={style ? 4 : 12} onPress={onPress} style={style}>
+    <Pressable accessibilityRole="button" accessibilityLabel={label ?? (on ? t.unfavorite : t.favorite)(name)} hitSlop={style ? 4 : 12} onPress={onPress} style={style}>
       <Icon name={on ? 'heartFill' : 'heart'} size={s} color={on ? theme.accent : theme.sub} />
     </Pressable>
   );
@@ -162,6 +190,8 @@ export function Empty({ text }: { text: string }) {
 }
 
 const styles = StyleSheet.create({
+  sessions: { gap: 2 },
+  session: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 32 },
   segmented: { flexDirection: 'row' },
   segment: { flex: 1, minHeight: 44, alignItems: 'center', justifyContent: 'center', paddingVertical: 3, gap: 2 },
   chipScroll: { flexGrow: 0 },
