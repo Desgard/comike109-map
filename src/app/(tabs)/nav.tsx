@@ -9,8 +9,10 @@ import { FloorShapes } from '../../components/FloorMap';
 import { hallBox, LookupMap, type MapCell } from '../../components/LookupMap';
 import { Icon, PixelBox, PixelInput, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
+import { MapStyleSwitch, RadarDial } from '../../components/Radar';
 import { type HeadingState, useHeading } from '../../components/useHeading';
-import { Button, Card, Segmented } from '../../components/ui';
+import { useMapStyle } from '../../state/mapStyle';
+import { Button, Card, IconButton, Segmented } from '../../components/ui';
 import { CALIBRATION } from '../../data/navCalibration';
 import { CELL, DAYS3, type HallId, isCircleHall, loadDirectory, loadLookup, openOn } from '../../lib/lookup';
 import {
@@ -70,6 +72,7 @@ function NavContent() {
     <View style={styles.header}>
       <Txt style={styles.title}>{t.navTitle}</Txt>
       {state.dest && phase !== 'navigate' && phase !== 'unreachable' ? <Txt style={styles.sub} numberOfLines={2}>{t.navTo(destText(state.dest))}</Txt> : null}
+      {phase === 'locate' || phase === 'idle' || phase === 'navigate' ? <MapStyleSwitch /> : null}
     </View>
   );
   const page = { flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 6 };
@@ -129,7 +132,7 @@ function NavContent() {
             <SensorNote heading={heading} />
             <Txt style={styles.step}>{t.navDestTitle}</Txt>
             <Search placeholder={t.navDestSearch} prefer={state.hall} onPick={(target) => dispatch({ type: 'dest', target })} />
-            <MiniMap hall={state.hall!} me={state.me!} goal={null} goalLabel="" />
+            <MiniMap hall={state.hall!} me={state.me!} goal={null} goalLabel="" heading={heading} />
             <Txt style={styles.note}>{t.navPrivacy}</Txt>
           </>
         ) : (
@@ -324,7 +327,7 @@ function Navigate(props: {
                 : t.navDirection(t.navDirs[compass8(bearing)])}
           </Txt>
           <SensorNote heading={heading} />
-          <MiniMap hall={me.hall} me={me} goal={goal} goalLabel={hop ? t.navExit : t.navGoal} />
+          <MiniMap hall={me.hall} me={me} goal={goal} goalLabel={hop ? t.navExit : t.navGoal} heading={heading} />
           <Txt style={styles.note}>{t.navStraight}</Txt>
           {cal.scale === 'low' ? <Txt style={styles.note}>{t.navLowScale}</Txt> : null}
           {cal.bearing === 'low' ? <Txt style={styles.note}>{t.navLowBearing}</Txt> : null}
@@ -389,8 +392,9 @@ function Compass({ heading, bearing }: { heading: HeadingState; bearing: number 
 }
 
 /** 北朝上的当前馆示意图:你、目标(或出口)。只在同一馆内连线。 */
-function MiniMap({ hall, me, goal, goalLabel }: { hall: HallId; me: Point; goal: { x: number; y: number } | null; goalLabel: string }) {
+function MiniMap({ hall, me, goal, goalLabel, heading }: { hall: HallId; me: Point; goal: { x: number; y: number } | null; goalLabel: string; heading: HeadingState }) {
   const { t } = useI18n();
+  const { radar } = useMapStyle();
   const lookup = useMemo(loadLookup, []);
   const box = useMemo(() => hallBox(hall, lookup.grid), [hall, lookup]);
   const cells = useMemo(() => {
@@ -401,6 +405,7 @@ function MiniMap({ hall, me, goal, goalLabel }: { hall: HallId; me: Point; goal:
       .map(([num, [, x, y]]) => rect(x, y, ...(lookup.sizes[num] ?? ([11, 10] as [number, number]))))
       .join('');
   }, [hall, lookup]);
+  if (radar) return <RadarMini hall={hall} me={me} goal={goal} heading={heading} />;
   const corners = [[box.x, box.y], [box.x + box.w, box.y], [box.x, box.y + box.h], [box.x + box.w, box.y + box.h]].map(([x, y]) => toNorthUp(hall, { x, y }));
   const minX = Math.min(...corners.map((p) => p.x));
   const minY = Math.min(...corners.map((p) => p.y));
@@ -435,6 +440,33 @@ function MiniMap({ hall, me, goal, goalLabel }: { hall: HallId; me: Point; goal:
         ) : null}
       </View>
     </PixelBox>
+  );
+}
+
+/** 雷达图版的小地图:以你为中心、前方朝上;目标超出量程时停在盘边。 */
+function RadarMini({ hall, me, goal, heading }: { hall: HallId; me: Point; goal: { x: number; y: number } | null; heading: HeadingState }) {
+  const { t } = useI18n();
+  const [zoom, setZoom] = useState(0);
+  const points = useMemo(() => {
+    const raw = isCircleHall(hall)
+      ? loadLookup().cells.filter((c) => c.hall === hall)
+      : Object.values(site.officialPositions).filter((p) => p[0] === hall).map(([, x, y]) => ({ x, y }));
+    return raw.map((p) => toNorthUp(hall, p));
+  }, [hall]);
+  const a = toNorthUp(hall, me);
+  const b = goal ? toNorthUp(hall, goal) : null;
+  // 默认量程刚好装下目标
+  const base = b ? Math.min(160, Math.max(20, Math.hypot(b.x - a.x, b.y - a.y) * 1.3)) : 50;
+  const range = base * 2 ** -zoom;
+  return (
+    <View style={{ gap: 8 }}>
+      <RadarDial me={a} goal={b} others={points} heading={heading.status === 'on' ? heading.heading : 0} rangeM={range} label={t.navMiniMap(t.hallNames[hall] ?? hall)} />
+      <View style={[styles.row, { justifyContent: 'center' }]}>
+        <IconButton icon="plus" label={t.zoomIn} onPress={() => setZoom((z) => Math.min(3, z + 1))} />
+        <IconButton icon="minus" label={t.zoomOut} onPress={() => setZoom((z) => Math.max(-3, z - 1))} />
+        <IconButton icon="full" label={t.fit} onPress={() => setZoom(0)} />
+      </View>
+    </View>
   );
 }
 

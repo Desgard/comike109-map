@@ -3,13 +3,16 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import Svg, { Defs, G, Path, Pattern, Rect } from 'react-native-svg';
-import { type Booth, type Camera, clampCamera, fitScale, hitBooth, layoutBooths, parseBox, screenToMap, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
+import { type Booth, type Camera, clampCamera, fitScale, hitBooth, layoutBooths, mapToScreen, parseBox, screenToMap, type Size, viewBoxOf, zoomAt } from '../lib/mapGeometry';
 import type { BoothFeature } from '../lib/model';
 import { type FloorKey, site } from '../lib/site';
 import { size as fontSize, theme } from '../theme';
 import { Txt } from './pixel';
 import { IconButton } from './ui';
 import { useI18n } from '../state/lang';
+import { useMapStyle } from '../state/mapStyle';
+import { clusterPoints } from '../lib/radar';
+import { Blip, radar as radarColors, RadarEdge, RadarGrid, RadarPulse, RadarShell } from './Radar';
 
 export interface BoothMark {
   name: string;
@@ -20,11 +23,27 @@ export interface BoothMark {
   /** 在当前筛选之外,淡化显示 */
   dim: boolean;
   favorite: boolean;
+  /** 所选日期已公布的 Coser 人数,雷达图里标在点旁 */
+  cosers: number;
 }
 
 /** 方块底色和左右半边的颜色(两者都有时左红右紫) */
 export const featureColor = (f: BoothFeature) => (f === 'plain' ? theme.booth : f === 'event' ? theme.photo : theme.accent);
 const marked = (m?: BoothMark) => !!m && !m.dim && (m.feature !== 'plain' || m.gift);
+
+/** 雷达图里两个点在屏幕上近于这个距离就并成一个 */
+const MERGE_PX = 26;
+
+/** 当前镜头下的点簇。选中的展台单独画,不参与合并;有内容的优先做锚点。 */
+function radarClusters(booths: Booth[], marks: Map<string, BoothMark>, selected: string, camera: Camera, view: Size) {
+  const rank = (b: Booth) => (marks.get(b.num)?.favorite ? 2 : marked(marks.get(b.num)) ? 1 : 0);
+  const points = booths
+    .filter((b) => b.num !== selected)
+    .sort((a, z) => rank(z) - rank(a))
+    .map((b) => ({ ...mapToScreen(camera, view, b.x, b.y), item: b }))
+    .filter((p) => p.left > -30 && p.left < view.width + 30 && p.top > -30 && p.top < view.height + 30);
+  return clusterPoints(points, MERGE_PX);
+}
 
 interface Props {
   floor: FloorKey;
@@ -58,6 +77,7 @@ function digitsPath(num: string, cx: number, cy: number, u: number) {
 export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect }: Props) {
   const def = site.floorDefs[floor];
   const { t, label } = useI18n();
+  const { radar } = useMapStyle();
   const box = useMemo(() => parseBox(def.box), [def]);
   const booths = useMemo(
     () => layoutBooths(Object.entries(site.officialPositions).filter(([, p]) => p[0] === floor).map(([num, [, x, y]]) => ({ num, x, y }))),
@@ -122,6 +142,24 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
     onDeactivate: (e) => {
       if (!view || e.canceled) return;
       const p = screenToMap(camera, view, e.x, e.y);
+      if (radar) {
+        const chosen = booths.find((b) => b.num === selected);
+        if (chosen && Math.hypot(chosen.x - p.x, chosen.y - p.y) * camera.scale < 22) return onSelect(chosen.num);
+        let best: ReturnType<typeof radarClusters>[number] | null = null;
+        let bestD = 26;
+        for (const c of radarClusters(booths, marks, selected, camera, view)) {
+          const d = Math.hypot(c.left - e.x, c.top - e.y);
+          if (d < bestD) {
+            best = c;
+            bestD = d;
+          }
+        }
+        if (!best) return onSelect('');
+        // 合并点:先放大到能分开;已经放到最大就直接打开锚点那一家
+        const next = clampCamera(zoomAt(camera, view, 2, best.left, best.top), box, view);
+        if (best.items.length > 1 && next.scale > camera.scale * 1.05) return setCamera(next);
+        return onSelect(best.items[0].num);
+      }
       const hit = hitBooth(booths, p.x, p.y, 22 / camera.scale);
       onSelect(hit?.num ?? '');
     },
@@ -139,12 +177,17 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
       <GestureDetector gesture={gesture}>
         <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout} collapsable={false} accessibilityLabel={t.floorMap(label(def.label))}>
           {view && camera.scale > 0 ? (
-            <Svg width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
-              <FloorShapes floor={floor} />
-              <Booths booths={booths} marks={marks} selected={selected} />
-            </Svg>
+            radar ? (
+              <RadarLayer floor={floor} booths={booths} marks={marks} selected={selected} camera={camera} view={view} />
+            ) : (
+              <Svg width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
+                <FloorShapes floor={floor} />
+                <Booths booths={booths} marks={marks} selected={selected} />
+              </Svg>
+            )
           ) : null}
-          {view && camera.scale > 0 ? <Labels floor={floor} booths={booths} marks={marks} selected={selected} camera={camera} view={view} /> : null}
+          {view && camera.scale > 0 && !radar ? <Labels floor={floor} booths={booths} marks={marks} selected={selected} camera={camera} view={view} /> : null}
+          {radar ? <RadarShell /> : null}
         </View>
       </GestureDetector>
       <View style={[styles.controls, { bottom: 10 + covered * (view?.height ?? 0) }]}>
@@ -152,6 +195,34 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
         <IconButton icon="minus" label={t.zoomOut} onPress={zoomButton(1 / 1.6)} />
         <IconButton icon="full" label={t.fit} onPress={() => move((c) => ({ ...c, scale: 0 }))} />
       </View>
+    </View>
+  );
+}
+
+function RadarLayer({ floor, booths, marks, selected, camera, view }: { floor: FloorKey; booths: Booth[]; marks: Map<string, BoothMark>; selected: string; camera: Camera; view: Size }) {
+  const origin = mapToScreen(camera, view, 0, 0);
+  const chosen = booths.find((b) => b.num === selected);
+  const at = chosen ? mapToScreen(camera, view, chosen.x, chosen.y) : null;
+  const ring = (m?: BoothMark) => (!m || m.dim ? undefined : m.favorite ? theme.star : m.feature !== 'plain' ? featureColor(m.feature) : m.gift ? radarColors.gift : undefined);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <RadarGrid width={view.width} height={view.height} scale={camera.scale} originX={origin.left} originY={origin.top} />
+      <Svg style={StyleSheet.absoluteFill} width={view.width} height={view.height} viewBox={viewBoxOf(camera, view)}>
+        {site.floorDefs[floor].shapes.map(([tag, a], i) => (tag === 'path' ? <Path key={i} d={String(a.d)} fill="none" stroke={radarColors.faint} strokeWidth={1.5 / camera.scale} opacity={0.7} /> : null))}
+      </Svg>
+      {radarClusters(booths, marks, selected, camera, view).map((c) => {
+        const lead = marks.get(c.items[0].num);
+        const bright = c.items.some((b) => marked(marks.get(b.num)) || marks.get(b.num)?.favorite);
+        const cosers = c.items.reduce((n, b) => n + (marks.get(b.num)?.dim ? 0 : (marks.get(b.num)?.cosers ?? 0)), 0);
+        return <Blip key={c.items[0].num} left={c.left} top={c.top} r={bright ? (c.items.length > 1 ? 9 : 7) : 4.5} ring={ring(lead)} count={cosers} dim={!bright} />;
+      })}
+      {at ? (
+        <>
+          <RadarPulse left={at.left} top={at.top} />
+          <Blip left={at.left} top={at.top} r={10} ring={radarColors.user} count={marks.get(selected)?.cosers} />
+          <RadarEdge left={at.left} top={at.top} width={view.width} height={view.height} />
+        </>
+      ) : null}
     </View>
   );
 }

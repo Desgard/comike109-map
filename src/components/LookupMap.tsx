@@ -13,6 +13,8 @@ import { FloorShapes } from './FloorMap';
 import { Txt } from './pixel';
 import { IconButton } from './ui';
 import { useI18n } from '../state/lang';
+import { useMapStyle } from '../state/mapStyle';
+import { Blip, radar as radarColors, RadarEdge, RadarGrid, RadarPulse, RadarShell } from './Radar';
 
 export interface MapCell {
   /** 同人桌位码 / 企业展位号 */
@@ -61,6 +63,7 @@ const rectPath = (c: { x: number; y: number; w: number; h: number }) => `M${c.x 
 export function LookupMap(props: Props & { box: Box }) {
   const { hall, box, cells, selected, focusToken, onSelect, onMark, marking } = props;
   const { t } = useI18n();
+  const { radar } = useMapStyle();
   const [view, setView] = useState<Size | null>(null);
   const [camera, setCamera] = useState<Camera>({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: 0 });
   const move = (next: (c: Camera) => Camera) => view && setCamera((c) => clampCamera(next(c), box, view));
@@ -121,14 +124,23 @@ export function LookupMap(props: Props & { box: Box }) {
     <View style={{ flex: 1 }}>
       <GestureDetector gesture={gesture}>
         <View style={{ flex: 1, overflow: 'hidden' }} onLayout={onLayout} collapsable={false}>
+          {ready && radar ? <RadarGrid width={view!.width} height={view!.height} scale={camera.scale} originX={mapToScreen(camera, view!, 0, 0).left} originY={mapToScreen(camera, view!, 0, 0).top} /> : null}
           {ready ? (
-            <Svg width={view!.width} height={view!.height} viewBox={viewBoxOf(camera, view!)}>
-              <Backdrop hall={hall} box={box} />
-              <Cells cells={cells} selected={selected} circle={isCircleHall(hall)} />
+            <Svg style={radar ? StyleSheet.absoluteFill : undefined} width={view!.width} height={view!.height} viewBox={viewBoxOf(camera, view!)}>
+              {radar ? (
+                <RadarCells cells={cells} box={box} scale={camera.scale} />
+              ) : (
+                <>
+                  <Backdrop hall={hall} box={box} />
+                  <Cells cells={cells} selected={selected} circle={isCircleHall(hall)} />
+                </>
+              )}
               <Overlay {...props} camera={camera} />
             </Svg>
           ) : null}
-          {ready ? <Labels {...props} camera={camera} view={view!} /> : null}
+          {ready && radar ? <RadarSelected cells={cells} selected={selected} camera={camera} view={view!} /> : null}
+          {ready ? <Labels {...props} camera={camera} view={view!} radar={radar} /> : null}
+          {radar ? <RadarShell /> : null}
         </View>
       </GestureDetector>
       <View style={styles.controls}>
@@ -167,6 +179,39 @@ const Cells = memo(function Cells({ cells, selected, circle }: { cells: MapCell[
   );
 });
 
+/** 雷达图:每个桌位/展位一个点,合成三条路径。全图时点很小不抢眼,放大后变成可点的光点。 */
+const RadarCells = memo(function RadarCells({ cells, box, scale }: { cells: MapCell[]; box: Box; scale: number }) {
+  const paths = useMemo(() => {
+    const out = { empty: '', filled: '', saved: '' };
+    for (const c of cells) {
+      const r = Math.min(c.w, c.h) * 0.36;
+      out[c.saved ? 'saved' : c.filled ? 'filled' : 'empty'] += `M${c.x - r} ${c.y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`;
+    }
+    return out;
+  }, [cells]);
+  return (
+    <>
+      <Rect x={box.x} y={box.y} width={box.w} height={box.h} fill="none" stroke={radarColors.faint} strokeWidth={1.5 / scale} opacity={0.7} />
+      <Path d={paths.empty} fill={radarColors.faint} opacity={0.45} />
+      <Path d={paths.filled} fill={radarColors.dot} stroke={radarColors.glow} strokeOpacity={0.35} strokeWidth={2.5 / Math.max(scale, 1)} />
+      <Path d={paths.saved} fill={theme.pink} stroke={radarColors.dot} strokeWidth={1.5 / Math.max(scale, 1)} />
+    </>
+  );
+});
+
+function RadarSelected({ cells, selected, camera, view }: { cells: MapCell[]; selected: string; camera: Camera; view: Size }) {
+  const c = cells.find((x) => x.booth === selected);
+  if (!c) return null;
+  const p = mapToScreen(camera, view, c.x, c.y);
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents="none">
+      <RadarPulse left={p.left} top={p.top} />
+      <Blip left={p.left} top={p.top} r={9} ring={radarColors.user} />
+      <RadarEdge left={p.left} top={p.top} width={view.width} height={view.height} />
+    </View>
+  );
+}
+
 /** 路线连线(屏幕上固定粗细) */
 function Overlay({ legs, camera }: Props & { camera: Camera }) {
   if (!legs.length) return null;
@@ -174,7 +219,7 @@ function Overlay({ legs, camera }: Props & { camera: Camera }) {
   return <Path d={d} fill="none" stroke={theme.cos} strokeWidth={3 / camera.scale} strokeDasharray={`${8 / camera.scale} ${5 / camera.scale}`} />;
 }
 
-function Labels(props: Props & { camera: Camera; view: Size }) {
+function Labels(props: Props & { camera: Camera; view: Size; radar: boolean }) {
   const { cells, blocks, camera, view, selected, stops, activeStop, pins, hall, gates } = props;
   const at = (x: number, y: number) => mapToScreen(camera, view, x, y);
   const inside = (p: { left: number; top: number }, pad = 20) => p.left > -pad && p.left < view.width + pad && p.top > -pad && p.top < view.height + pad;
@@ -192,10 +237,10 @@ function Labels(props: Props & { camera: Camera; view: Size }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       {letters.map((b) => (
-        <Txt key={b.letter} style={[styles.block, { left: b.left - 12, top: b.top - 12 }]}>{b.letter}</Txt>
+        <Txt key={b.letter} style={[styles.block, { left: b.left - 12, top: b.top - 12 }, props.radar && { color: radarColors.text }]}>{b.letter}</Txt>
       ))}
       {codes.map((c) => (
-        <Txt key={c.booth} numberOfLines={1} style={[styles.code, { left: c.left - 22, top: c.top - 8 }, c.booth === selected && { color: theme.ink }]}>{c.booth}</Txt>
+        <Txt key={c.booth} numberOfLines={1} style={[styles.code, { left: c.left - 22, top: c.top - 8 }, c.booth === selected && { color: theme.ink }, props.radar && styles.codeRadar]}>{c.booth}</Txt>
       ))}
       {gates.map((g) => {
         const p = at(g.x, g.y);
@@ -233,6 +278,7 @@ const styles = StyleSheet.create({
   controls: { position: 'absolute', right: 10, bottom: 10, flexDirection: 'row', gap: 8 },
   block: { position: 'absolute', width: 24, textAlign: 'center', color: theme.west, fontSize: fontSize.large },
   code: { position: 'absolute', width: 44, textAlign: 'center', color: theme.sub, fontSize: 12 },
+  codeRadar: { color: theme.ink },
   gate: { position: 'absolute', width: 34, height: 20, backgroundColor: theme.west, borderWidth: 1, borderColor: theme.card, alignItems: 'center', justifyContent: 'center' },
   gateText: { color: '#FFFFFF', fontSize: 12 },
   pin: { position: 'absolute', minWidth: 12, height: 12, maxWidth: 96, backgroundColor: theme.pink, borderWidth: 2, borderColor: theme.ink, paddingHorizontal: 2, justifyContent: 'center' },

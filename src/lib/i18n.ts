@@ -15,6 +15,7 @@ export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.t
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 const zh = {
+  mapStyleOfficial: '原版官方图', mapStyleRadar: '多拉贡雷达图',
   // 当前位置(导航 Tab)
   tabNav: '当前位置',
   navTitle: '当前位置', navPickHall: '① 你现在在哪个场馆?', navGroups: { east: '东展示栋 1F', west: '西展示栋 1F', south: '南展示栋 1F', corp: '4F 企业区' } as Record<string, string>,
@@ -206,6 +207,7 @@ const zh = {
 export type Strings = typeof zh;
 
 const en: Strings = {
+  mapStyleOfficial: 'Official map', mapStyleRadar: 'Doragon Radar',
   // Here (navigation tab)
   tabNav: 'Here',
   navTitle: 'Where I am', navPickHall: '1. Which hall are you in?', navGroups: { east: 'East Halls 1F', west: 'West Halls 1F', south: 'South Halls 1F', corp: '4F corporate' } as Record<string, string>,
@@ -377,6 +379,7 @@ const en: Strings = {
 };
 
 const ja: Strings = {
+  mapStyleOfficial: '公式マップ', mapStyleRadar: 'ドラゴンマップ',
   // 現在地(ナビ Tab)
   tabNav: '現在地',
   navTitle: '現在地', navPickHall: '① いまどのホールにいますか?', navGroups: { east: '東展示棟 1F', west: '西展示棟 1F', south: '南展示棟 1F', corp: '4F 企業ブース' } as Record<string, string>,
@@ -548,6 +551,7 @@ const ja: Strings = {
 };
 
 const ko: Strings = {
+  mapStyleOfficial: '공식 지도', mapStyleRadar: '도라곤 레이더',
   // 현재 위치(길찾기 탭)
   tabNav: '현재 위치',
   navTitle: '현재 위치', navPickHall: '① 지금 어느 홀에 있나요?', navGroups: { east: '동 전시동 1F', west: '서 전시동 1F', south: '남 전시동 1F', corp: '4F 기업 부스' } as Record<string, string>,

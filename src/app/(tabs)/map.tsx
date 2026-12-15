@@ -9,7 +9,9 @@ import { PhotoAreas } from '../../components/PhotoAreas';
 import { Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { Chips, DayPicker, openUrl, Segmented } from '../../components/ui';
-import { boothFlags, type Content } from '../../lib/model';
+import { MapStyleSwitch, radar as radarColors } from '../../components/Radar';
+import { useMapStyle } from '../../state/mapStyle';
+import { boothFlags, type Content, summarize } from '../../lib/model';
 import { useLayout } from '../../lib/layout';
 import { filterPlaces } from '../../lib/search';
 import { type FloorKey, site } from '../../lib/site';
@@ -29,6 +31,7 @@ export default function MapScreen() {
 function MapContent() {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
+  const { radar } = useMapStyle();
   const router = useRouter();
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const { places, data } = useData();
@@ -57,7 +60,7 @@ function MapContent() {
     for (const [num, p] of byBooth) {
       // 类型按所选日期算:选了具体日期,只看当天已确认的
       const { feature, gift } = boothFlags(p, filters.day);
-      result.set(num, { name: placeName(p), feature, gift, dim: !hits.has(p.id), favorite: ids.has(p.id) });
+      result.set(num, { name: placeName(p), feature, gift, dim: !hits.has(p.id), favorite: ids.has(p.id), cosers: summarize(p, filters.day).cosers });
     }
     return result;
   }, [places, byBooth, filters, ids, placeName]);
@@ -77,7 +80,7 @@ function MapContent() {
         </View>
       ),
     },
-    { key: 'gift', text: t.legendGift, swatch: swatchBox(theme.gift) },
+    { key: 'gift', text: t.legendGift, swatch: swatchBox(radar ? radarColors.gift : theme.gift) },
   ];
   const place = byBooth.get(selected);
   const close = useCallback(() => setSelected(''), []);
@@ -87,7 +90,7 @@ function MapContent() {
   }).length;
 
   const lookupLink = (
-    <Pressable accessibilityRole="button" onPress={() => router.push('/lookup')} style={styles.lookupLink}>
+    <Pressable accessibilityRole="button" onPress={() => router.push('/lookup')} style={mode === 'areas' ? { alignSelf: 'flex-end' } : styles.lookupLink}>
       <Txt style={{ color: theme.accent }}>{t.lookupOpen}</Txt>
     </Pressable>
   );
@@ -110,7 +113,10 @@ function MapContent() {
   if (mode !== 'floor') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 4 }}>
-        <View style={styles.bar}>{tabs}{lookupLink}</View>
+        <View style={styles.bar}>
+          {tabs}
+          {mode === 'circle' ? <View style={styles.styleRow}><View style={{ flex: 1 }}><MapStyleSwitch /></View>{lookupLink}</View> : lookupLink}
+        </View>
         {mode === 'circle' ? <CircleMap /> : <PhotoAreas />}
       </View>
     );
@@ -123,7 +129,10 @@ function MapContent() {
         <>
           <View style={styles.bar}>
             {tabs}
-            {lookupLink}
+            <View style={styles.styleRow}>
+              <View style={{ flex: 1 }}><MapStyleSwitch /></View>
+              {lookupLink}
+            </View>
             <DayPicker day={filters.day} onChange={(day) => setFilters({ day })} />
           </View>
           <Chips value={filters.content} options={contents} onChange={(content) => setFilters({ content })} />
@@ -169,6 +178,7 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderWidth: 1, borderColor: theme.ink },
   small: { color: theme.sub, fontSize: size.small },
   filtering: { marginHorizontal: 14, marginTop: 6, padding: 7, backgroundColor: theme.card, borderWidth: 2, borderColor: theme.ink },
-  lookupLink: { alignSelf: 'flex-end' },
+  lookupLink: { alignSelf: 'center' },
+  styleRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   footnote: { paddingHorizontal: 12, paddingVertical: 7 },
 });

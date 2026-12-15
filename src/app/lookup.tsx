@@ -9,6 +9,7 @@ import { type BlockLabel, hallBox, LookupMap, type MapCell } from '../components
 import { Icon, PixelBox, PixelInput, Txt } from '../components/pixel';
 import { PickerModal } from '../components/PickerModal';
 import { Sides } from '../components/Sides';
+import { MapStyleSwitch } from '../components/Radar';
 import { Button, Chips, Empty, FavoriteButton, IconButton, LinkButton, Segmented } from '../components/ui';
 import {
   ALL_HALLS, CELL, circlePage, DAYS3, dayPage, type HallId, isCircleHall, isHall, loadDirectory, loadLookup, openOn, PIN_KEY, type Pin, parsePins,
@@ -307,6 +308,7 @@ function Lookup() {
         </PixelBox>
       ) : null}
 
+      {showList ? null : <View style={[styles.pad, { marginBottom: 6 }]}><MapStyleSwitch /></View>}
       <Txt style={styles.info}>{marking ? t.pinMarking : isCircleHall(hall) ? t.lookupInfoCircle(day) : t.lookupInfoCorp}</Txt>
 
       {showList ? (

@@ -7,6 +7,7 @@ import { CalendarProvider } from '../state/calendar';
 import { DataProvider } from '../state/data';
 import { FavoritesProvider } from '../state/favorites';
 import { FiltersProvider } from '../state/filters';
+import { MapStyleProvider } from '../state/mapStyle';
 import { UpdateProvider } from '../state/update';
 import { theme } from '../theme';
 import { LangProvider } from '../state/lang';
@@ -32,10 +33,12 @@ export default function RootLayout() {
           <FavoritesProvider>
             <CalendarProvider>
             <FiltersProvider>
+            <MapStyleProvider>
               <UpdateProvider>
                 <Stack screenOptions={{ headerShown: false }} />
                 <StatusBar style="dark" />
               </UpdateProvider>
+            </MapStyleProvider>
             </FiltersProvider>
             </CalendarProvider>
           </FavoritesProvider>
