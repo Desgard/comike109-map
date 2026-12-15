@@ -181,3 +181,36 @@ test('快照里新增的已核实同人摊位和 TRINITY 签售在名单里', ()
   const photoCount = data.events.filter((e) => e.id.startsWith('circle-') && e.photo).length;
   assert.ok(photoCount >= 15, `有 ${photoCount} 位同人 Coser 带照片`);
 });
+
+test('国别旗:数据里出现的每个国别都有像素旗,且尺寸一致;未知国别返回 null', async () => {
+  const { flagRows, flagPaths, FLAG_COLS, FLAG_ROWS } = await import('../src/lib/flags');
+  const names = new Set([...Object.values(site.nationalityByProfile), ...Object.values(site.profileNationalities)].map((v) => v[0]));
+  assert.ok(names.size > 0);
+  for (const name of names) {
+    const rows = flagRows(name);
+    assert.ok(rows, `缺少像素旗:${name}`);
+    assert.equal(rows.length, FLAG_ROWS);
+    for (const r of rows) assert.equal([...r].length, FLAG_COLS);
+    assert.ok(flagPaths(name)!.length > 0);
+  }
+  assert.equal(flagRows('unknown'), null);
+  assert.equal(flagRows('火星'), null);
+});
+
+test('没有粉丝数/未绑 X 时不出粉丝标签;有记录时给数', async () => {
+  const { followerSummary } = await import('../src/lib/profiles');
+  const none = profiles.find((p) => !accountsFor(p).some((a) => a.label === 'X'));
+  if (none) assert.equal(followerSummary(none), null);
+  const withX = profiles.filter((p) => followerSummary(p));
+  assert.ok(withX.length > 0);
+  for (const p of withX) assert.ok(followerSummary(p)!.count > 0);
+  const missing = profiles.find((p) => accountsFor(p).some((a) => a.label === 'X') && !followerSummary(p));
+  if (missing) assert.equal(followerSummary(missing), null);
+});
+
+test('没有国别的 Coser 不出国别标签,筛选里仍可选「未核实」', () => {
+  const unknown = profiles.filter((p) => !nationalityOf(p));
+  for (const p of unknown) assert.equal(nationalityOf(p), null);
+  const rows = filterRoster(profiles, { ...emptyRoster, country: UNKNOWN_COUNTRY });
+  assert.equal(rows.length, unknown.length);
+});

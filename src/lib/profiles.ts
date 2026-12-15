@@ -289,6 +289,16 @@ export function topFollowers(p: Profile): number {
 }
 
 /** 12345 -> 12.3K;不到 1000 保留三位小数,免得 800 显示成 0.8K 以外的怪数 */
+/** 同一个人粉丝最多的 X 账号;没绑 X 或没有记录都返回 null(不显示标签) */
+export function followerSummary(profile: Profile): { count: number; approx: boolean } | null {
+  if (!hasXAccount(profile)) return null;
+  const known = accountsFor(profile)
+    .map(followerCount)
+    .filter((n): n is number => Number.isInteger(n))
+    .sort((a, b) => Math.abs(b) - Math.abs(a));
+  return known.length && known[0] !== 0 ? { count: Math.abs(known[0]), approx: known[0] < 0 } : null;
+}
+
 export function formatFollowers(count: number): string {
   const k = Math.abs(count) / 1000;
   return `${new Intl.NumberFormat('en-US', { maximumFractionDigits: Math.abs(count) < 1000 ? 3 : 1 }).format(k)}K`;
