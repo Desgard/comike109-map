@@ -72,6 +72,7 @@ export function BoothSheet({ place, initialDay, onClose, side }: { place: Place;
         </View>
         <ScrollView key={`${day}`} contentContainerStyle={styles.content}>
           <DayPicker day={day} onChange={setDay} />
+          <Button label={t.navTakeMe} icon="compass" color={theme.pink} onPress={() => router.navigate({ pathname: '/nav', params: { dest: place.id, at: String(Date.now()) } })} />
           {s.free || s.photo || s.event ? (
             <View style={styles.tags}>
               {s.free ? <Tag label={t.hasFree} color={theme.free} /> : null}

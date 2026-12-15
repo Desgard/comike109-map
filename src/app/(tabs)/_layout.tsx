@@ -20,6 +20,7 @@ const duoTabs = [
   ['index', 'tabBooths', require('../../../assets/tabs/shop.png')],
   ['map', 'tabMap', require('../../../assets/tabs/map.png')],
   ['favorites', 'tabFavorites', require('../../../assets/tabs/heartFill.png')],
+  ['nav', 'tabNav', require('../../../assets/tabs/compass.png')],
   ['info', 'tabInfo', require('../../../assets/tabs/book.png')],
 ] as const;
 
@@ -53,6 +54,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="index" options={{ title: t.tabBooths, tabBarIcon: icon('shop') }} />
       <Tabs.Screen name="map" options={{ title: t.tabMap, tabBarIcon: icon('map') }} />
       <Tabs.Screen name="favorites" options={{ title: t.tabFavorites, tabBarIcon: icon('heartFill') }} />
+      <Tabs.Screen name="nav" options={{ title: t.tabNav, tabBarIcon: icon('compass') }} />
       <Tabs.Screen name="info" options={{ title: t.tabInfo, tabBarIcon: icon('book') }} />
     </Tabs>
   );

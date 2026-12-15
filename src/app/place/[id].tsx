@@ -96,8 +96,15 @@ function PlaceContent() {
               onPress={() => router.dismissTo({ pathname: '/map', params: { focus: place.booth, at: String(Date.now()) } })}
             />
           ) : null}
-          {catalog?.source ? <LinkButton label={t.officialList} url={catalog.source} /> : null}
+          <Button
+            label={t.navTakeMe}
+            icon="compass"
+            color={theme.yellow}
+            style={{ flex: 1 }}
+            onPress={() => router.dismissTo({ pathname: '/nav', params: { dest: place.id, at: String(Date.now()) } })}
+          />
         </View>
+        {catalog?.source ? <View style={styles.links}><LinkButton label={t.officialList} url={catalog.source} /></View> : null}
 
         <DayPicker day={day} onChange={setDay} />
 

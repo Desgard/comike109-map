@@ -66,7 +66,7 @@ cat(splash, 48);
 save('splash-icon.png', splash);
 // iPhone Duo 系统标签栏用的模板图标(24pt@3x),颜色由系统着色。
 mkdirSync(new URL('../assets/tabs/', import.meta.url), { recursive: true });
-for (const name of ['shop', 'map', 'heartFill', 'book']) {
+for (const name of ['shop', 'map', 'heartFill', 'book', 'compass']) {
   const size = icons[name].length * 6;
   const buf = Buffer.alloc(size * size * 4);
   for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (icons[name][Math.floor(y / 6)][Math.floor(x / 6)] === '#') buf[(y * size + x) * 4 + 3] = 255;
