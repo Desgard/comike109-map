@@ -15,7 +15,7 @@ import { type Content, type Region, zoneName } from '../../lib/model';
 import { type CastCard, type CastItem, castItems, groupByDate, groupCasts } from '../../lib/castCards';
 import { useLayout } from '../../lib/layout';
 import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
-import { displayPerson, personMeta, profileIndex, profileKeyFor } from '../../lib/profiles';
+import { displayPerson, personMeta, portraitsFor, profileIndex, profileKeyFor } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBy, suggest, type Suggestion } from '../../lib/search';
 import { fold, rankSearch, searchTerms, splitAliases } from '../../lib/text';
 import type { Place } from '../../lib/types';
@@ -58,7 +58,8 @@ function ListContent() {
     const index = profileIndex(places);
     const all = castItems(visible, filters.day, (e) => {
       const key = profileKeyFor(places, e);
-      return key ? { key, name: index.all.get(key)?.name } : undefined;
+      const profile = key ? index.all.get(key) : undefined;
+      return key ? { key, name: profile?.name, photos: profile ? portraitsFor(profile).map((x) => x.url) : [] } : undefined;
     });
     const q = fold(query);
     let items = all;
@@ -330,7 +331,7 @@ function CoserCard({ card, day }: { card: CastCard; day: string }) {
         <View style={styles.coser}>
           {/* 点头像或名字进资料页 */}
           <Pressable accessibilityRole="link" accessibilityLabel={t.profileOf(card.name)} onPress={() => key && openProfile(key)}>
-            <Portrait url={card.photo} name={card.name} />
+            <Portrait urls={card.photos} />
           </Pressable>
           <Pressable accessibilityRole="link" hitSlop={6} style={{ flex: 1, alignSelf: 'center' }} onPress={() => key && openProfile(key)}>
             <Txt style={{ fontSize: size.large, color: theme.accent }}>{displayPerson(card.name)} ›</Txt>

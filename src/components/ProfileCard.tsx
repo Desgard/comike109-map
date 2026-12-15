@@ -1,6 +1,6 @@
 import { Pressable, StyleSheet, View } from 'react-native';
 import type { Place } from '../lib/types';
-import { displayPerson, portraitFor, type Profile } from '../lib/profiles';
+import { displayPerson, portraitsFor, type Profile } from '../lib/profiles';
 import { size, theme } from '../theme';
 import { useOpenProfile } from './CoserName';
 import { FollowerChip, NationalityTag } from './PersonInfo';
@@ -15,7 +15,7 @@ export function ProfileCard({ profile, rank, lines }: { profile: Profile; rank?:
   return (
     <Pressable accessibilityRole="button" onPress={() => open(profile.key)} style={styles.wrap}>
       <PixelBox shadow contentStyle={styles.row}>
-        <Portrait url={portraitFor(profile)?.url} name={profile.name} />
+        <Portrait urls={portraitsFor(profile).map((x) => x.url)} />
         <View style={{ flex: 1, gap: 5 }}>
           <Txt style={{ fontSize: size.large }}>{displayPerson(profile.name)}</Txt>
           <Txt style={styles.meta}>{profile.events.length ? t.records(profile.events.length) : t.unverified}</Txt>

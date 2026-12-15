@@ -37,7 +37,7 @@ export function CropImage(props: { url: string; source: [number, number]; box: n
   );
 }
 
-export function Photo({ url, caption }: { url: string; caption: string }) {
+export function Photo({ url, caption, onFail }: { url: string; caption: string; onFail?: () => void }) {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
@@ -63,7 +63,7 @@ export function Photo({ url, caption }: { url: string; caption: string }) {
             contentFit="contain"
             cachePolicy="disk"
             onLoad={({ source }) => source.height && setRatio(Math.min(2.2, Math.max(0.7, source.width / source.height)))}
-            onError={() => setFailed(true)}
+            onError={() => (onFail ? onFail() : setFailed(true))}
           />
         )}
       </Pressable>

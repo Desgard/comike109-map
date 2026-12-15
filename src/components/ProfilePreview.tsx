@@ -2,7 +2,7 @@
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { activeOn, isActiveState, zoneName } from '../lib/model';
-import { accountHandle, accountsFor, displayPerson, portraitFor, type Profile } from '../lib/profiles';
+import { accountHandle, accountsFor, displayPerson, portraitsFor, type Profile } from '../lib/profiles';
 import { size, theme } from '../theme';
 import { FollowerChip, NationalityTag } from './PersonInfo';
 import { Icon, PixelBox, Txt } from './pixel';
@@ -18,7 +18,7 @@ export function ProfilePreview({ profile, day, onClose }: { profile: Profile; da
   return (
     <PixelBox color={theme.card} unit={2} contentStyle={styles.box}>
       <View style={styles.head}>
-        <Portrait url={portraitFor(profile)?.url} name={profile.name} />
+        <Portrait urls={portraitsFor(profile).map((x) => x.url)} />
         <View style={{ flex: 1, gap: 6 }}>
           <Txt style={{ fontSize: size.large }}>{displayPerson(profile.name)}</Txt>
           <View style={styles.tags}>

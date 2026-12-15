@@ -28,12 +28,16 @@ export interface CastCard {
   key: string;
   name: string;
   photo: string;
+  /** 头像候选,按优先级(加载失败顺次回退) */
+  photos: string[];
   /** 资料页 key;没有则点不进详情、也不能收藏 */
   profileKey?: string;
   items: CastItem[];
 }
 
 export interface CastIdentity {
+  /** 头像候选(按优先级);没有可信图就为空 */
+  photos?: string[];
   /** 资料页 key */
   key?: string;
   name?: string;
@@ -86,12 +90,14 @@ export function groupCasts(items: CastItem[], sort: CosSort): CastCard[] {
     const who = item.who;
     const key = who?.key ? `p:${who.key}` : `n:${item.coser}`;
     let card = cards.get(key);
-    if (!card) cards.set(key, (card = { key, name: who?.name || item.coser, photo: '', profileKey: who?.key, items: [] }));
+    if (!card) cards.set(key, (card = { key, name: who?.name || item.coser, photo: '', photos: [], profileKey: who?.key, items: [] }));
     card.items.push(item);
   }
   for (const card of cards.values()) {
     card.items.sort(compareItems);
-    card.photo = card.items.find((i) => i.photo)?.photo ?? '';
+    // 只用这个人自己的头像;出演记录上的图可能是海报或多人照,不兜底
+    card.photos = card.items.find((i) => i.who?.photos?.length)?.who?.photos ?? [];
+    card.photo = card.photos[0] ?? '';
   }
   // 先按最早条目定个稳定的先后,再按名字排序(排序本身稳定)
   const ordered = [...cards.values()].sort((a, b) => compareItems(a.items[0], b.items[0]));

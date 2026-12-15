@@ -15,6 +15,10 @@ export interface Profile {
   events: Appearance[];
   /** 来源页名单里登记的个人主页;没有为空 */
   homepage: string;
+  /** 名录里这个人已核实的本人单人照(HTTPS);按绑定的人取,不按同名取 */
+  photo?: string;
+  photoLabel?: string;
+  photoSource?: string;
 }
 export interface Account {
   url: string;
@@ -131,12 +135,19 @@ export function fallbackPortrait(p: Profile): PublicPortrait | undefined {
   return undefined;
 }
 
-/** 头像:出演记录里的本人照优先,没有再用公开头像回退 */
-export function portraitFor(p: Profile): { url: string; label: string } | undefined {
+/** 头像候选,按优先级:名录里人物自己的 photo,其次出演记录里的本人照,最后公开头像回退;去重。没有可信图就是空数组 */
+export function portraitsFor(p: Profile): { url: string; label: string }[] {
+  const out: { url: string; label: string }[] = [];
+  if (p.photo) out.push({ url: p.photo, label: p.photoLabel || displayPerson(p.name) });
   const e = portraitOf(p);
-  if (e) return { url: e.photo, label: e.photoLabel };
-  return fallbackPortrait(p);
+  if (e) out.push({ url: e.photo, label: e.photoLabel });
+  const fb = fallbackPortrait(p);
+  if (fb) out.push({ url: fb.url, label: fb.label });
+  return out.filter((x, i) => out.findIndex((y) => y.url === x.url) === i);
 }
+
+/** 头像:优先名录 photo,没有再用出演记录本人照、公开头像 */
+export const portraitFor = (p: Profile): { url: string; label: string } | undefined => portraitsFor(p)[0];
 
 export interface ProfileIndex {
   all: Map<string, Profile>;
@@ -198,6 +209,12 @@ function mergeDirectory(all: Map<string, Profile>, byEvent: Map<string, string>,
       if (!row || profile.events.some((a) => a.event.id === id)) continue;
       profile.events.push(row);
       if (!byEvent.has(id)) byEvent.set(id, key);
+    }
+    // 照片跟着这个人走(已按出展 id / X 账号绑定,不按同名),已有的不覆盖
+    if (person.photo && !profile.photo) {
+      profile.photo = person.photo;
+      profile.photoLabel = person.photoLabel;
+      profile.photoSource = person.photoSource;
     }
     // 名录里的 X 账号就是这个人的公开主页;已有主页的不覆盖
     if (!profile.homepage && !accountsFor(profile).some((a) => a.label === 'X')) profile.homepage = person.xAccounts.find((u) => platformFor(u) === 'X') ?? '';

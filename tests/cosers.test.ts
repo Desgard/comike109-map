@@ -5,7 +5,7 @@ import snapshot from '../src/data/snapshot.json';
 import { castItems, groupCasts } from '../src/lib/castCards';
 import { acceptsCosers, parseCosers, sameCosers } from '../src/lib/cosers';
 import { buildPlaces, parseDataset } from '../src/lib/model';
-import { accountsFor, bindDirectory, profileIndex, profileKeyFor } from '../src/lib/profiles';
+import { accountsFor, bindDirectory, portraitsFor, profileIndex, profileKeyFor } from '../src/lib/profiles';
 import type { EventRecord } from '../src/lib/types';
 
 const ev = (o: Partial<EventRecord>): EventRecord =>
@@ -104,4 +104,78 @@ test('最新数据:出演卡片数不变,名单为全部名录人数', () => {
   assert.ok(baseKeys.every((k) => all.has(k)), '已有 key 全部保留');
   assert.ok(all.size >= dir.people.length - 5 && all.size >= baseKeys.length);
   assert.ok([...all.values()].some((p) => !p.events.length && accountsFor(p).length));
+});
+
+const IMG = 'https://c109-cos-photo-watch.mellowcastle64.chatgpt.site/portrait-x/43___karen-3302e6a458d3.webp';
+const withPhoto = (name: string, handles: string[], ids: string[], photo?: unknown, extra: object = {}) => ({ ...person(name, handles, ids), photo, ...extra });
+
+test('保留 photo / photoLabel / photoSource;旧数据没有也正常;非 https 与非法值被丢弃', () => {
+  const d = parseCosers(feed([
+    withPhoto('A', ['a'], [], IMG, { photoLabel: '本人公开单人 COS 照', photoSource: 'https://x.com/a/status/1' }),
+    person('Old'),
+    withPhoto('Http', [], [], 'http://example.com/a.webp', { photoLabel: 'x', photoSource: 'https://x.com/h' }),
+    withPhoto('Js', [], [], 'javascript:alert(1)'),
+    withPhoto('Num', [], [], 5),
+    withPhoto('BadSource', [], [], IMG, { photoSource: 'http://x.com/s' }),
+  ]));
+  const by = Object.fromEntries(d.people.map((p) => [p.name, p]));
+  assert.equal(by.A.photo, IMG);
+  assert.equal(by.A.photoLabel, '本人公开单人 COS 照');
+  assert.equal(by.A.photoSource, 'https://x.com/a/status/1');
+  assert.equal('photo' in by.Old, false);
+  for (const n of ['Http', 'Js', 'Num']) assert.deepEqual(Object.keys(by[n]).sort(), ['appearanceEventIds', 'name', 'xAccounts']);
+  assert.equal(by.BadSource.photo, IMG);
+  assert.equal(by.BadSource.photoSource, undefined);
+  // xAccounts 不会被当图片
+  assert.equal(by.Old.photo, undefined);
+});
+
+test('同一 eventsUpdated 下仅照片变化也算变化', () => {
+  const a = parseCosers(feed([withPhoto('A', ['a'], [], IMG)]));
+  assert.equal(sameCosers(a, parseCosers(feed([withPhoto('A', ['a'], [], IMG)]))), true);
+  assert.equal(sameCosers(a, parseCosers(feed([withPhoto('A', ['a'], [], IMG.replace('3302', '9999'))]))), false);
+  assert.equal(sameCosers(a, parseCosers(feed([withPhoto('A', ['a'], [], IMG, { photoLabel: 'n' })]))), false);
+  assert.equal(sameCosers(a, parseCosers(feed([withPhoto('A', ['a'], [], IMG, { photoSource: 'https://x.com/a/status/2' })]))), false);
+  assert.equal(sameCosers(a, parseCosers(feed([person('A', ['a'])]))), false);
+});
+
+test('缓存往返:写出带 schemaVersion: 1,读回经 parseCosers 内容不变', () => {
+  const a = parseCosers(feed([withPhoto('A', ['a'], ['e1'], IMG, { photoLabel: 'L', photoSource: 'https://x.com/a/status/1' })]));
+  const stored = JSON.stringify(a);
+  assert.equal(JSON.parse(stored).schemaVersion, 1);
+  const back = parseCosers(JSON.parse(stored));
+  assert.equal(sameCosers(a, back), true);
+  assert.deepEqual(back, a);
+});
+
+test('人物 photo 优先,同名不同账号不串图,名单/出演卡/详情取同一张', () => {
+  const events = [ev({ id: 'e1', coser: 'あぷ', profile: x('apu0u0'), photo: 'https://e.example/group.jpg', photoLabel: '合图' })];
+  const { all, places } = index(events, [withPhoto('あぷ', ['apcos__nya'], [], 'https://e.example/other.webp'), withPhoto('あぷ', ['apu0u0'], ['e1'], IMG, { photoLabel: 'L' })]);
+  const mine = [...all.values()].find((p) => p.events.length && p.name === 'あぷ')!;
+  const other = [...all.values()].find((p) => !p.events.length && p.name === 'あぷ')!;
+  assert.equal(portraitsFor(mine)[0].url, IMG);
+  assert.equal(portraitsFor(other)[0].url, 'https://e.example/other.webp');
+  assert.ok(!portraitsFor(mine).some((p) => p.url.includes('group')), '合图不当头像');
+  const cards = groupCasts(castItems(places, '', (e) => {
+    const key = profileKeyFor(places, e);
+    return key ? { key, photos: portraitsFor(all.get(key)!).map((p) => p.url) } : undefined;
+  }), 'az');
+  assert.equal(cards[0].photo, IMG);
+});
+
+test('无图条目不显示图:候选为空,出演卡不拿事件海报兜底', () => {
+  const { all, places } = index([ev({ id: 'e1', coser: 'N', photo: 'https://e.example/poster.jpg', photoLabel: '海报' })], [person('N', ['n_x'], ['e1'])]);
+  assert.deepEqual(portraitsFor(all.get('n')!), []);
+  const cards = groupCasts(castItems(places, '', (e) => ({ key: profileKeyFor(places, e), photos: [] })), 'az');
+  assert.equal(cards[0].photo, '');
+  assert.deepEqual(cards[0].photos, []);
+});
+
+test('内置名录:飴乃かれん 有示例 WebP,并关联原摊位', () => {
+  const d = parseCosers(cosersSnapshot);
+  const karen = d.people.find((p) => p.xAccounts.some((u) => u.toLowerCase().endsWith('/43___karen')))!;
+  assert.equal(karen.photo, IMG);
+  assert.ok(karen.appearanceEventIds.length > 0);
+  const photos = d.people.filter((p) => p.photo).length;
+  console.log(`头像 ${photos}/${d.people.length}`);
 });

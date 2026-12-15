@@ -11,7 +11,7 @@ import { Sides } from '../../components/Sides';
 import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, SessionFavorites, Tag } from '../../components/ui';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
-import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitFor, profileIndex } from '../../lib/profiles';
+import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitsFor, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
 import { useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -28,6 +28,7 @@ function CoserContent() {
   const { places } = useData();
   const { t } = useI18n();
   const [day, setDay] = useState('');
+  const [failedPhotos, setFailedPhotos] = useState<string[]>([]);
   const profile = profileIndex(places).all.get(key);
   const back = () => (router.canGoBack() ? router.back() : router.replace('/'));
 
@@ -47,7 +48,7 @@ function CoserContent() {
     );
 
   const accounts = accountsFor(profile);
-  const portrait = portraitFor(profile);
+  const portrait = portraitsFor(profile).find((x) => !failedPhotos.includes(x.url));
   const alternate = koreanName(profile.name) ? undefined : splitAliases(personMeta(profile.name)[1])[0];
   const nationality = nationalityOf(profile);
   const visible = profile.events.filter((a) => activeOn(a.event, day));
@@ -76,7 +77,7 @@ function CoserContent() {
 
         {portrait ? (
           <Card contentStyle={styles.gallery}>
-            <Photo url={portrait.url} caption={portrait.label} />
+            <Photo key={portrait.url} url={portrait.url} caption={portrait.label} onFail={() => setFailedPhotos((f) => [...f, portrait.url])} />
           </Card>
         ) : null}
 

@@ -1,19 +1,17 @@
-// 名单里的头像:整张图完整显示;没有图或没缓存时用名字首字。
+// 名单里的头像:整张图完整显示;候选图依次回退,都没有就只留空框(不放占位文字)。
 import { Image } from 'expo-image';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { size, theme } from '../theme';
-import { Txt } from './pixel';
+import { theme } from '../theme';
 
-export function Portrait({ url, name }: { url?: string; name: string }) {
-  const [failed, setFailed] = useState('');
+export function Portrait({ urls }: { urls: string[] }) {
+  const [failed, setFailed] = useState<string[]>([]);
+  const url = urls.find((u) => !failed.includes(u));
   return (
     <View style={styles.frame}>
-      {url && failed !== url ? (
-        <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="disk" recyclingKey={url} onError={() => setFailed(url)} />
-      ) : (
-        <Txt style={{ color: theme.sub, fontSize: size.title }}>{[...name][0]}</Txt>
-      )}
+      {url ? (
+        <Image source={url} style={StyleSheet.absoluteFill} contentFit="contain" cachePolicy="disk" recyclingKey={url} onError={() => setFailed((f) => [...f, url])} />
+      ) : null}
     </View>
   );
 }
