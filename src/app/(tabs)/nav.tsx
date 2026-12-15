@@ -1,8 +1,9 @@
 // 「当前位置」Tab:选场馆 → 标记自己的位置 → 选目的地 → 指南针箭头 + 大概距离;跨馆时先导到出口,再「切换场馆」继续。
 // 位置由用户自己标记,只存在这个页面的内存里;不用 GPS,不上报。逻辑在 lib/nav.ts,校准与连通表在 data/navCalibration.ts。
+// 点「开始前往」后按步数和指南针估算移动:逻辑在 lib/pdr.ts,参数在 data/pdrConfig.ts。
 import { useIsFocused, useLocalSearchParams } from 'expo-router';
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { AppState, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle as SvgCircle, G, Line, Path, Rect } from 'react-native-svg';
 import { FloorShapes } from '../../components/FloorMap';
@@ -11,12 +12,15 @@ import { Icon, PixelBox, PixelInput, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { MapStyleSwitch, RadarDial } from '../../components/Radar';
 import { type HeadingState, useHeading } from '../../components/useHeading';
+import { useWalkSensors } from '../../components/useWalkSensors';
 import { useMapStyle } from '../../state/mapStyle';
 import { Button, Card, IconButton, Segmented } from '../../components/ui';
 import { CALIBRATION } from '../../data/navCalibration';
+import { PDR } from '../../data/pdrConfig';
+import { type Hold, initialSession, needsRecalibration, sessionReduce, type Walk, type WalkAction } from '../../lib/pdr';
 import { CELL, DAYS3, type HallId, isCircleHall, loadDirectory, loadLookup, openOn } from '../../lib/lookup';
 import {
-  arrowAngle, bearingBetween, compass8, distanceBetween, distanceLabel, type Hop, initialNav, levelChange, navReduce, northUpMatrix, phaseOf, placeTarget, planHops,
+  arrowAngle, bearingBetween, compass8, distanceBetween, distanceLabel, type Hop, levelChange, northUpMatrix, phaseOf, placeTarget, planHops,
   type Point, searchTargets, type Target, toNorthUp, turnOf,
 } from '../../lib/nav';
 import { GATES } from '../../lib/route';
@@ -50,9 +54,24 @@ function NavContent() {
   const focused = useIsFocused();
   const { places } = useData();
   const { t, placeName } = useI18n();
-  const [state, dispatch] = useReducer(navReduce, initialNav);
+  const [state, dispatch] = useReducer(sessionReduce, initialSession);
   const phase = phaseOf(state);
-  const heading = useHeading(focused && (phase === 'idle' || phase === 'navigate'));
+  const walking = focused && phase === 'navigate' && state.walk.mode === 'running';
+  // 两套订阅不同时开:估算时朝向来自陀螺仪 + 指南针的融合值
+  const compass = useHeading(focused && (phase === 'idle' || phase === 'navigate') && !walking);
+  const onSteps = useCallback((count: number, bearing: number) => dispatch({ type: 'walkSteps', count, bearing }), []);
+  const sensors = useWalkSensors(walking, onSteps);
+  const heading = walking ? sensors.heading : compass;
+  // 离开这个 Tab 或 App 进后台:传感器会停,这段路没人记,所以转为暂停,由用户回来确认后再继续
+  useEffect(() => {
+    if (!focused) dispatch({ type: 'walkPause' });
+  }, [focused]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'background') dispatch({ type: 'walkPause' });
+    });
+    return () => sub.remove();
+  }, []);
   const hn = (h: HallId) => t.hallNames[h] ?? h;
 
   // 从展台详情页 / 地图展台面板点「带我去」跳过来
@@ -140,6 +159,9 @@ function NavContent() {
         ) : (
           <Navigate
             me={state.me!}
+            walk={state.walk}
+            hold={walking ? sensors.hold : null}
+            onWalk={dispatch}
             dest={state.dest!}
             destText={destText(state.dest!)}
             heading={heading}
@@ -287,6 +309,9 @@ function Locate({ hall, onLocate, onChangeHall }: { hall: HallId; onLocate: (p: 
 
 function Navigate(props: {
   me: Point;
+  walk: Walk;
+  hold: Hold | null;
+  onWalk: (a: WalkAction) => void;
   dest: Target;
   destText: string;
   heading: HeadingState;
@@ -296,16 +321,21 @@ function Navigate(props: {
   onChangeHall: () => void;
   onClear: () => void;
 }) {
-  const { me, dest, heading } = props;
+  const { me, dest, heading, walk } = props;
   const { t } = useI18n();
+  // 选路按用户标记的点算,箭头和距离按走出来的估算点算
+  const pos = useMemo<Point>(() => (walk.at ? { hall: me.hall, ...walk.at } : me), [me, walk.at]);
+  const estimating = walk.mode !== 'off';
   const hn = (h: HallId) => t.hallNames[h] ?? h;
   const hops = useMemo(() => planHops(me, dest.point!.hall), [me, dest]);
   const hop = hops?.[0];
   // 同馆指向目标,跨馆指向当前馆的出口;不连通时不画任何箭头
   const goal = hops === null ? null : (hop?.exit ?? dest.point!);
-  const bearing = goal ? bearingBetween(me.hall, me, goal) : null;
-  const meters = goal ? distanceBetween(me.hall, me, goal) : 0;
+  const bearing = goal ? bearingBetween(me.hall, pos, goal) : null;
+  const meters = goal ? distanceBetween(me.hall, pos, goal) : 0;
   const d = goal ? distanceLabel(me.hall, meters) : null;
+  const dText = !d ? '' : d.kind === 'near' ? t.navNear(d.m) : d.kind === 'about' ? t.navAbout(d.m) : t.navRange(d.from, d.to);
+  const nearby = estimating && meters <= PDR.nearbyM;
   const cal = CALIBRATION[me.hall];
   return (
     <>
@@ -322,16 +352,23 @@ function Navigate(props: {
       {goal && d ? (
         <>
           <Compass heading={heading} bearing={bearing} />
-          <Txt style={styles.distance}>{d.kind === 'near' ? t.navNear(d.m) : d.kind === 'about' ? t.navAbout(d.m) : t.navRange(d.from, d.to)}</Txt>
-          <Txt style={styles.turn}>
-            {bearing === null
-              ? t.navHere
-              : heading.status === 'on'
-                ? t.navTurn[turnOf(arrowAngle(bearing, heading.heading))]
-                : t.navDirection(t.navDirs[compass8(bearing)])}
-          </Txt>
+          {nearby ? (
+            <Txt style={styles.distance} accessibilityLiveRegion="polite">{hop ? t.navNearbyExit : t.navNearby}</Txt>
+          ) : (
+            <Txt style={styles.distance}>{estimating ? t.navLeft(dText) : dText}</Txt>
+          )}
+          {nearby && bearing === null ? null : (
+            <Txt style={styles.turn}>
+              {bearing === null
+                ? t.navHere
+                : heading.status === 'on'
+                  ? t.navTurn[turnOf(arrowAngle(bearing, heading.heading))]
+                  : t.navDirection(t.navDirs[compass8(bearing)])}
+            </Txt>
+          )}
+          <WalkPanel walk={walk} hold={props.hold} hall={me.hall} heading={heading} onWalk={props.onWalk} onRelocate={props.onRelocate} />
           <SensorNote heading={heading} />
-          <MiniMap hall={me.hall} me={me} goal={goal} goalLabel={hop ? t.navExit : t.navGoal} heading={heading} />
+          <MiniMap hall={me.hall} me={pos} goal={goal} goalLabel={hop ? t.navExit : t.navGoal} heading={heading} />
           <Txt style={styles.note}>{t.navStraight}</Txt>
           {cal.scale === 'low' ? <Txt style={styles.note}>{t.navLowScale}</Txt> : null}
           {cal.bearing === 'low' ? <Txt style={styles.note}>{t.navLowBearing}</Txt> : null}
@@ -354,6 +391,33 @@ function Navigate(props: {
         <Button label={t.navChangeDest} color={theme.card} style={{ flex: 1 }} onPress={props.onClear} />
       </View>
     </>
+  );
+}
+
+/** 「开始前往」与估算期间的状态、校准提示、暂停 / 结束。读不到指南针时只说明原因,页面保持原来的静态导航。 */
+function WalkPanel({ walk, hold, hall, heading, onWalk, onRelocate }: { walk: Walk; hold: Hold | null; hall: HallId; heading: HeadingState; onWalk: (a: WalkAction) => void; onRelocate: () => void }) {
+  const { t } = useI18n();
+  const box = useMemo(() => hallBox(hall, loadLookup().grid), [hall]);
+  if (walk.mode === 'off') {
+    if (heading.status === 'off') return <Txt style={[styles.note, { textAlign: 'center' }]}>{t.navWalkUnavailable}</Txt>;
+    return <Button label={t.navGo} color={theme.pink} disabled={heading.status !== 'on'} onPress={() => onWalk({ type: 'walkStart' })} />;
+  }
+  const paused = walk.mode === 'paused';
+  const warn = paused ? t.navWalkPaused : hold === 'posture' ? t.navHoldPosture : hold === 'sensor' ? t.navHoldSensor : null;
+  return (
+    <View style={{ gap: 8 }}>
+      {warn ? <Txt style={styles.warn} accessibilityLiveRegion="polite">{warn}</Txt> : <Txt style={[styles.note, { textAlign: 'center' }]}>{t.navWalkNote}</Txt>}
+      {needsRecalibration(walk, box) ? (
+        <Card>
+          <Txt style={{ color: theme.accent, lineHeight: 24 }} accessibilityLiveRegion="polite">{t.navRecalibrate}</Txt>
+          <Button label={t.navRecalibrateButton} icon="pin" onPress={onRelocate} />
+        </Card>
+      ) : null}
+      <View style={styles.row}>
+        <Button label={paused ? t.navResume : t.navPause} color={paused ? theme.pink : theme.card} style={{ flex: 1 }} onPress={() => onWalk({ type: paused ? 'walkStart' : 'walkPause' })} />
+        <Button label={t.navStopWalk} color={theme.card} style={{ flex: 1 }} onPress={() => onWalk({ type: 'walkEnd' })} />
+      </View>
+    </View>
   );
 }
 

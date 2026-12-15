@@ -44,7 +44,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "仅在「当前位置」页读取本机方向传感器,用于显示指南针和指向目的地的箭头,不上传。 / Used only on the Here tab to show a compass and an arrow to your destination; never uploaded. / 「現在地」タブでコンパスと目的地への矢印を表示するためだけに使い、送信しません。 / ‘현재 위치’ 탭에서 나침반과 목적지 화살표 표시에만 사용하며 업로드하지 않습니다."
+          "motionPermission": "仅在「当前位置」页读取本机运动与方向传感器,用于显示指南针、指向目的地的箭头,以及估算你走了多远,不上传。 / Used only on the Here tab to show a compass and an arrow to your destination and to estimate how far you have walked; never uploaded. / 「現在地」タブでのコンパス・目的地への矢印の表示と、歩いた距離の推定にだけ使い、送信しません。 / ‘현재 위치’ 탭에서 나침반과 목적지 화살표 표시, 걸은 거리 추정에만 사용하며 업로드하지 않습니다."
         }
       ],
       [
