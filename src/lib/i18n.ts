@@ -34,6 +34,7 @@ const zh = {
   // 列表
   sectionRoster: 'Coser 名单', sectionCast: '出演阵容', sectionCorp: (mode: 'az' | 'kana') => `企业展台 · ${mode === 'az' ? 'A–Z' : '五十音'}`, sectionOther: '公开拍摄区及其他',
   emptyRoster: '没有符合条件的 Coser', emptyList: '没有符合条件的结果\n换个日期或类型试试',
+  castShowAll: (n: number) => `展开全部 ${n} 条`, castCollapse: '收起',
   roleTba: '角色待公布', cosers: (n: number) => `COS ${n}人`, cosTba: 'COS待公布', eventBonus: '活动/特典',
   records: (n: number) => `${n} 项公开记录`, unverified: 'C109 待核实',
   openInMaps: (name: string) => `在 Google 地图中打开${name}`, catTap: '摸摸小猫', catLuck: '多点几下会有好运发生', gameTitle: '小猫快跑', gameStart: '点屏幕起跳,躲开障碍', gameJump: '跳跃', gamePaused: '已暂停,点屏幕继续', gameOver: '撞到啦', gameScore: (n: number) => `分数 ${n}`, gameBest: (n: number) => `最高分 ${n}`, gameAgain: '再来一局', gameExit: '退出', favorite: (name: string) => `收藏${name}`, unfavorite: (name: string) => `取消收藏${name}`,
@@ -178,6 +179,7 @@ const en: Strings = {
   kindBooth: 'Booth', kindArea: 'Area', kindCoser: 'Coser', kindRole: 'Role', unconfirmed: 'Attendance unconfirmed',
   sectionRoster: 'Cosplayers', sectionCast: 'Lineup', sectionCorp: (mode) => `Company booths · ${mode === 'az' ? 'A–Z' : 'Kana'}`, sectionOther: 'Photo areas & others',
   emptyRoster: 'No matching cosplayers', emptyList: 'Nothing matches\nTry another date or type',
+  castShowAll: (n) => `Show all ${n}`, castCollapse: 'Collapse',
   roleTba: 'Character TBA', cosers: (n) => `COS ×${n}`, cosTba: 'COS TBA', eventBonus: 'Event/Bonus',
   records: (n) => count(n, 'public record'), unverified: 'C109 unconfirmed',
   openInMaps: (name) => `Open ${name} in Google Maps`, catTap: 'Pet the cat', catLuck: 'Tap a few more times for good luck', gameTitle: 'Cat Dash', gameStart: 'Tap to jump over obstacles', gameJump: 'Jump', gamePaused: 'Paused. Tap to resume', gameOver: 'Bonk!', gameScore: (n) => `Score ${n}`, gameBest: (n) => `Best ${n}`, gameAgain: 'Play again', gameExit: 'Exit', favorite: (name) => `Save ${name}`, unfavorite: (name) => `Remove ${name}`,
@@ -307,6 +309,7 @@ const ja: Strings = {
   kindBooth: 'ブース', kindArea: 'エリア', kindCoser: 'レイヤー', kindRole: 'キャラ', unconfirmed: '出展未確認',
   sectionRoster: 'コスプレイヤー名簿', sectionCast: '出演者', sectionCorp: (mode) => `企業ブース · ${mode === 'az' ? 'A–Z' : '50音'}`, sectionOther: '撮影エリアほか',
   emptyRoster: '該当するレイヤーがいません', emptyList: '該当する結果がありません\n日付や種類を変えてみてください',
+  castShowAll: (n) => `全${n}件を表示`, castCollapse: '閉じる',
   roleTba: 'キャラ未発表', cosers: (n) => `COS ${n}人`, cosTba: 'COS未発表', eventBonus: '企画/特典',
   records: (n) => `公開情報 ${n}件`, unverified: 'C109 未確認',
   openInMaps: (name) => `${name}をGoogleマップで開く`, catTap: 'ネコをなでる', catLuck: '何回かタップすると、いいことがあるかも', gameTitle: 'ネコダッシュ', gameStart: 'タップでジャンプ。障害物をよけよう', gameJump: 'ジャンプ', gamePaused: '一時停止中。タップで再開', gameOver: 'ぶつかった!', gameScore: (n) => `スコア ${n}`, gameBest: (n) => `ハイスコア ${n}`, gameAgain: 'もう一回', gameExit: 'やめる', favorite: (name) => `${name}をお気に入りに追加`, unfavorite: (name) => `${name}をお気に入りから外す`,

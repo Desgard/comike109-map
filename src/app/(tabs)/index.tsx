@@ -11,7 +11,8 @@ import { PlaceCard } from '../../components/PlaceCard';
 import { PickerModal } from '../../components/PickerModal';
 import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
-import { type Content, type CoserRow, coserRows, type Region, zoneName } from '../../lib/model';
+import { type Content, type Region, zoneName } from '../../lib/model';
+import { type CastCard, type CastItem, castItems, groupByDate, groupCasts } from '../../lib/castCards';
 import { useLayout } from '../../lib/layout';
 import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
 import { displayPerson, personMeta, profileIndex, profileKeyFor } from '../../lib/profiles';
@@ -25,7 +26,7 @@ import { useI18n } from '../../state/lang';
 
 
 type View_ = 'places' | 'cosers' | 'roster';
-type Item = Place | CoserRow | RosterRow;
+type Item = Place | CastCard | RosterRow;
 
 export default function ListScreen() {
   return <Sides><ListContent /></Sides>;
@@ -52,16 +53,24 @@ function ListContent() {
   const query = useDeferredValue(filters.query);
 
   const visible = useMemo(() => filterPlaces(places, { ...filters, query }), [places, filters, query]);
+  // 出演:按 Coser 合并成一张卡。搜索/日期过滤的是条目,卡片按剩余条目重新聚合
   const rows = useMemo(() => {
-    const all = sortBy(coserRows(visible, filters.day), (r) => personKeys(r.name), sort.cos);
-    const q = fold(query);
-    if (!q) return all;
-    const hit = all.filter((r) => {
-      const [reading, aliases] = personMeta(r.name);
-      return rankSearch(q, searchTerms(r.name, reading, splitAliases(aliases), r.characters, r.place.name, r.place.booth));
+    const index = profileIndex(places);
+    const all = castItems(visible, filters.day, (e) => {
+      const key = profileKeyFor(places, e);
+      return key ? { key, name: index.all.get(key)?.name } : undefined;
     });
-    return hit.length ? hit : all;
-  }, [visible, filters.day, query, sort.cos]);
+    const q = fold(query);
+    let items = all;
+    if (q) {
+      const hit = all.filter((i) => {
+        const [reading, aliases] = personMeta(i.coser);
+        return rankSearch(q, searchTerms(i.coser, reading, splitAliases(aliases), [i.role, i.original], i.place.name, i.place.booth));
+      });
+      if (hit.length) items = hit;
+    }
+    return groupCasts(items, sort.cos);
+  }, [places, visible, filters.day, query, sort.cos]);
   const allProfiles = useMemo(() => [...profileIndex(places).all.values()], [places]);
   const [rosterFilter, setRosterFilter] = useState<RosterFilter>(emptyRoster);
   const [pickBooth, setPickBooth] = useState(false);
@@ -156,7 +165,7 @@ function ListContent() {
       </View>
       <SectionList<Item>
         sections={sections}
-        keyExtractor={(item) => ('profile' in item ? item.profile.key : 'key' in item ? item.key : item.id)}
+        keyExtractor={(item) => ('profile' in item ? item.profile.key : 'items' in item ? item.key : item.id)}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="handled"
         initialNumToRender={8}
@@ -228,7 +237,7 @@ function ListContent() {
           <Txt style={styles.section}>▶ {section.title} · {section.data.length}</Txt>
         )}
         renderItem={({ item }) =>
-          'profile' in item ? <ProfileCard profile={item.profile} rank={item.rank} lines={hourLines(item.profile, effective)} /> : 'key' in item ? <CoserCard row={item} /> : <PlaceCard place={item} day={filters.day} />
+          'profile' in item ? <ProfileCard profile={item.profile} rank={item.rank} lines={hourLines(item.profile, effective)} /> : 'items' in item ? <CoserCard card={item} day={filters.day} /> : <PlaceCard place={item} day={filters.day} />
         }
         ListEmptyComponent={<Empty text={view === 'roster' ? t.emptyRoster : t.emptyList} />}
       />
@@ -305,39 +314,51 @@ function Suggestions({ items, onPick, onClose }: { items: Suggestion[]; onPick: 
   );
 }
 
-function CoserCard({ row }: { row: CoserRow }) {
+const COLLAPSED = 3;
+
+function CoserCard({ card, day }: { card: CastCard; day: string }) {
   const router = useRouter();
   const openProfile = useOpenProfile();
-  const { places } = useData();
   const { t, lang, label, placeName } = useI18n();
-  const characters = lang === 'zh' ? row.characters : row.originals;
-  const key = profileKeyFor(places, { id: row.place.entries.find((e) => e.coser === row.name)?.id, coser: row.name });
+  const [open, setOpen] = useState(false);
+  const shown = open ? card.items : card.items.slice(0, COLLAPSED);
+  const key = card.profileKey;
+  const goPlace = (item: CastItem) => router.push({ pathname: '/place/[id]', params: { id: item.place.id, day } });
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={() => router.push({ pathname: '/place/[id]', params: { id: row.place.id } })}
-      style={styles.coserWrap}
-    >
-      <PixelBox shadow contentStyle={styles.coser}>
-        {/* 点头像或名字进资料页,点卡片其余部分进展台 */}
-        <Pressable accessibilityRole="link" accessibilityLabel={t.profileOf(row.name)} onPress={() => key && openProfile(key)}>
-          <Portrait url={row.photo} name={row.name} />
-        </Pressable>
-        <View style={{ flex: 1, gap: 5 }}>
-          <Pressable accessibilityRole="link" hitSlop={6} style={{ alignSelf: 'flex-start' }} onPress={() => key && openProfile(key)}>
-            <Txt style={{ fontSize: size.large, color: theme.accent }}>{displayPerson(row.name)} ›</Txt>
+    <View style={styles.coserWrap}>
+      <PixelBox shadow contentStyle={styles.coserBox}>
+        <View style={styles.coser}>
+          {/* 点头像或名字进资料页 */}
+          <Pressable accessibilityRole="link" accessibilityLabel={t.profileOf(card.name)} onPress={() => key && openProfile(key)}>
+            <Portrait url={card.photo} name={card.name} />
           </Pressable>
-          <Txt style={styles.meta} numberOfLines={1}>{characters.join(t.sep) || t.roleTba}</Txt>
-          <Txt style={[styles.meta, { color: hallColor(row.place.hall) }]} numberOfLines={1}>
-            {label(zoneName(row.place.hall))}{row.place.booth ? ` #${row.place.booth}` : ''} · {placeName(row.place)}
-          </Txt>
-          <Txt style={styles.meta} numberOfLines={2}>
-            {row.slots.length ? row.slots.map((s) => '12/' + s).join(' · ') : row.dates.length ? row.dates.map((d) => '12/' + d).join(t.sep) : t.dateTba}
-          </Txt>
+          <Pressable accessibilityRole="link" hitSlop={6} style={{ flex: 1, alignSelf: 'center' }} onPress={() => key && openProfile(key)}>
+            <Txt style={{ fontSize: size.large, color: theme.accent }}>{displayPerson(card.name)} ›</Txt>
+          </Pressable>
+          {key ? <CoserFavoriteButton coser={{ key, name: card.name }} /> : null}
         </View>
-        {key ? <CoserFavoriteButton coser={{ key, name: row.name }} /> : null}
+        {groupByDate(shown).map((g) => (
+          <View key={g.date || 'tba'} style={{ gap: 4 }}>
+            <Txt style={styles.dateHead}>▸ {g.date ? `12/${g.date}` : t.dateTba}</Txt>
+            {g.items.map((item) => (
+              <Pressable key={item.key} accessibilityRole="button" onPress={() => goPlace(item)} style={({ pressed }) => [styles.castItem, pressed && { backgroundColor: theme.sunken }]}>
+                <Txt style={[styles.meta, { color: hallColor(item.place.hall) }]} numberOfLines={1}>
+                  {label(zoneName(item.place.hall))}{item.place.booth ? ` #${item.place.booth}` : ''} · {placeName(item.place)}
+                </Txt>
+                <Txt style={styles.meta} numberOfLines={2}>
+                  {(lang === 'zh' ? item.role : item.original) || t.roleTba}{item.times.length ? ` · ${item.times.join(' · ')}` : ''}
+                </Txt>
+              </Pressable>
+            ))}
+          </View>
+        ))}
+        {card.items.length > COLLAPSED ? (
+          <Pressable accessibilityRole="button" hitSlop={6} onPress={() => setOpen((o) => !o)} style={styles.more}>
+            <Txt style={{ color: theme.accent, fontSize: size.small }}>{open ? `▲ ${t.castCollapse}` : `▼ ${t.castShowAll(card.items.length)}`}</Txt>
+          </Pressable>
+        ) : null}
       </PixelBox>
-    </Pressable>
+    </View>
   );
 }
 
@@ -357,6 +378,10 @@ const styles = StyleSheet.create({
   kind: { color: theme.cos, fontSize: size.small, width: 56 },
   section: { color: theme.sub, backgroundColor: theme.bg, paddingHorizontal: 16, paddingTop: 10, paddingBottom: 6 },
   coserWrap: { marginLeft: 14, marginRight: 11, marginBottom: 7 },
-  coser: { flexDirection: 'row', gap: 10, padding: 8, alignItems: 'center' },
+  coserBox: { padding: 8, gap: 6 },
+  coser: { flexDirection: 'row', gap: 10, alignItems: 'center' },
+  dateHead: { color: theme.cos, fontSize: size.small },
+  castItem: { gap: 2, paddingVertical: 4, paddingLeft: 8, borderLeftWidth: 2, borderLeftColor: theme.sunken },
+  more: { alignSelf: 'center', paddingVertical: 4, paddingHorizontal: 10, borderWidth: 2, borderColor: theme.sunken },
   meta: { color: theme.sub, fontSize: size.small },
 });
