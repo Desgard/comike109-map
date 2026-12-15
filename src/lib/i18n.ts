@@ -7,6 +7,9 @@ export type Lang = 'zh' | 'en' | 'ja';
 export const LANGS: [Lang, string][] = [['zh', '中文'], ['en', 'English'], ['ja', '日本語']];
 
 /** 系统语言代码(如 zh-Hans-JP、ja_JP)→ 界面语言;中、日以外用英文 */
+/** 本机存的语言值 → Lang;不认识的返回 undefined */
+export const parseLang = (saved: string | null | undefined): Lang | undefined => LANGS.find(([code]) => code === saved)?.[0];
+
 export const detectLang = (locale: string | undefined): Lang => (/^zh\b|^zh_/i.test(locale ?? '') ? 'zh' : /^ja\b|^ja_/i.test(locale ?? '') ? 'ja' : 'en');
 
 const count = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;

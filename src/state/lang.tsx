@@ -2,7 +2,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useContext, useEffect, useMemo, useState } from 'react';
 import { I18nManager, Platform, Settings } from 'react-native';
-import { detectLang, type I18n, type Lang, makeI18n } from '../lib/i18n';
+import { detectLang, type I18n, type Lang, makeI18n, parseLang } from '../lib/i18n';
 
 const KEY = 'lang.v1';
 
@@ -21,7 +21,10 @@ export function LangProvider({ children }: { children: ReactNode }) {
   const [lang, set] = useState<Lang>(systemLang);
   useEffect(() => {
     AsyncStorage.getItem(KEY)
-      .then((saved) => (saved === 'zh' || saved === 'en' || saved === 'ja') && set(saved))
+      .then((saved) => {
+        const l = parseLang(saved);
+        if (l) set(l);
+      })
       .catch(() => {});
   }, []);
   const value = useMemo(

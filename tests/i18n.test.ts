@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import snapshot from '../src/data/snapshot.json';
-import { detectLang, fixedLabel, placeName, STRINGS, timingText } from '../src/lib/i18n';
+import { detectLang, fixedLabel, LANGS, parseLang, placeName, STRINGS, timingText } from '../src/lib/i18n';
 import { buildPlaces, parseDataset, zoneName } from '../src/lib/model';
 import { site } from '../src/lib/site';
 
@@ -45,4 +45,11 @@ test('英文词条里不混中文', () => {
     typeof v === 'function' ? [String((v as (...a: unknown[]) => unknown)('1', 2))] : typeof v === 'object' ? Object.values(v).map(String) : [v],
   );
   for (const s of texts) assert.doesNotMatch(s, /\p{Script=Han}/u, s);
+});
+
+test('语言列表:每项用自己的语言名,存储值只认列表里的代码', () => {
+  assert.deepEqual(LANGS.map(([, name]) => name).slice(0, 3), ['中文', 'English', '日本語']);
+  for (const [code] of LANGS) assert.equal(parseLang(code), code);
+  assert.equal(parseLang('xx'), undefined);
+  assert.equal(parseLang(null), undefined);
 });

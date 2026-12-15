@@ -14,7 +14,7 @@ import { VersionCard } from '../../components/Update';
 import { site } from '../../lib/site';
 import { formatJst, useData } from '../../state/data';
 import { size, theme } from '../../theme';
-import { type Lang, LANGS } from '../../lib/i18n';
+import { LANGS } from '../../lib/i18n';
 import { useI18n } from '../../state/lang';
 import { useConsent } from '../../state/telemetry';
 import { CONTACT_EMAIL, ISSUES_URL, PRIVACY_URL, VENUE_MAP_URL } from '../../lib/links';
@@ -27,10 +27,11 @@ function InfoContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const { data, origin, checkedAt, offline, refreshing, refresh } = useData();
-  const { t, lang, setLang, label: fixed } = useI18n();
+  const { t, lang, label: fixed } = useI18n();
   // 记数字不记文字,切语言后跟着变
   const [download, setDownload] = useState<{ done: number; ok?: number } | null>(null);
 
+  const langName = LANGS.find(([code]) => code === lang)![1];
   const { consent, setConsent } = useConsent();
 
   const images = [
@@ -62,10 +63,16 @@ function InfoContent() {
     <ScrollView style={{ backgroundColor: theme.bg }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
       <Txt style={styles.title}>{t.infoTitle}</Txt>
 
-      <Card>
-        <Txt style={styles.heading}>{lang === 'en' ? t.language : `${t.language} / Language`}</Txt>
-        <Segmented<Lang> value={lang} onChange={setLang} options={LANGS.map(([value, label]) => ({ value, label }))} />
-      </Card>
+      <Pressable accessibilityRole="button" accessibilityLabel={`${t.language}: ${langName}`} onPress={() => router.push('/language')}>
+        {({ pressed }) => (
+          <PixelBox shadow={!pressed} contentStyle={styles.langRow}>
+            <Txt style={styles.heading}>{lang === 'en' ? t.language : `${t.language} / Language`}</Txt>
+            <View style={{ flex: 1 }} />
+            <Txt style={{ color: theme.sub }}>{langName}</Txt>
+            <Txt style={{ color: theme.sub }}>›</Txt>
+          </PixelBox>
+        )}
+      </Pressable>
 
       <Card contentStyle={styles.hero}>
         <CatEgg />
@@ -151,6 +158,7 @@ function InfoContent() {
 }
 
 const styles = StyleSheet.create({
+  langRow: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 12, minHeight: 52 },
   content: { paddingLeft: 14, paddingRight: 11, gap: 8, paddingBottom: 32 },
   title: { fontSize: size.title, paddingBottom: 4 },
   hero: { flexDirection: 'row', alignItems: 'center', gap: 12 },
