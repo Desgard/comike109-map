@@ -94,7 +94,7 @@ const zh = {
   disclaimer: '非官方应用,与 Comic Market 准备会及各参展方无关。资料整理自公开公告,可能有误或过期,以官方公告和现场指引为准。图片版权归原权利人所有。\n字体:缝合像素字体 Fusion Pixel Font(SIL OFL 1.1)。',
   privacyTitle: '使用数据与隐私', privacy: '如果你同意,应用会把匿名的崩溃报告和使用统计(打开了哪类页面、使用时长、设备型号、系统版本、语言、大致地区、随机生成的标识)发给 Google Firebase,用来改进应用。不收集广告 ID、搜索内容和收藏内容。\n日历权限仅用于把你选择的演出时段写入你的系统日历,全程在本机完成,不上传任何日历数据。',
   consentTitle: '帮忙改进应用?', consentHint: '默认不收集。不同意也能使用全部功能,之后可以在「资料」页更改。', consentAllow: '同意发送', consentDeny: '不同意',
-  shareData: '发送崩溃报告和使用统计', switchOn: '开启', switchOff: '关闭', privacyPolicy: '隐私政策', contact: '联系方式', reportIssue: 'GitHub Issues',
+  shareData: '发送崩溃报告和使用统计', switchOn: '开启', switchOff: '关闭', privacyPolicy: '隐私政策',
   // 应用内更新
   // 添加至系统日历
   calAdd: '添加至日历', calAddN: (n: number) => `添加至日历 · ${n} 个时段`, calAddedAll: '已添加至日历', calAddedSome: (done: number, total: number) => `已添加 ${done}/${total} 个时段`, calAddRest: (n: number) => `添加其余 ${n} 个时段`,
@@ -234,7 +234,7 @@ const en: Strings = {
   disclaimer: 'Unofficial app, not affiliated with the Comic Market Preparations Committee or exhibitors. Compiled from public announcements; may be wrong or outdated. Official notices and on-site guidance take priority. Images belong to their owners.\nFont: Fusion Pixel Font (SIL OFL 1.1).',
   privacyTitle: 'Data & privacy', privacy: 'If you agree, the app sends anonymous crash reports and usage statistics (kinds of screens opened, time spent, device model, OS version, language, approximate region, a random identifier) to Google Firebase to help improve it. No advertising ID, search text or saved items are collected.\nCalendar access is used only to save the show times you choose into your own calendar; this happens entirely on your device and no calendar data is uploaded.',
   consentTitle: 'Help improve the app?', consentHint: 'Nothing is collected by default. Everything works if you decline, and you can change this later under Info.', consentAllow: 'Allow', consentDeny: 'Don’t allow',
-  shareData: 'Send crash reports and usage statistics', switchOn: 'On', switchOff: 'Off', privacyPolicy: 'Privacy policy', contact: 'Contact', reportIssue: 'GitHub Issues',
+  shareData: 'Send crash reports and usage statistics', switchOn: 'On', switchOff: 'Off', privacyPolicy: 'Privacy policy',
   // Add to system calendar
   calAdd: 'Add to calendar', calAddN: (n) => `Add to calendar · ${count(n, 'slot')}`, calAddedAll: 'Added to calendar', calAddedSome: (done, total) => `${done}/${total} slots added`, calAddRest: (n) => `Add the other ${count(n, 'slot')}`,
   calRemove: 'Remove from calendar', calReminder: 'Remind me', calMinutes: (n) => `${n} min before`, calHint: 'Saved to your system calendar, in Japan time.',
@@ -367,7 +367,7 @@ const ja: Strings = {
   disclaimer: '非公式アプリです。コミックマーケット準備会および出展者とは関係ありません。公開告知をもとにしており、誤りや古い情報を含むことがあります。公式発表と現地の案内を優先してください。画像の権利は各権利者に帰属します。\nフォント:Fusion Pixel Font(SIL OFL 1.1)。',
   privacyTitle: 'データとプライバシー', privacy: '同意いただいた場合、匿名のクラッシュレポートと利用状況(開いた画面の種類、利用時間、機種、OSのバージョン、言語、おおよその地域、ランダムな識別子)を Google Firebase に送信し、アプリの改善に使います。広告ID、検索内容、お気に入りの内容は収集しません。\nカレンダーの権限は、選んだ出演時間をお使いのカレンダーに保存するためだけに使い、処理は端末内で完結し、カレンダーのデータは送信しません。',
   consentTitle: '改善にご協力いただけますか?', consentHint: '初期状態では何も収集しません。同意しなくてもすべての機能が使えます。あとから「情報」で変更できます。', consentAllow: '同意する', consentDeny: '同意しない',
-  shareData: 'クラッシュレポートと利用状況を送信', switchOn: 'オン', switchOff: 'オフ', privacyPolicy: 'プライバシーポリシー', contact: 'お問い合わせ', reportIssue: 'GitHub Issues',
+  shareData: 'クラッシュレポートと利用状況を送信', switchOn: 'オン', switchOff: 'オフ', privacyPolicy: 'プライバシーポリシー',
   // システムカレンダーに追加
   calAdd: 'カレンダーに追加', calAddN: (n) => `カレンダーに追加 · ${n}枠`, calAddedAll: 'カレンダーに追加済み', calAddedSome: (done, total) => `${done}/${total}枠を追加済み`, calAddRest: (n) => `残り${n}枠を追加`,
   calRemove: 'カレンダーから削除', calReminder: '通知', calMinutes: (n) => `${n}分前`, calHint: 'お使いのカレンダーに日本時間で保存します。',
@@ -500,7 +500,7 @@ const ko: Strings = {
   disclaimer: '비공식 앱이에요. 코미케 준비회 및 참가자와는 관계가 없어요. 공개된 공지를 바탕으로 하므로 오류나 오래된 정보가 있을 수 있어요. 공식 발표와 현장 안내를 우선해 주세요. 이미지의 권리는 각 권리자에게 있어요.\n폰트: Fusion Pixel Font(SIL OFL 1.1).',
   privacyTitle: '데이터 및 개인정보', privacy: '동의하시면 익명의 충돌 보고서와 이용 통계(열어 본 화면 종류, 이용 시간, 기기 모델, OS 버전, 언어, 대략적인 지역, 무작위 식별자)를 Google Firebase로 전송해 앱 개선에 사용해요. 광고 ID, 검색어, 즐겨찾기 내용은 수집하지 않아요.\n캘린더 권한은 선택한 출연 시간을 내 캘린더에 저장하는 용도로만 사용하며, 처리는 기기 안에서만 이루어지고 캘린더 데이터는 업로드하지 않아요.',
   consentTitle: '앱 개선에 협조해 주시겠어요?', consentHint: '기본 상태에서는 아무것도 수집하지 않아요. 동의하지 않아도 모든 기능을 사용할 수 있어요. 나중에 "정보"에서 변경할 수 있어요.', consentAllow: '동의', consentDeny: '동의 안 함',
-  shareData: '충돌 보고서 및 이용 통계 전송', switchOn: '켜짐', switchOff: '꺼짐', privacyPolicy: '개인정보 처리방침', contact: '문의', reportIssue: 'GitHub Issues',
+  shareData: '충돌 보고서 및 이용 통계 전송', switchOn: '켜짐', switchOff: '꺼짐', privacyPolicy: '개인정보 처리방침',
   // 시스템 캘린더에 추가
   calAdd: '캘린더에 추가', calAddN: (n) => `캘린더에 추가 · ${n}건`, calAddedAll: '캘린더에 추가됨', calAddedSome: (done, total) => `${total}건 중 ${done}건 추가됨`, calAddRest: (n) => `나머지 ${n}건 추가`,
   calRemove: '캘린더에서 삭제', calReminder: '알림', calMinutes: (n) => `${n}분 전`, calHint: '내 캘린더에 일본 시간으로 저장해요.',

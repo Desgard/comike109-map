@@ -9,18 +9,32 @@ import { PixelBox, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { AuthorAvatar } from '../../components/AuthorAvatar';
 import { AUTHORS } from '../../lib/authors';
-import { Button, Card, LinkButton, openUrl, Segmented } from '../../components/ui';
+import { Button, Card, LinkButton, openUrl } from '../../components/ui';
 import { VersionCard } from '../../components/Update';
 import { site } from '../../lib/site';
 import { formatJst, useData } from '../../state/data';
 import { size, theme } from '../../theme';
 import { LANGS } from '../../lib/i18n';
 import { useI18n } from '../../state/lang';
-import { useConsent } from '../../state/telemetry';
-import { CONTACT_EMAIL, ISSUES_URL, PRIVACY_URL, VENUE_MAP_URL } from '../../lib/links';
+import { VENUE_MAP_URL } from '../../lib/links';
 
 export default function InfoScreen() {
   return <Sides><InfoContent /></Sides>;
+}
+
+function NavCard({ title, value, label, onPress }: { title: string; value?: string; label: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress}>
+      {({ pressed }) => (
+        <PixelBox shadow={!pressed} contentStyle={styles.langRow}>
+          <Txt style={[styles.heading, { flexShrink: 1 }]}>{title}</Txt>
+          <View style={{ flex: 1 }} />
+          {value ? <Txt style={{ color: theme.sub }}>{value}</Txt> : null}
+          <Txt style={{ color: theme.sub }}>›</Txt>
+        </PixelBox>
+      )}
+    </Pressable>
+  );
 }
 
 function InfoContent() {
@@ -32,8 +46,6 @@ function InfoContent() {
   const [download, setDownload] = useState<{ done: number; ok?: number } | null>(null);
 
   const langName = LANGS.find(([code]) => code === lang)![1];
-  const { consent, setConsent } = useConsent();
-
   const images = [
     ...new Set([
       ...data.events.flatMap((e) => [e.photo, e.characterImage]),
@@ -63,16 +75,7 @@ function InfoContent() {
     <ScrollView style={{ backgroundColor: theme.bg }} contentContainerStyle={[styles.content, { paddingTop: insets.top + 8 }]}>
       <Txt style={styles.title}>{t.infoTitle}</Txt>
 
-      <Pressable accessibilityRole="button" accessibilityLabel={`${t.language}: ${langName}`} onPress={() => router.push('/language')}>
-        {({ pressed }) => (
-          <PixelBox shadow={!pressed} contentStyle={styles.langRow}>
-            <Txt style={styles.heading}>{lang === 'en' ? t.language : `${t.language} / Language`}</Txt>
-            <View style={{ flex: 1 }} />
-            <Txt style={{ color: theme.sub }}>{langName}</Txt>
-            <Txt style={{ color: theme.sub }}>›</Txt>
-          </PixelBox>
-        )}
-      </Pressable>
+      <NavCard title={lang === 'en' ? t.language : `${t.language} / Language`} value={langName} label={`${t.language}: ${langName}`} onPress={() => router.push('/language')} />
 
       <Card contentStyle={styles.hero}>
         <CatEgg />
@@ -108,27 +111,7 @@ function InfoContent() {
 
       <VersionCard />
 
-      <Card>
-        <Txt style={styles.heading}>{t.privacyTitle}</Txt>
-        <Txt style={styles.body}>{t.privacy}</Txt>
-        <Txt>{t.shareData}</Txt>
-        <Segmented<'on' | 'off'>
-          value={consent ? 'on' : 'off'}
-          onChange={(v) => setConsent(v === 'on')}
-          options={[{ value: 'off', label: t.switchOff }, { value: 'on', label: t.switchOn }]}
-        />
-        <View style={styles.links}>
-          <LinkButton label={t.privacyPolicy} url={PRIVACY_URL} />
-        </View>
-      </Card>
-
-      <Card>
-        <Txt style={styles.heading}>{t.contact}</Txt>
-        <View style={styles.links}>
-          <LinkButton label={CONTACT_EMAIL} url={`mailto:${CONTACT_EMAIL}`} />
-          <LinkButton label={t.reportIssue} url={ISSUES_URL} />
-        </View>
-      </Card>
+      <NavCard title={t.privacyTitle} label={t.privacyTitle} onPress={() => router.push('/privacy')} />
 
       <Card>
         <Txt style={styles.heading}>{t.aboutAuthors}</Txt>
