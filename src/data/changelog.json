@@ -1,40 +1,47 @@
 [
   {
     "version": "1.9.0",
-    "date": "",
-    "draft": true,
+    "date": "2026-12-16",
     "notes": {
       "zh": [
-        "展台和出演默认按热门排序",
-        "「检查更新」支持 iOS 和内容在线更新",
-        "新增「更新历史」",
-        "首页新增「摊位」列表,可按日期、馆搜索并收藏",
-        "「当前位置」点「开始前往」后,按步子和指南针估算还要往哪走、大概还剩多少米",
-        "首页头部改版:日期和分类改为标题行里的下拉按钮"
+        "展台和出演默认按热门排序:展台看 Coser 人数,出演看 X 粉丝数",
+        "首页新增「摊位」列表,可按日期、馆筛选,搜索并收藏",
+        "首页日期和分类改为标题栏里的两个下拉按钮,星期显示为 火曜/水曜/木曜",
+        "新增「当前位置」Tab:选馆、标出位置,用指南针箭头指向目的地并显示大概距离,跨馆也能指路",
+        "点「开始前往」后按步子和指南针估算步行距离;方向与距离均为估算,仅供参考",
+        "「当前位置」里可切换「多拉贡雷达图」显示风格",
+        "「检查更新」支持 iOS 和 Android,并新增「更新历史」页",
+        "支持热更新:部分更新可在 App 内下载,不用重装"
       ],
       "en": [
-        "Booths and appearances are sorted by popularity by default",
-        "“Check for updates” now works on iOS and finds online content updates",
-        "New “Update history” page",
+        "Booths and appearances are sorted by popularity by default: booths by number of Cosers, appearances by X followers",
         "New “Spaces” list on the home screen, with date and hall filters, search and favorites",
-        "Tap “Start walking” on the Here tab for an estimate of which way to go and roughly how far is left, based on your steps and the compass",
-        "Compact home header: date and category are now dropdown buttons next to the title"
+        "Date and category are now two dropdown buttons in the home title bar",
+        "New “Here” tab: pick your hall, mark your spot and follow a compass arrow with a rough distance, including directions across halls",
+        "Tap “Start walking” to estimate how far you have walked from your steps and the compass; directions and distances are estimates only",
+        "Optional “Doragon Radar” display style on the Here tab",
+        "“Check for updates” works on iOS and Android, plus a new “Update history” page",
+        "Over-the-air updates: some updates download in the app, no reinstall needed"
       ],
       "ja": [
-        "ブースと出演は人気順が初期表示に",
-        "「アップデートを確認」が iOS とオンラインのコンテンツ更新に対応",
-        "「更新履歴」を追加",
+        "ブースと出演は人気順が初期表示に(ブースは Coser 人数、出演は X のフォロワー数)",
         "ホームに「スペース」一覧を追加(日付・ホール絞り込み、検索、お気に入り)",
-        "「現在地」で「歩き始める」を押すと、歩数とコンパスから進む方向とおおよその残り距離を推定",
-        "ホーム上部を整理:日付とカテゴリはタイトル横のドロップダウンに"
+        "日付とカテゴリはタイトルバーの2つのドロップダウンに。曜日は 火曜/水曜/木曜 表記に",
+        "「現在地」タブを追加:ホールと位置を登録すると、コンパスの矢印とおおよその距離で案内(ホールをまたぐ案内も)",
+        "「歩き始める」で歩数とコンパスから歩いた距離を推定。方向と距離はあくまで目安です",
+        "「現在地」タブで表示スタイル「ドラゴンマップ」を選べるように",
+        "「アップデートを確認」が iOS と Android に対応。「更新履歴」ページも追加",
+        "アプリ内のオンライン更新に対応。一部の更新は再インストール不要に"
       ],
       "ko": [
-        "부스와 출연은 기본으로 인기순 정렬",
-        "「업데이트 확인」이 iOS와 온라인 콘텐츠 업데이트를 지원",
-        "「업데이트 내역」 추가",
+        "부스와 출연은 기본으로 인기순 정렬 (부스는 Coser 인원수, 출연은 X 팔로워 수)",
         "홈에 「스페이스」 목록 추가 (날짜·홀 필터, 검색, 즐겨찾기)",
-        "「현재 위치」에서 「출발하기」를 누르면 걸음과 나침반으로 갈 방향과 대략 남은 거리를 추정",
-        "홈 상단 개편: 날짜와 분류를 제목 옆 드롭다운 버튼으로"
+        "날짜와 분류를 제목 줄의 드롭다운 버튼 두 개로 변경",
+        "「현재 위치」 탭 추가: 홀과 위치를 표시하면 나침반 화살표와 대략적인 거리로 안내 (다른 홀까지도)",
+        "「출발하기」를 누르면 걸음과 나침반으로 걸은 거리를 추정. 방향과 거리는 모두 추정치예요",
+        "「현재 위치」 탭에서 「도라곤 레이더」 화면 스타일 선택 가능",
+        "「업데이트 확인」이 iOS와 Android를 지원하고, 「업데이트 내역」 페이지 추가",
+        "온라인 업데이트 지원: 일부 업데이트는 재설치 없이 앱에서 받기"
       ]
     }
   },

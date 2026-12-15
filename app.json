@@ -2,7 +2,7 @@
   "expo": {
     "name": "コ咪ケ109",
     "slug": "c109-map",
-    "version": "1.8.5",
+    "version": "1.9.0",
     "orientation": "portrait",
     "platforms": [
       "ios",
@@ -13,7 +13,7 @@
     "ios": {
       "bundleIdentifier": "com.c109map.app",
       "supportsTablet": false,
-      "buildNumber": "8",
+      "buildNumber": "9",
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       }
@@ -29,7 +29,7 @@
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
-      "versionCode": 17,
+      "versionCode": 18,
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID",
         "android.permission.ACTIVITY_RECOGNITION",
