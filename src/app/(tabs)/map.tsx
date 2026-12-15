@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -29,6 +29,7 @@ export default function MapScreen() {
 function MapContent() {
   const insets = useSafeAreaInsets();
   const { wide } = useLayout();
+  const router = useRouter();
   const { focus, at } = useLocalSearchParams<{ focus?: string; at?: string }>();
   const { places, data } = useData();
   const { ids } = useFavorites();
@@ -85,6 +86,11 @@ function MapContent() {
     return m && !m.dim && (m.feature !== 'plain' || m.gift) && site.officialPositions[p.booth]?.[0] === floor;
   }).length;
 
+  const lookupLink = (
+    <Pressable accessibilityRole="button" onPress={() => router.push('/lookup')} style={styles.lookupLink}>
+      <Txt style={{ color: theme.accent }}>{t.lookupOpen}</Txt>
+    </Pressable>
+  );
   const tabs = (
     <Segmented<FloorKey | 'areas' | 'circle'>
       value={mode === 'floor' ? floor : mode}
@@ -104,7 +110,7 @@ function MapContent() {
   if (mode !== 'floor') {
     return (
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 4 }}>
-        <View style={styles.bar}>{tabs}</View>
+        <View style={styles.bar}>{tabs}{lookupLink}</View>
         {mode === 'circle' ? <CircleMap /> : <PhotoAreas />}
       </View>
     );
@@ -117,6 +123,7 @@ function MapContent() {
         <>
           <View style={styles.bar}>
             {tabs}
+            {lookupLink}
             <DayPicker day={filters.day} onChange={(day) => setFilters({ day })} />
           </View>
           <Chips value={filters.content} options={contents} onChange={(content) => setFilters({ content })} />
@@ -162,5 +169,6 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderWidth: 1, borderColor: theme.ink },
   small: { color: theme.sub, fontSize: size.small },
   filtering: { marginHorizontal: 14, marginTop: 6, padding: 7, backgroundColor: theme.card, borderWidth: 2, borderColor: theme.ink },
+  lookupLink: { alignSelf: 'flex-end' },
   footnote: { paddingHorizontal: 12, paddingVertical: 7 },
 });

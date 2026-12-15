@@ -43,6 +43,7 @@
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "data:update": "node scripts/extract.mjs",
+    "data:lookup": "node scripts/extract-lookup.mjs",
     "apk": "scripts/build-apk.sh",
     "ipa": "scripts/archive-ios.sh"
   },

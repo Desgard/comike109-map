@@ -156,7 +156,7 @@ export function FloorMap({ floor, marks, selected, focusToken, covered, onSelect
   );
 }
 
-const FloorShapes = memo(function FloorShapes({ floor }: { floor: FloorKey }) {
+export const FloorShapes = memo(function FloorShapes({ floor }: { floor: FloorKey }) {
   return (
     <G>
       <Defs>

@@ -9,6 +9,7 @@ import { ProfileCard } from '../../components/ProfileCard';
 import { Card, CoserFavoriteButton, DayPicker, Empty } from '../../components/ui';
 import { activeOn, agenda, isActiveState, zoneName } from '../../lib/model';
 import { publishedOrder } from '../../lib/notes';
+import { parseSpaceId } from '../../lib/lookup';
 import { displayPerson, profileIndex } from '../../lib/profiles';
 import type { EventRecord, Place } from '../../lib/types';
 import { useData } from '../../state/data';
@@ -29,6 +30,9 @@ function FavoritesContent() {
   const profiles = profileIndex(places).all;
   const [day, setDay] = useState('29');
   const all = places.filter((p) => ids.has(p.id));
+  // 摊位查询里收藏的同人桌位:按日列出,点开回到查询页对应位置
+  const spaces = [...ids].map(parseSpaceId).filter((s): s is NonNullable<typeof s> => !!s && (!day || s.day === day)).sort((a, b) => a.day.localeCompare(b.day) || a.booth.localeCompare(b.booth, 'ja'));
+  const hasSpaces = [...ids].some((id) => parseSpaceId(id));
   const list = all.filter((p) => p.entries.some((e) => activeOn(e, day)));
   const items = day ? agenda(all, day) : [];
   // 收藏的展台和 Coser 里,已公布出场顺序、但还没有具体时段的
@@ -50,13 +54,13 @@ function FavoritesContent() {
   return (
     <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top }}>
       <Txt style={styles.title}>{t.favoritesTitle}</Txt>
-      {all.length ? (
+      {all.length || hasSpaces ? (
         <View style={{ paddingHorizontal: 14, paddingBottom: 8 }}>
           <DayPicker day={day} onChange={setDay} />
         </View>
       ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
-        {!all.length && !cosers.length ? (
+        {!all.length && !cosers.length && !hasSpaces ? (
           <Empty text={t.favoritesEmpty} />
         ) : null}
         {all.length ? (
@@ -98,6 +102,17 @@ function FavoritesContent() {
             {list.map((p) => <PlaceCard key={p.id} place={p} day={day} />)}
           </>
         ) : null}
+        {spaces.length ? (
+          <>
+            <Txt style={styles.section}>▶ {t.favSpaces} · {spaces.length}</Txt>
+            {spaces.map((s) => (
+              <Pressable key={`${s.day}/${s.booth}`} accessibilityRole="button" style={styles.spaceRow} onPress={() => router.push({ pathname: '/lookup', params: { day: s.day, booth: s.booth } })}>
+                <Txt style={{ flex: 1 }}>{t.favSpaceRow(s.day, s.booth)}</Txt>
+                <Txt style={{ color: theme.accent }}>›</Txt>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
         {cosers.length ? (
           <>
             <Txt style={styles.section}>▶ {t.coserSection} · {cosers.length}</Txt>
@@ -127,5 +142,6 @@ const styles = StyleSheet.create({
   slot: { flexDirection: 'row', gap: 10, minHeight: 40 },
   rail: { width: 6, borderWidth: 1, borderColor: theme.ink },
   sub: { color: theme.sub, fontSize: size.small },
+  spaceRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginHorizontal: 14, marginBottom: 6, padding: 10, backgroundColor: theme.card, borderWidth: 2, borderColor: theme.ink },
   section: { color: theme.sub, paddingHorizontal: 16, paddingTop: 8, paddingBottom: 6 },
 });
