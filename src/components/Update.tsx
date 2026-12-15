@@ -1,4 +1,5 @@
 // 首页的新版提示条和「资料」页的版本卡片。
+import * as Updates from 'expo-updates';
 import { StyleSheet, View } from 'react-native';
 import { RELEASES_PAGE } from '../lib/update';
 import { useUpdate } from '../state/update';
@@ -26,6 +27,22 @@ function Action() {
   );
 }
 
+// 热更新(expo-updates)的状态,只读:原生层启动时自动检查并下载,下次启动才应用,这里不触发重启。
+function ContentStatus() {
+  const { currentlyRunning, isDownloading, isUpdatePending } = Updates.useUpdates();
+  const { t } = useI18n();
+  if (__DEV__ || !Updates.isEnabled) return null;
+  const id = currentlyRunning.updateId?.slice(0, 8) ?? '';
+  const label = isUpdatePending
+    ? t.contentPending
+    : isDownloading
+      ? t.contentDownloading
+      : currentlyRunning.isEmbeddedLaunch
+        ? t.contentEmbedded
+        : t.contentUpdated(id);
+  return <Txt style={styles.sub}>{label}</Txt>;
+}
+
 export function UpdateBanner() {
   const { release } = useUpdate();
   if (!release) return null;
@@ -42,6 +59,7 @@ export function VersionCard() {
   return (
     <Card>
       <Txt style={styles.heading}>{t.version(current)}</Txt>
+      <ContentStatus />
       {supported ? (
         <>
           {release ? <Txt style={styles.sub}>{t.newVersion(release.version)}</Txt> : null}

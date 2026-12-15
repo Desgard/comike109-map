@@ -4,6 +4,10 @@
     "slug": "c109-map",
     "version": "1.8.5",
     "orientation": "portrait",
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
@@ -92,6 +96,23 @@
         }
       ]
     ],
-    "scheme": "c109map"
+    "scheme": "c109map",
+    "owner": "devguajps-team",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/ddad0d68-6eb1-42b4-9471-b7bc843423e2",
+      "checkAutomatically": "ON_LOAD",
+      "fallbackToCacheTimeout": 0,
+      "requestHeaders": {
+        "expo-channel-name": "production"
+      }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "ddad0d68-6eb1-42b4-9471-b7bc843423e2"
+      }
+    }
   }
 }
