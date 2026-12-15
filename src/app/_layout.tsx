@@ -3,6 +3,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useIsDuo } from '../lib/layout';
+import { CalendarProvider } from '../state/calendar';
 import { DataProvider } from '../state/data';
 import { FavoritesProvider } from '../state/favorites';
 import { FiltersProvider } from '../state/filters';
@@ -29,12 +30,14 @@ export default function RootLayout() {
         <TelemetryProvider>
         <DataProvider>
           <FavoritesProvider>
+            <CalendarProvider>
             <FiltersProvider>
               <UpdateProvider>
                 <Stack screenOptions={{ headerShown: false }} />
                 <StatusBar style="dark" />
               </UpdateProvider>
             </FiltersProvider>
+            </CalendarProvider>
           </FavoritesProvider>
         </DataProvider>
         <ConsentDialog />

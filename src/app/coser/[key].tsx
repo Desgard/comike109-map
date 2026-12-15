@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { AddToCalendar } from '../../components/AddToCalendar';
 import { CircleMenu } from '../../components/CircleMenu';
 import { FollowerChip, NationalityTag } from '../../components/PersonInfo';
 import { Icon, Txt } from '../../components/pixel';
@@ -152,6 +153,7 @@ function AppearanceCard({ item: { place, event: e }, day }: { item: Appearance; 
         <Icon name="clock" size={14} color={theme.cos} />
         <Txt style={styles.timeText}>{isActiveState(e) ? timing(e, day) : t.cancelled}</Txt>
       </View>
+      <AddToCalendar event={e} place={place} day={day} />
       {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
       {place.kind === 'circle' ? <CircleMenu event={e} /> : null}
       <View style={styles.links}>
