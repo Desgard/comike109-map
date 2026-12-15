@@ -2,7 +2,7 @@
 import { site } from './site';
 
 export interface Author {
-  id: 'taki' | 'donggua';
+  id: 'taki' | 'donggua' | 'clantri';
   name: string;
   /** [链接名, 地址] */
   links: [string, string][];
@@ -22,4 +22,15 @@ export const AUTHORS: Author[] = [
       ['Threads', 'https://www.threads.com/@toari.photo'],
     ],
   },
+  {
+    id: 'clantri',
+    name: 'ClanTri',
+    links: [
+      ['X', 'https://x.com/clantrii'],
+      ['小红书', 'https://www.xiaohongshu.com/user/profile/652f8ca7000000002a0344ab'],
+    ],
+  },
 ];
+
+/** 两两一行,供「资料」页的两列列表用 */
+export const pairs = <T,>(items: T[]): T[][] => Array.from({ length: Math.ceil(items.length / 2) }, (_, i) => items.slice(i * 2, i * 2 + 2));

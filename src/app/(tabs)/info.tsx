@@ -8,7 +8,7 @@ import { CatEgg } from '../../components/CatEgg';
 import { PixelBox, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
 import { AuthorAvatar } from '../../components/AuthorAvatar';
-import { AUTHORS } from '../../lib/authors';
+import { AUTHORS, pairs } from '../../lib/authors';
 import { Button, Card, LinkButton, openUrl } from '../../components/ui';
 import { VersionCard } from '../../components/Update';
 import { site } from '../../lib/site';
@@ -115,14 +115,18 @@ function InfoContent() {
 
       <Card>
         <Txt style={styles.heading}>{t.aboutAuthors}</Txt>
-        {AUTHORS.map((a) => (
-          <Pressable key={a.id} accessibilityRole="button" accessibilityLabel={t.aboutAuthor(a.name)} onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}>
-            <PixelBox unit={2} contentStyle={styles.author}>
-              <AuthorAvatar id={a.id} size={40} />
-              <Txt style={{ flex: 1 }}>{a.name}</Txt>
-              <Txt style={{ color: theme.sub }}>›</Txt>
-            </PixelBox>
-          </Pressable>
+        {pairs(AUTHORS).map((row) => (
+          <View key={row[0].id} style={styles.authorRow}>
+            {row.map((a) => (
+              <Pressable key={a.id} style={styles.authorCell} accessibilityRole="button" accessibilityLabel={t.aboutAuthor(a.name)} onPress={() => router.push({ pathname: '/author/[id]', params: { id: a.id } })}>
+                <PixelBox unit={2} contentStyle={styles.author}>
+                  <AuthorAvatar id={a.id} size={32} />
+                  <Txt numberOfLines={1} ellipsizeMode="tail" style={styles.authorName}>{a.name}</Txt>
+                </PixelBox>
+              </Pressable>
+            ))}
+            {row.length === 1 ? <View style={styles.authorCell} /> : null}
+          </View>
         ))}
       </Card>
 
@@ -150,7 +154,10 @@ const styles = StyleSheet.create({
   // 上下内边距把点按区撑到 44pt,负边距抵掉,排版不变
   venue: { paddingVertical: 11, marginVertical: -11, paddingHorizontal: 4, marginHorizontal: -4 },
   dashes: { position: 'absolute', left: 0, bottom: 0 },
-  author: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 4, paddingRight: 12 },
+  authorRow: { flexDirection: 'row', gap: 8 },
+  authorCell: { flex: 1, minWidth: 0 },
+  author: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 4, paddingRight: 6, minHeight: 40 },
+  authorName: { flex: 1, minWidth: 0 },
   body: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
 });
