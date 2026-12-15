@@ -9,7 +9,6 @@ import { type BlockLabel, hallBox, LookupMap, type MapCell } from '../components
 import { Icon, PixelBox, PixelInput, Txt } from '../components/pixel';
 import { PickerModal } from '../components/PickerModal';
 import { Sides } from '../components/Sides';
-import { MapStyleSwitch } from '../components/Radar';
 import { Button, Chips, Empty, FavoriteButton, IconButton, LinkButton, Segmented } from '../components/ui';
 import {
   ALL_HALLS, CELL, circlePage, DAYS3, dayPage, type HallId, isCircleHall, isHall, loadDirectory, loadLookup, openOn, PIN_KEY, type Pin, parsePins,
@@ -38,8 +37,7 @@ export default function LookupScreen() {
       <View style={{ flex: 1, backgroundColor: theme.bg, paddingTop: insets.top + 6 }}>
         <View style={styles.head}>
           <IconButton icon="back" label={t.back} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-          <Txt style={[styles.title, { flex: 1 }]}>{t.lookupTitle}</Txt>
-          <MapStyleSwitch />
+          <Txt style={styles.title}>{t.lookupTitle}</Txt>
         </View>
         {ready ? <Lookup /> : <ActivityIndicator style={{ marginTop: 40 }} color={theme.accent} />}
       </View>

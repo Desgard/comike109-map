@@ -16,9 +16,6 @@ import { displayPerson, profileKeyFor } from '../lib/profiles';
 import { site } from '../lib/site';
 import { useData } from '../state/data';
 import { useI18n } from '../state/lang';
-import { useMapStyle } from '../state/mapStyle';
-import { clusterPoints } from '../lib/radar';
-import { Blip, radar as radarColors, RadarEdge, RadarGrid, RadarShell } from './Radar';
 import { size, theme } from '../theme';
 import { useOpenProfile } from './CoserName';
 import { Icon, PixelBox, PixelInput, Txt } from './pixel';
@@ -283,7 +280,6 @@ export function CircleMap() {
 
 function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }: { hall: CircleHall; groups: CircleGroup[]; pin: string; cmd: MapCmd; still: boolean; bottom: number; lift: Animated.Value; onPin: (key: string) => void; onReset: () => void }) {
   const { t, label } = useI18n();
-  const { radar } = useMapStyle();
   const [url, left, top, right, mapBottom] = site.circleMaps[hall];
   const box: Box = useMemo(() => ({ x: left, y: top, w: right - left, h: mapBottom - top }), [left, top, right, mapBottom]);
   const [view, setView] = useState<Size | null>(null);
@@ -341,8 +337,6 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
   }, [cmd, view, groups, box]);
 
   const toScreen = (px: number, py: number) => (view ? mapToScreen(camera, view, px, py) : { left: 0, top: 0 });
-  // 雷达图里挨得太近的摊位并成一个点;高亮的那个单独画
-  const clusters = radar ? clusterPoints(groups.filter((g) => g.key !== pin).map((g) => ({ ...toScreen(g.spot.at[0], g.spot.at[1]), item: g })), 26) : [];
 
   const pan = usePanGesture({
     runOnJS: true,
@@ -359,14 +353,6 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
     maxDistance: 10,
     onDeactivate: (e) => {
       if (!view || e.canceled) return;
-      if (radar) {
-        const hit = clusters.find((c) => c.items.length > 1 && Math.hypot(c.left - e.x, c.top - e.y) < 22);
-        if (hit) {
-          // 合并点:还能放大就先放大把它们分开
-          const next = clampCamera(zoomAt(camera, view, 2, hit.left, hit.top), box, view, bottomRef.current);
-          if (next.scale > camera.scale * 1.05) return move(() => next);
-        }
-      }
       let best: CircleGroup | undefined;
       let distance = 26;
       for (const g of groups) {
@@ -420,10 +406,8 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
     <View style={styles.frame}>
       <GestureDetector gesture={gesture}>
         <View style={styles.canvas} onLayout={onLayout} collapsable={false} accessibilityLabel={t.circleMapAlt(label(site.circleNames[hall]))}>
-          {ready && radar ? <RadarGrid width={view!.width} height={view!.height} scale={camera.scale} originX={toScreen(left, top).left} originY={toScreen(left, top).top} /> : null}
-          {ready && radar ? <View pointerEvents="none" style={{ position: 'absolute', ...toScreen(left, top), width: box.w * camera.scale, height: box.h * camera.scale, borderWidth: 1.5, borderColor: radarColors.faint }} /> : null}
-          {ready && !radar && !shown && !failed ? <Txt style={styles.offline}>{t.circleLoading}</Txt> : null}
-          {ready && !radar && failed ? (
+          {ready && !shown && !failed ? <Txt style={styles.offline}>{t.circleLoading}</Txt> : null}
+          {ready && failed ? (
             <View style={styles.offlineBox}>
               <Txt style={styles.offline}>{t.circleOffline}</Txt>
               <Pressable accessibilityRole="button" onPress={() => { setFailed(false); setShown(false); setAttempt((n) => n + 1); }}>
@@ -431,7 +415,7 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
               </Pressable>
             </View>
           ) : null}
-          {ready && !radar && !failed ? (
+          {ready && !failed ? (
             <Image
               key={attempt}
               source={url}
@@ -443,14 +427,10 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
               style={{ position: 'absolute', ...toScreen(left, top), width: box.w * camera.scale, height: box.h * camera.scale }}
             />
           ) : null}
-          {ready && radar
-            ? clusters.map((c) => <Blip key={c.items[0].key} left={c.left} top={c.top} r={c.items.length > 1 ? 9 : 7} count={c.items.reduce((n, g) => n + g.rows.length, 0)} dim={!!pin} />)
-            : null}
           {ready
             ? groups.map((g) => {
                 const p = toScreen(g.spot.at[0], g.spot.at[1]);
                 const on = g.key === pin;
-                if (radar) return on ? <Blip key={g.key} left={p.left} top={p.top} r={10} ring={radarColors.user} count={g.rows.length} /> : null;
                 return (
                   <View
                     key={g.key}
@@ -481,8 +461,6 @@ function HallMap({ hall, groups, pin, cmd, still, bottom, lift, onPin, onReset }
               ]}
             />
           ) : null}
-          {radar && ap && view ? <RadarEdge left={ap.left} top={ap.top} width={view.width} height={view.height - bottom} /> : null}
-          {radar ? <RadarShell /> : null}
           {labels.map((l) => (
             <View key={l.key} pointerEvents="none" style={[styles.label, { left: l.left, top: l.top, width: l.width }, l.key === pin && { backgroundColor: theme.yellow }]}>
               <Txt style={styles.labelText} numberOfLines={1}>{l.text}</Txt>

@@ -13,8 +13,7 @@ import { FloorShapes } from './FloorMap';
 import { Txt } from './pixel';
 import { IconButton } from './ui';
 import { useI18n } from '../state/lang';
-import { useMapStyle } from '../state/mapStyle';
-import { Blip, radar as radarColors, RadarEdge, RadarGrid, RadarPulse, RadarShell } from './Radar';
+import { radar as radarColors, RadarGrid, RadarShell } from './Radar';
 
 export interface MapCell {
   /** 同人桌位码 / 企业展位号 */
@@ -50,6 +49,8 @@ interface Props {
   onSelect: (key: string) => void;
   onMark: (x: number, y: number) => void;
   reset: string;
+  /** 画成雷达图风格(只有「当前位置」Tab 用) */
+  radar?: boolean;
 }
 
 /** 一个格子在屏幕上至少这么宽才写桌位号 */
@@ -61,9 +62,8 @@ export const hallBox = (hall: HallId, grid: Record<string, [number, number, unkn
 const rectPath = (c: { x: number; y: number; w: number; h: number }) => `M${c.x - c.w / 2} ${c.y - c.h / 2}h${c.w}v${c.h}h${-c.w}z`;
 
 export function LookupMap(props: Props & { box: Box }) {
-  const { hall, box, cells, selected, focusToken, onSelect, onMark, marking } = props;
+  const { hall, box, cells, selected, focusToken, onSelect, onMark, marking, radar = false } = props;
   const { t } = useI18n();
-  const { radar } = useMapStyle();
   const [view, setView] = useState<Size | null>(null);
   const [camera, setCamera] = useState<Camera>({ cx: box.x + box.w / 2, cy: box.y + box.h / 2, scale: 0 });
   const move = (next: (c: Camera) => Camera) => view && setCamera((c) => clampCamera(next(c), box, view));
@@ -138,7 +138,6 @@ export function LookupMap(props: Props & { box: Box }) {
               <Overlay {...props} camera={camera} />
             </Svg>
           ) : null}
-          {ready && radar ? <RadarSelected cells={cells} selected={selected} camera={camera} view={view!} /> : null}
           {ready ? <Labels {...props} camera={camera} view={view!} radar={radar} /> : null}
           {radar ? <RadarShell /> : null}
         </View>
@@ -198,19 +197,6 @@ const RadarCells = memo(function RadarCells({ cells, box, scale }: { cells: MapC
     </>
   );
 });
-
-function RadarSelected({ cells, selected, camera, view }: { cells: MapCell[]; selected: string; camera: Camera; view: Size }) {
-  const c = cells.find((x) => x.booth === selected);
-  if (!c) return null;
-  const p = mapToScreen(camera, view, c.x, c.y);
-  return (
-    <View style={StyleSheet.absoluteFill} pointerEvents="none">
-      <RadarPulse left={p.left} top={p.top} />
-      <Blip left={p.left} top={p.top} r={9} ring={radarColors.user} />
-      <RadarEdge left={p.left} top={p.top} width={view.width} height={view.height} />
-    </View>
-  );
-}
 
 /** 路线连线(屏幕上固定粗细) */
 function Overlay({ legs, camera }: Props & { camera: Camera }) {

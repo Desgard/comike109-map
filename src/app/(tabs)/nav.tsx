@@ -222,6 +222,7 @@ function Search({ placeholder, prefer, onPick, locating, query, setQuery }: { pl
 
 function Locate({ hall, onLocate, onChangeHall }: { hall: HallId; onLocate: (p: Point) => void; onChangeHall: () => void }) {
   const { t } = useI18n();
+  const { radar } = useMapStyle();
   const [query, setQuery] = useState('');
   const lookup = useMemo(loadLookup, []);
   const box = useMemo(() => hallBox(hall, lookup.grid), [hall, lookup]);
@@ -270,6 +271,7 @@ function Locate({ hall, onLocate, onChangeHall }: { hall: HallId; onLocate: (p: 
             legs={[]}
             activeStop=""
             marking
+            radar={radar}
             onSelect={() => {}}
             onMark={(x, y) => {
               if (x < box.x || y < box.y || x > box.x + box.w || y > box.y + box.h) return;

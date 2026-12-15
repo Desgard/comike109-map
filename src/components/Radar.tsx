@@ -1,13 +1,12 @@
-// 雷达图风格地图的绘制件:方格底、表盘外壳、发光点、红色三角、边缘指示、风格切换按钮。全部自绘,无外部素材。
+// 「当前位置」Tab 雷达图风格的绘制件:方格底、表盘外壳、圆形雷达、风格切换按钮。全部自绘,无外部素材。
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
+import { Modal, Pressable, StyleSheet, useWindowDimensions, View, type ViewInstance } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
-import { clusterPoints, dialPoint, edgeIndicator, gridPath, gridStep } from '../lib/radar';
+import { dialPoint, gridPath, gridStep } from '../lib/radar';
 import { useI18n } from '../state/lang';
 import { useMapStyle } from '../state/mapStyle';
 import { size as fontSize, theme } from '../theme';
 import { Icon, PixelBox, Txt } from './pixel';
-import { useReduceMotion } from './useReduceMotion';
 
 export const radar = {
   screen: '#1E9B2B',
@@ -18,7 +17,6 @@ export const radar = {
   glow: '#F4FF9A',
   faint: '#8FE08F',
   user: '#E8221B',
-  gift: '#4FE0FF',
   text: '#F4FFE8',
 };
 
@@ -37,55 +35,6 @@ export function RadarShell() {
   return (
     <View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.shell]}>
       <View style={styles.shellEdge} />
-    </View>
-  );
-}
-
-/** 黄白色发光点,(left, top) 是圆心 */
-export function Blip({ left, top, r = 7, ring, count, dim }: { left: number; top: number; r?: number; ring?: string; count?: number; dim?: boolean }) {
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: left - r * 2, top: top - r * 2, width: r * 4, height: r * 4, opacity: dim ? 0.35 : 1 }}>
-      <Svg width={r * 4} height={r * 4} viewBox="-2 -2 4 4">
-        <Circle r={1.9} fill={radar.glow} opacity={0.18} />
-        <Circle r={1.45} fill={radar.glow} opacity={0.32} />
-        <Circle r={1} fill={radar.dot} stroke={ring} strokeWidth={ring ? 0.38 : 0} />
-      </Svg>
-      {count ? <Txt style={[styles.count, { left: r * 3, top: -3 }]}>{count}</Txt> : null}
-    </View>
-  );
-}
-
-/** 已选目标外面的脉冲圈;系统开了「减弱动态效果」时静止 */
-export function RadarPulse({ left, top, size = 46 }: { left: number; top: number; size?: number }) {
-  const still = useReduceMotion();
-  const t = useRef(new Animated.Value(0)).current;
-  useEffect(() => {
-    if (still) return t.setValue(0);
-    const loop = Animated.loop(Animated.timing(t, { toValue: 1, duration: 1300, useNativeDriver: true }));
-    loop.start();
-    return () => loop.stop();
-  }, [still, t]);
-  return (
-    <Animated.View
-      pointerEvents="none"
-      style={{
-        position: 'absolute', left: left - size / 2, top: top - size / 2, width: size, height: size, borderRadius: size / 2, borderWidth: 3, borderColor: radar.dot,
-        opacity: still ? 0.85 : t.interpolate({ inputRange: [0, 1], outputRange: [0.95, 0.15] }),
-        transform: still ? [] : [{ scale: t.interpolate({ inputRange: [0, 1], outputRange: [0.65, 1.25] }) }],
-      }}
-    />
-  );
-}
-
-/** 目标在视野外时,贴边的黄色箭头 */
-export function RadarEdge({ left, top, width, height }: { left: number; top: number; width: number; height: number }) {
-  const e = edgeIndicator(left, top, width, height);
-  if (!e) return null;
-  return (
-    <View pointerEvents="none" style={{ position: 'absolute', left: e.left - 15, top: e.top - 15, width: 30, height: 30, transform: [{ rotate: `${e.angle}deg` }] }}>
-      <Svg width={30} height={30} viewBox="-10 -10 20 20">
-        <Path d="M0 -9L8 6L0 2L-8 6z" fill={radar.dot} stroke={radar.line} strokeWidth={1.5} />
-      </Svg>
     </View>
   );
 }
@@ -192,12 +141,9 @@ export function MapStyleSwitch() {
   );
 }
 
-export { clusterPoints };
-
 const styles = StyleSheet.create({
   shell: { borderWidth: 6, borderColor: radar.shell, borderRadius: 24 },
   shellEdge: { flex: 1, borderWidth: 2, borderColor: radar.shellEdge, borderRadius: 18 },
-  count: { position: 'absolute', color: radar.dot, fontSize: fontSize.body },
   dial: { width: '100%', maxWidth: 340, aspectRatio: 1, alignSelf: 'center' },
   // 看得见的只有 32pt,热区 44pt;负边距让它不把所在的行撑高
   switchHit: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center', marginVertical: -8, marginRight: -6 },
