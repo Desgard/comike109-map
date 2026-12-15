@@ -1,4 +1,5 @@
 // Coser 资料:按人归并出演、整理公开账号。移植自原网页。纯函数。
+import type { CoserDirectory } from './cosers';
 import { isPerk, isPin, isProgram, normalizeName } from './model';
 import { site } from './site';
 import { fold, rankSearch, searchTerms, splitAliases } from './text';
@@ -143,6 +144,65 @@ export interface ProfileIndex {
 }
 
 const cache = new WeakMap<Place[], ProfileIndex>();
+const directories = new WeakMap<Place[], CoserDirectory>();
+
+/** 把公开名录挂到这批展台上;profileIndex(places) 会把名录里的人并进名单。须在首次 profileIndex 之前调用 */
+export function bindDirectory(places: Place[], directory: CoserDirectory | undefined): Place[] {
+  if (directory) directories.set(places, directory);
+  return places;
+}
+
+const xHandles = (urls: string[]) => urls.map((u) => (platformFor(u) === 'X' ? handleName(u).toLowerCase() : '')).filter(Boolean);
+
+/** 名录里的人并入已有名单:先按出展 id、再按 X 账号、最后按(无账号冲突的)同名并入;都不是才新建。已有 key 一律不变 */
+function mergeDirectory(all: Map<string, Profile>, byEvent: Map<string, string>, places: Place[], directory: CoserDirectory) {
+  const events = new Map<string, Appearance>();
+  for (const place of places) for (const event of place.entries) events.set(event.id, { place, event });
+  const handleKeys = new Map<string, string>();
+  const handlesOf = new Map<string, Set<string>>();
+  for (const [key, profile] of all) {
+    const handles = new Set(accountsFor(profile).filter((a) => a.label === 'X').map((a) => handleName(a.url).toLowerCase()));
+    handlesOf.set(key, handles);
+    for (const h of handles) if (!handleKeys.has(h)) handleKeys.set(h, key);
+  }
+  const claimed = new Map<string, Set<string>>();
+  const compatible = (key: string, handles: string[]) => {
+    const known = handlesOf.get(key) ?? new Set<string>();
+    const taken = claimed.get(key);
+    if (taken && handles.length && taken.size && !handles.some((h) => taken.has(h))) return false;
+    return !handles.length || !known.size || handles.some((h) => known.has(h));
+  };
+  for (const person of directory.people) {
+    const name = canonicalPerson(person.name);
+    const base = keyForPerson(name);
+    if (!base) continue;
+    const handles = xHandles(person.xAccounts);
+    const linked = person.appearanceEventIds.map((id) => byEvent.get(id)).filter((k): k is string => !!k && compatible(k, handles));
+    let key = linked[0] ?? handles.map((h) => handleKeys.get(h)).find((k): k is string => !!k && compatible(k, handles));
+    if (!key && all.has(base) && compatible(base, handles)) key = base;
+    if (!key) {
+      const free = [base, ...handles.map((h) => `${base}~${h}`)].find((k) => !all.has(k));
+      key = free ?? `${base}~${all.size}`;
+      all.set(key, { key, name, events: [], homepage: '' });
+      handlesOf.set(key, new Set(handles));
+    }
+    const profile = all.get(key)!;
+    const taken = claimed.get(key) ?? claimed.set(key, new Set()).get(key)!;
+    for (const h of handles) {
+      taken.add(h);
+      handlesOf.get(key)?.add(h);
+      if (!handleKeys.has(h)) handleKeys.set(h, key);
+    }
+    for (const id of person.appearanceEventIds) {
+      const row = events.get(id);
+      if (!row || profile.events.some((a) => a.event.id === id)) continue;
+      profile.events.push(row);
+      if (!byEvent.has(id)) byEvent.set(id, key);
+    }
+    // 名录里的 X 账号就是这个人的公开主页;已有主页的不覆盖
+    if (!profile.homepage && !accountsFor(profile).some((a) => a.label === 'X')) profile.homepage = person.xAccounts.find((u) => platformFor(u) === 'X') ?? '';
+  }
+}
 
 export function profileIndex(places: Place[]): ProfileIndex {
   let index = cache.get(places);
@@ -183,6 +243,8 @@ export function profileIndex(places: Place[]): ProfileIndex {
     const key = all.has(base) ? `${base}~${handle}` : base;
     all.set(key, { key, name: canonicalPerson(name), events: [], homepage: url });
   }
+  const directory = directories.get(places);
+  if (directory) mergeDirectory(all, byEvent, places, directory);
   index = { all, byEvent };
   cache.set(places, index);
   return index;

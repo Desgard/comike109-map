@@ -2,15 +2,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
+import cosersSnapshot from '../data/cosers.json';
 import snapshot from '../data/snapshot.json';
+import { acceptsCosers, type CoserDirectory, parseCosers, sameCosers } from '../lib/cosers';
 import { buildPlaces, isNewer, parseDataset } from '../lib/model';
+import { bindDirectory } from '../lib/profiles';
 import type { Dataset, Place } from '../lib/types';
 
 const API = 'https://c109-cos-photo-watch.mellowcastle64.chatgpt.site/api/events';
+const COSERS_API = 'https://c109-cos-photo-watch.mellowcastle64.chatgpt.site/api/cosers';
 const CACHE_KEY = 'dataset.v1';
+const COSERS_CACHE_KEY = 'cosers.v1';
+/** 名录变动少,比 events 低频:最短间隔 10 分钟 */
+const COSERS_MIN_MS = 600_000;
 const POLL_MS = 90_000;
 const TIMEOUT_MS = 20_000;
 const bundled = parseDataset(snapshot);
+const bundledCosers = parseCosers(cosersSnapshot);
 
 export type Origin = 'bundled' | 'cache' | 'network';
 
@@ -34,6 +42,34 @@ export function DataProvider({ children }: { children: ReactNode }) {
   const [refreshing, setRefreshing] = useState(false);
   const inFlight = useRef<Promise<void> | null>(null);
   const current = useRef(bundled);
+  const [cosers, setCosers] = useState<CoserDirectory>(bundledCosers);
+  const currentCosers = useRef(bundledCosers);
+  const cosersAt = useRef(0);
+
+  /** 名录只在新数据通过校验、且不比当前旧时替换;失败一律保留上次成功的 */
+  const acceptCosers = useCallback((next: CoserDirectory) => {
+    if (!acceptsCosers(next, currentCosers.current) || sameCosers(next, currentCosers.current)) return false;
+    currentCosers.current = next;
+    setCosers(next);
+    return true;
+  }, []);
+
+  const refreshCosers = useCallback(async () => {
+    if (Date.now() - cosersAt.current < COSERS_MIN_MS) return;
+    cosersAt.current = Date.now();
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+    try {
+      const res = await fetch(COSERS_API, { signal: controller.signal, headers: { 'Cache-Control': 'no-cache' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const next = parseCosers(await res.json());
+      if (acceptCosers(next)) await AsyncStorage.setItem(COSERS_CACHE_KEY, JSON.stringify(next));
+    } catch {
+      cosersAt.current = 0; // 失败不占间隔,下次轮询再试;已有名录不动
+    } finally {
+      clearTimeout(timer);
+    }
+  }, [acceptCosers]);
 
   const accept = useCallback((data: Dataset, origin: Origin) => {
     if (!isNewer(data, current.current)) return false;
@@ -57,13 +93,14 @@ export function DataProvider({ children }: { children: ReactNode }) {
       } catch {
         setOffline(true);
       } finally {
+        void refreshCosers();
         clearTimeout(timer);
         setRefreshing(false);
         inFlight.current = null;
       }
     })();
     return inFlight.current;
-  }, [accept]);
+  }, [accept, refreshCosers]);
 
   useEffect(() => {
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -76,14 +113,17 @@ export function DataProvider({ children }: { children: ReactNode }) {
       .then((text) => text && accept(parseDataset(JSON.parse(text)), 'cache'))
       .catch(() => {})
       .finally(start);
+    AsyncStorage.getItem(COSERS_CACHE_KEY)
+      .then((text) => text && acceptCosers(parseCosers(JSON.parse(text))))
+      .catch(() => {});
     const sub = AppState.addEventListener('change', (s) => (s === 'active' ? start() : clearInterval(timer)));
     return () => {
       clearInterval(timer);
       sub.remove();
     };
-  }, [accept, refresh]);
+  }, [accept, acceptCosers, refresh]);
 
-  const places = useMemo(() => buildPlaces(state.data.events), [state.data]);
+  const places = useMemo(() => bindDirectory(buildPlaces(state.data.events), cosers), [state.data, cosers]);
   const value = { ...state, places, checkedAt, offline, refreshing, refresh };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }

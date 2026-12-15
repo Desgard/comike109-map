@@ -108,14 +108,17 @@ async function extractSite(html) {
   return found;
 }
 
-const [html, eventsText] = await Promise.all([load('--page', '/'), load('--events', '/api/events')]);
+const [html, eventsText, cosersText] = await Promise.all([load('--page', '/'), load('--events', '/api/events'), load('--cosers', '/api/cosers')]);
 const site = await extractSite(html);
 const snapshot = JSON.parse(eventsText);
 if (!Array.isArray(snapshot.events) || snapshot.events.length === 0) throw new Error('events 为空,拒绝覆盖快照');
+const cosers = JSON.parse(cosersText);
+if (cosers.schemaVersion !== 1 || !Array.isArray(cosers.people) || !cosers.people.length) throw new Error('名录 schemaVersion 不是 1 或为空,拒绝覆盖');
 const positions = Object.keys(site.officialPositions).length;
 if (positions < 50) throw new Error(`只提取到 ${positions} 个展台坐标,拒绝覆盖`);
 
 await writeFile(new URL('site.json', OUT), JSON.stringify(site, null, 1) + '\n');
 await writeFile(new URL('snapshot.json', OUT), JSON.stringify(snapshot) + '\n');
+await writeFile(new URL('cosers.json', OUT), JSON.stringify(cosers) + '\n');
 console.log(`site.json: ${positions} 个坐标, ${Object.keys(site.cnNames).length} 个中文名`);
 console.log(`snapshot.json: ${snapshot.events.length} 条, updated=${snapshot.updated}`);

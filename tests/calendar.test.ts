@@ -47,8 +47,11 @@ test('舞台:出场顺序分组优先,名称写明舞台的活动次之', () => 
   assert.equal(stageOf(byId('im-ayu'), '29 12:00-12:30'), '');
 });
 
+// 图片来源随线上数据更新而变,这里固定成 SANYO 官方图地址
+const ayu = { ...byId('im-ayu'), photo: 'https://www.sanyobussan.co.jp/chokaigi2026/assets/img/cast.webp' };
+
 test('事件字段:真实 Coser(あゆの)', () => {
-  const draft = buildCalendarEvent({ ...base, event: byId('im-ayu'), platform: 'android' })!;
+  const draft = buildCalendarEvent({ ...base, event: ayu, platform: 'android' })!;
   assert.equal(draft.title, 'あゆの @ アイマリンプロジェクト++');
   assert.equal(draft.location, '東京ビッグサイト(東京国際展示場) 西 4 馆 #1422 · 東京都江東区有明3-11-1');
   assert.equal(draft.timeZone, 'Asia/Tokyo');
@@ -62,14 +65,14 @@ test('事件字段:真实 Coser(あゆの)', () => {
 });
 
 test('图片链接:iOS 放 url,Android 放 notes,没有图什么都不带,非 https 不收', () => {
-  const ios = buildCalendarEvent({ ...base, event: byId('im-ayu'), platform: 'ios' })!;
+  const ios = buildCalendarEvent({ ...base, event: ayu, platform: 'ios' })!;
   assert.match(ios.url ?? '', /^https:\/\/www\.sanyobussan\.co\.jp\//);
   assert.ok(!ios.notes.includes('图片链接'));
-  const none = buildCalendarEvent({ ...base, event: { ...byId('im-ayu'), photo: '' }, platform: 'ios' })!;
+  const none = buildCalendarEvent({ ...base, event: { ...ayu, photo: '' }, platform: 'ios' })!;
   assert.equal(none.url, undefined);
-  const android = buildCalendarEvent({ ...base, event: { ...byId('im-ayu'), photo: '' }, platform: 'android' })!;
+  const android = buildCalendarEvent({ ...base, event: { ...ayu, photo: '' }, platform: 'android' })!;
   assert.ok(!android.notes.includes('图片链接'));
-  const http = buildCalendarEvent({ ...base, event: { ...byId('im-ayu'), photo: 'http://x/y.png' }, platform: 'ios' })!;
+  const http = buildCalendarEvent({ ...base, event: { ...ayu, photo: 'http://x/y.png' }, platform: 'ios' })!;
   assert.equal(http.url, undefined);
 });
 
