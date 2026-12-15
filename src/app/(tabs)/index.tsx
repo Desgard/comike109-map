@@ -7,13 +7,13 @@ import { Icon, Mascot, PixelBox, PixelInput, Txt } from '../../components/pixel'
 import { Portrait } from '../../components/Portrait';
 import { ProfileCard } from '../../components/ProfileCard';
 import { Sides } from '../../components/Sides';
+import { SpaceList } from '../../components/SpaceList';
 import { PlaceCard } from '../../components/PlaceCard';
 import { PickerModal } from '../../components/PickerModal';
 import { Chips, CoserFavoriteButton, DayPicker, Empty, Segmented } from '../../components/ui';
 import { UpdateBanner } from '../../components/Update';
 import { type Content, type Region, zoneName } from '../../lib/model';
 import { type CastCard, type CastItem, castItems, groupByDate, groupCasts } from '../../lib/castCards';
-import { useLayout } from '../../lib/layout';
 import { circleBoothOptions, countryOptions, emptyRoster, filterRoster, hourBooths, hourLines, HOURS, type RosterFilter, type RosterKind, type RosterRow, type RosterSort, sortRoster, UNKNOWN_COUNTRY } from '../../lib/directory';
 import { displayPerson, followerSummary, personMeta, portraitsFor, profileIndex, profileKeyFor } from '../../lib/profiles';
 import { type BoothSort, type CosSort, filterPlaces, personKeys, placeKeys, sortBoothsByCosers, sortBy, suggest, type Suggestion } from '../../lib/search';
@@ -25,7 +25,7 @@ import { hallColor, size, theme } from '../../theme';
 import { useI18n } from '../../state/lang';
 
 
-type View_ = 'places' | 'cosers' | 'roster';
+type View_ = 'places' | 'spaces' | 'cosers' | 'roster';
 type Item = Place | CastCard | RosterRow;
 
 export default function ListScreen() {
@@ -36,8 +36,6 @@ function ListContent() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const openProfile = useOpenProfile();
-  // 窄屏(小窗口、大显示尺寸)上分段按钮收窄,给标题和更新时间让位
-  const narrow = useLayout().width < 360;
   const { data, places, offline, refreshing, refresh } = useData();
   const { t, label } = useI18n();
   const regions: [Region, string][] = [['', t.allHalls], ['west', t.westHalls], ['south', t.southHalls], ['other', t.otherHalls]];
@@ -134,13 +132,16 @@ function ListContent() {
           <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ咪ケ109</Txt>
           <Txt style={styles.updated} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
         </View>
-        <Segmented<View_>
-          style={{ width: narrow ? 144 : 174 }}
-          value={view}
-          onChange={setView}
-          options={[{ value: 'places', label: t.viewBooths }, { value: 'cosers', label: t.viewCast }, { value: 'roster', label: t.viewRoster }]}
-        />
       </View>
+      {/* 四个分段一行放不进标题栏,单独占一行 */}
+      <Segmented<View_>
+        style={[styles.pad, { marginBottom: 6 }]}
+        value={view}
+        onChange={setView}
+        options={[{ value: 'places', label: t.viewBooths }, { value: 'spaces', label: t.viewSpaces }, { value: 'cosers', label: t.viewCast }, { value: 'roster', label: t.viewRoster }]}
+      />
+      {view === 'spaces' ? <SpaceList initialDay={filters.day} banner={<UpdateBanner />} /> : (
+      <>
       <View style={styles.filters}>
         <PixelBox style={styles.pad} contentStyle={styles.search}>
           <Icon name="search" size={18} color={theme.sub} />
@@ -246,6 +247,8 @@ function ListContent() {
         }
         ListEmptyComponent={<Empty text={view === 'roster' ? t.emptyRoster : t.emptyList} />}
       />
+      </>
+      )}
       <PickerModal
         visible={pickBooth}
         title={t.rosterBoothPick}
@@ -368,7 +371,7 @@ function CoserCard({ card, day }: { card: CastCard; day: string }) {
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 8 },
+  header: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 6 },
   title: { fontSize: size.title },
   updated: { color: theme.sub, fontSize: size.small },
   pad: { marginHorizontal: 14 },

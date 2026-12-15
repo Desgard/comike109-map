@@ -119,6 +119,14 @@ if (positions < 50) throw new Error(`只提取到 ${positions} 个展台坐标,�
 
 await writeFile(new URL('site.json', OUT), JSON.stringify(site, null, 1) + '\n');
 await writeFile(new URL('snapshot.json', OUT), JSON.stringify(snapshot) + '\n');
-await writeFile(new URL('cosers.json', OUT), JSON.stringify(cosers) + '\n');
+// 同人摊位关联压成 [社团编号, X 账号, 标志位, ...品书](格式见 lib/cosers.ts),不整份打包 circleBooths
+const { circleBooths, ...directory } = cosers;
+if (Array.isArray(circleBooths)) {
+  directory.circles = circleBooths.flatMap((r) => {
+    const id = /^circle:(\d+)$/.exec(r.id ?? '')?.[1];
+    return id ? [[Number(id), r.xHandle ?? '', (r.coserCandidate ? 1 : 0) | (r.accountStatus === 'contributor_reviewed' ? 2 : 0), ...(r.menuSources ?? [])]] : [];
+  });
+}
+await writeFile(new URL('cosers.json', OUT), JSON.stringify(directory) + '\n');
 console.log(`site.json: ${positions} 个坐标, ${Object.keys(site.cnNames).length} 个中文名`);
 console.log(`snapshot.json: ${snapshot.events.length} 条, updated=${snapshot.updated}`);

@@ -4,7 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { AppState } from 'react-native';
 import cosersSnapshot from '../data/cosers.json';
 import snapshot from '../data/snapshot.json';
-import { acceptsCosers, type CoserDirectory, parseCosers, sameCosers } from '../lib/cosers';
+import { acceptsCosers, type CircleLink, type CoserDirectory, parseCosers, sameCosers } from '../lib/cosers';
 import { buildPlaces, isNewer, parseDataset } from '../lib/model';
 import { bindDirectory } from '../lib/profiles';
 import type { Dataset, Place } from '../lib/types';
@@ -19,12 +19,15 @@ const POLL_MS = 90_000;
 const TIMEOUT_MS = 20_000;
 const bundled = parseDataset(snapshot);
 const bundledCosers = parseCosers(cosersSnapshot);
+const noCircles: CircleLink[] = [];
 
 export type Origin = 'bundled' | 'cache' | 'network';
 
 interface DataValue {
   data: Dataset;
   places: Place[];
+  /** 同人摊位关联(X 账号、Coser 相关、品书);接口没带时用内置的 */
+  circles: CircleLink[];
   origin: Origin;
   /** 本次启动最后一次成功连上接口的时间 */
   checkedAt: number | null;
@@ -124,7 +127,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
   }, [accept, acceptCosers, refresh]);
 
   const places = useMemo(() => bindDirectory(buildPlaces(state.data.events), cosers), [state.data, cosers]);
-  const value = { ...state, places, checkedAt, offline, refreshing, refresh };
+  const circles = cosers.circles ?? bundledCosers.circles ?? noCircles;
+  const value = { ...state, places, circles, checkedAt, offline, refreshing, refresh };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

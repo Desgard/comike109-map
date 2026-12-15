@@ -14,12 +14,18 @@ export interface DirectoryPerson {
   photoSource?: string;
 }
 
+/** 同人摊位关联(接口的 circleBooths 压成元组):[コミケラボ社团编号, X 账号, 标志位, ...品书链接]。
+ *  标志位 1 = Coser 相关资料,2 = 协作者已核对账号。两者都不表示本人确认到场。 */
+export type CircleLink = [id: number, x: string, flags: number, ...menus: string[]];
+
 export interface CoserDirectory {
   /** 缓存写出后读回仍要过 parseCosers,所以一直保留 */
   schemaVersion: 1;
   people: DirectoryPerson[];
   /** 原出展数据更新时间 */
   eventsUpdated: string;
+  /** 旧接口/旧缓存没有这一段,调用方回退到内置的 */
+  circles?: CircleLink[];
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []);
@@ -34,6 +40,26 @@ const httpsUrl = (v: unknown): string => {
   }
 };
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
+
+/** 读接口的 circleBooths(对象)或缓存/内置的 circles(元组);都没有或全部无效时返回 undefined */
+export function parseCircleLinks(input: { circleBooths?: unknown; circles?: unknown }): CircleLink[] | undefined {
+  const out: CircleLink[] = [];
+  const add = (id: number, handle: unknown, flags: number, menus: unknown[]) => {
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    const x = text(handle);
+    out.push([id, /^\w{1,30}$/.test(x) ? x : '', flags & 3, ...menus.map(httpsUrl).filter(Boolean)]);
+  };
+  if (Array.isArray(input.circleBooths)) {
+    for (const r of input.circleBooths as Record<string, unknown>[]) {
+      const id = /^circle:(\d+)$/.exec(text(r?.id))?.[1];
+      if (!id) continue;
+      add(Number(id), r.xHandle, (r.coserCandidate === true ? 1 : 0) | (r.accountStatus === 'contributor_reviewed' ? 2 : 0), Array.isArray(r.menuSources) ? r.menuSources : []);
+    }
+  } else if (Array.isArray(input.circles)) {
+    for (const r of input.circles as unknown[]) if (Array.isArray(r)) add(r[0], r[1], Number(r[2]) || 0, r.slice(3));
+  }
+  return out.length ? out : undefined;
+}
 
 /** 解析接口/缓存/内置的名录;schemaVersion 不是 1 或结构不对时抛错,调用方保留已有名录 */
 export function parseCosers(input: unknown): CoserDirectory {
@@ -53,7 +79,8 @@ export function parseCosers(input: unknown): CoserDirectory {
     people.push(person);
   }
   if (!people.length) throw new Error('名录为空');
-  return { schemaVersion: 1, people, eventsUpdated: typeof d.eventsUpdated === 'string' ? d.eventsUpdated : '' };
+  const circles = parseCircleLinks(d as { circleBooths?: unknown; circles?: unknown });
+  return { schemaVersion: 1, people, eventsUpdated: typeof d.eventsUpdated === 'string' ? d.eventsUpdated : '', ...(circles ? { circles } : {}) };
 }
 
 /** 新名录能不能替换当前的:出展数据时间不更旧即可(同一时间下人物映射也可能变) */
@@ -64,4 +91,4 @@ export const acceptsCosers = (next: CoserDirectory, current: CoserDirectory) => 
 };
 
 /** 名录内容是否相同(用来避免无谓的重绘和写缓存) */
-export const sameCosers = (a: CoserDirectory, b: CoserDirectory) => a.eventsUpdated === b.eventsUpdated && JSON.stringify(a.people) === JSON.stringify(b.people);
+export const sameCosers = (a: CoserDirectory, b: CoserDirectory) => a.eventsUpdated === b.eventsUpdated && JSON.stringify(a.people) === JSON.stringify(b.people) && JSON.stringify(a.circles) === JSON.stringify(b.circles);

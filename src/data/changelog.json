@@ -7,22 +7,26 @@
       "zh": [
         "展台和出演默认按热门排序",
         "「检查更新」支持 iOS 和内容在线更新",
-        "新增「更新历史」"
+        "新增「更新历史」",
+        "首页新增「摊位」列表,可按日期、馆搜索并收藏"
       ],
       "en": [
         "Booths and appearances are sorted by popularity by default",
         "“Check for updates” now works on iOS and finds online content updates",
-        "New “Update history” page"
+        "New “Update history” page",
+        "New “Spaces” list on the home screen, with date and hall filters, search and favorites"
       ],
       "ja": [
         "ブースと出演は人気順が初期表示に",
         "「アップデートを確認」が iOS とオンラインのコンテンツ更新に対応",
-        "「更新履歴」を追加"
+        "「更新履歴」を追加",
+        "ホームに「スペース」一覧を追加(日付・ホール絞り込み、検索、お気に入り)"
       ],
       "ko": [
         "부스와 출연은 기본으로 인기순 정렬",
         "「업데이트 확인」이 iOS와 온라인 콘텐츠 업데이트를 지원",
-        "「업데이트 내역」 추가"
+        "「업데이트 내역」 추가",
+        "홈에 「스페이스」 목록 추가 (날짜·홀 필터, 검색, 즐겨찾기)"
       ]
     }
   },
