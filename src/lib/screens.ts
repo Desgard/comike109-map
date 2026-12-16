@@ -6,6 +6,7 @@ const SCREENS: Record<string, string> = {
   info: 'info',
   'place/[id]': 'booth_detail',
   'coser/[key]': 'coser_detail',
+  tour: 'tour',
 };
 
 /** useSegments() 的结果 → 页面名;认不出的路由返回 undefined(不上报) */

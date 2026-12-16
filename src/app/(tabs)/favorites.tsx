@@ -8,7 +8,7 @@ import { PlaceCard } from '../../components/PlaceCard';
 import { ProfileCard } from '../../components/ProfileCard';
 import { AgendaCalendarButton } from '../../components/AgendaCalendarButton';
 import { Icon } from '../../components/pixel';
-import { Card, Chips, CoserFavoriteButton, DayPicker, Empty, Tag } from '../../components/ui';
+import { Button, Card, Chips, CoserFavoriteButton, DayPicker, Empty, Tag } from '../../components/ui';
 import { type AgendaFilter, agendaGroups, savedSessionList } from '../../lib/agenda';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { publishedOrder } from '../../lib/notes';
@@ -68,6 +68,9 @@ function FavoritesContent() {
         </View>
       ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: 24 }}>
+        {all.length || hasSpaces ? (
+          <Button label={t.tour.entry} icon="map" color={theme.yellow} style={styles.tour} onPress={() => router.push({ pathname: '/tour', params: day ? { day } : {} })} />
+        ) : null}
         {!all.length && !cosers.length && !hasSpaces && !savedSessions.length ? (
           <Empty text={t.favoritesEmpty} />
         ) : null}
@@ -198,6 +201,7 @@ function FavoritesContent() {
 }
 
 const styles = StyleSheet.create({
+  tour: { marginLeft: 14, marginRight: 11, marginBottom: 10 },
   title: { fontSize: size.title, paddingHorizontal: 14, paddingTop: 8, paddingBottom: 10 },
   agenda: { marginLeft: 14, marginRight: 11, marginBottom: 6 },
   gone: { marginLeft: 14, marginRight: 11, marginBottom: 7 },

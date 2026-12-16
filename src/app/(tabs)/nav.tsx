@@ -18,10 +18,10 @@ import { Button, Card, IconButton, Segmented } from '../../components/ui';
 import { CALIBRATION } from '../../data/navCalibration';
 import { PDR } from '../../data/pdrConfig';
 import { type Hold, initialSession, needsRecalibration, sessionReduce, type Walk, type WalkAction } from '../../lib/pdr';
-import { CELL, DAYS3, type HallId, isCircleHall, loadDirectory, loadLookup, openOn } from '../../lib/lookup';
+import { CELL, DAYS3, type HallId, isCircleHall, loadDirectory, loadLookup, openOn, parseSpaceId } from '../../lib/lookup';
 import {
   arrowAngle, bearingBetween, compass8, distanceBetween, distanceLabel, type Hop, levelChange, northUpMatrix, phaseOf, placeTarget, planHops,
-  type Point, searchTargets, type Target, toNorthUp, turnOf,
+  type Point, searchTargets, spaceTarget, type Target, toNorthUp, turnOf,
 } from '../../lib/nav';
 import { GATES } from '../../lib/route';
 import { site } from '../../lib/site';
@@ -74,16 +74,18 @@ function NavContent() {
   }, []);
   const hn = (h: HallId) => t.hallNames[h] ?? h;
 
-  // 从展台详情页 / 地图展台面板点「带我去」跳过来
+  // 从展台详情页 / 地图展台面板点「带我去」、或从逛展路线点「带我走」跳过来(路线里的同人桌位是 space/日期/桌号)
   const { dest, at } = useLocalSearchParams<{ dest?: string; at?: string }>();
   const taken = useRef('');
   useEffect(() => {
     const key = `${dest}|${at}`;
     if (!dest || taken.current === key) return;
-    const place = places.find((p) => p.id === dest);
-    if (!place) return;
+    const space = parseSpaceId(dest);
+    const place = space ? undefined : places.find((p) => p.id === dest);
+    const target = space ? spaceTarget(space.booth, loadLookup().cells, loadDirectory(space.day)) : place && placeTarget(place, loadLookup().cells, placeName(place));
+    if (!target) return;
     taken.current = key;
-    dispatch({ type: 'dest', target: placeTarget(place, loadLookup().cells, placeName(place)) });
+    dispatch({ type: 'dest', target });
   }, [dest, at, places, placeName]);
 
   const destText = (d: Target) => [d.code, d.name].filter(Boolean).join(' · ');

@@ -16,7 +16,8 @@
         "Coser 详情显示关联的同人摊位(不代表本人到场),摊位搜索可跨三天,粉丝数覆盖更多 Coser",
         "看图支持双指放大缩小;长按图片可打开原图保存,有可信来源的图还能跳到对应的 SNS 账号或来源页",
         "Web 同步:Coser 本人发帖写了在摊时段的,Coser 详情和摊位详情显示时段与原帖链接,摊位地图上用黄色标出(以本人公告为准)",
-        "Web 同步:企业展台详情显示官方品书与现场商品,带商品图和官方来源链接(价格与库存以官方和现场为准)"
+        "Web 同步:企业展台详情显示官方品书与现场商品,带商品图和官方来源链接(价格与库存以官方和现场为准)",
+        "Web 同步:收藏页一键生成逛展路线,按入场票种选起点,排出入口、摊位顺序和跨馆顺序,在全馆联图上沿通道画出,每一站可交给「当前位置」带你走(路线仅供参考)"
       ],
       "en": [
         "Booths and appearances are sorted by popularity by default: booths by number of Cosers, appearances by X followers",
@@ -31,7 +32,8 @@
         "Cosplayer pages show linked doujin spaces (attendance not confirmed), space search works across all three days, and more cosplayers have follower counts",
         "Pinch to zoom in the image viewer; long-press to open the original for saving or, when a reliable source is known, jump to the matching social account or source page",
         "Synced from Web: when a cosplayer has posted when they will be at their space, their page and the space details show the time and the original post, and the space is yellow on the map (go by their announcement)",
-        "Synced from Web: corporate booth details show the official catalog and venue goods, with product images and a link to the official source (prices and stock follow the official announcement)"
+        "Synced from Web: corporate booth details show the official catalog and venue goods, with product images and a link to the official source (prices and stock follow the official announcement)",
+        "Synced from Web: build a visit route from your saved booths in one tap — pick your ticket type, get the entrance, booth order and hall order drawn along the aisles on a whole-venue map, and hand any stop to the Here tab (routes are a rough guide)"
       ],
       "ja": [
         "ブースと出演は人気順が初期表示に(ブースは Coser 人数、出演は X のフォロワー数)",
@@ -46,7 +48,8 @@
         "レイヤー詳細に関連する同人スペースを表示(参加を確認するものではありません)。スペース検索は3日間横断に対応し、フォロワー数の収録も拡大",
         "画像ビューアがピンチ拡大に対応。長押しで元画像を開いて保存、出典がわかる画像は該当の SNS アカウントや出典ページへ移動できます",
         "Web版から同期:本人が在席時間を投稿している場合、レイヤー詳細とスペース詳細に時間と元投稿を表示し、地図では黄色で示します(本人の告知が優先)",
-        "Web版から同期:企業ブース詳細に公式お品書きと会場グッズを表示。商品画像と公式の出典リンク付き(価格と在庫は公式告知と当日の案内に従ってください)"
+        "Web版から同期:企業ブース詳細に公式お品書きと会場グッズを表示。商品画像と公式の出典リンク付き(価格と在庫は公式告知と当日の案内に従ってください)",
+        "Web版から同期:お気に入りから巡回ルートをワンタップ作成。券種に合わせた入口、ブース順、ホール順を会場全体図の通路上に表示し、各地点は「現在地」で案内できます(ルートは目安です)"
       ],
       "ko": [
         "부스와 출연은 기본으로 인기순 정렬 (부스는 Coser 인원수, 출연은 X 팔로워 수)",
@@ -61,7 +64,8 @@
         "코스어 상세에 연관 동인 스페이스 표시(참석 확정 아님), 스페이스 3일 통합 검색, 팔로워 수 표시 대상 확대",
         "이미지 보기에서 두 손가락 확대 지원. 길게 누르면 원본을 열어 저장할 수 있고, 출처가 확인된 이미지는 해당 SNS 계정이나 출처 페이지로 이동할 수 있어요",
         "Web 동기화: 코스어 본인이 부스 상주 시간을 올린 경우 코스어 상세와 스페이스 상세에 시간과 원문 링크를 표시하고, 지도에서는 노란색으로 표시해요 (본인 공지 기준)",
-        "Web 동기화: 기업 부스 상세에 공식 상품 안내와 현장 굿즈를 상품 이미지, 공식 출처 링크와 함께 표시해요 (가격과 재고는 공식 공지와 현장 기준)"
+        "Web 동기화: 기업 부스 상세에 공식 상품 안내와 현장 굿즈를 상품 이미지, 공식 출처 링크와 함께 표시해요 (가격과 재고는 공식 공지와 현장 기준)",
+        "Web 동기화: 즐겨찾기로 관람 경로를 한 번에 생성. 티켓에 맞는 입구, 부스 순서, 홀 순서를 전체 지도의 통로 위에 그려 주고, 각 지점은 「현재 위치」에서 안내받을 수 있어요 (경로는 참고용)"
       ]
     }
   },
