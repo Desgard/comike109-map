@@ -1,5 +1,43 @@
 [
   {
+    "version": "1.9.1",
+    "date": "2026-12-16",
+    "notes": {
+      "zh": [
+        "看图时长按图片选「保存图片」,一键存入系统相册(iPhone 只申请添加照片的权限,不读取你的相册)",
+        "看图支持双指放大缩小;有可信来源的图,长按可以跳到对应的 SNS 账号或来源页",
+        "Coser 详情显示按 X 账号关联的同人摊位,点一下跳到那张桌位(不代表本人到场)",
+        "摊位搜索可以一次搜三天",
+        "更多 Coser 显示 X 粉丝数",
+        "「资料」页显示在线更新的发布时间,「关于作者」新增 ClanTri"
+      ],
+      "en": [
+        "Long-press an image and tap “Save image” to save it straight to your photos (on iPhone the app only asks to add photos and never reads your library)",
+        "Pinch to zoom in the image viewer; when a reliable source is known, long-press to jump to the matching social account or source page",
+        "Cosplayer pages show doujin spaces linked by X account; tap one to open that table (attendance not confirmed)",
+        "Space search can cover all three days at once",
+        "More cosplayers show their X follower count",
+        "The Info tab shows when your over-the-air content was published, and ClanTri joins the authors list"
+      ],
+      "ja": [
+        "画像を長押しして「画像を保存」で、そのまま写真に保存できます(iPhone では写真の追加だけを許可に求め、ライブラリは読み取りません)",
+        "画像ビューアがピンチ拡大に対応。出典がわかる画像は、長押しで該当の SNS アカウントや出典ページへ移動できます",
+        "レイヤー詳細に X アカウントで関連する同人スペースを表示。タップでその机へ(参加を確認するものではありません)",
+        "スペース検索は3日間をまとめて検索できます",
+        "X のフォロワー数を表示するレイヤーが増えました",
+        "資料タブにオンライン更新の公開日時を表示。作者紹介に ClanTri を追加"
+      ],
+      "ko": [
+        "이미지를 길게 누르고 「이미지 저장」을 누르면 바로 사진에 저장돼요 (iPhone에서는 사진 추가 권한만 요청하고 앨범은 읽지 않아요)",
+        "이미지 보기에서 두 손가락 확대 지원. 출처가 확인된 이미지는 길게 눌러 해당 SNS 계정이나 출처 페이지로 이동할 수 있어요",
+        "코스어 상세에 X 계정으로 연결된 동인 스페이스 표시. 누르면 해당 책상으로 이동해요 (참석 확정 아님)",
+        "스페이스를 3일 한 번에 검색할 수 있어요",
+        "X 팔로워 수를 표시하는 코스어가 늘었어요",
+        "자료 탭에 온라인 업데이트 게시 시각 표시, 제작자 소개에 ClanTri 추가"
+      ]
+    }
+  },
+  {
     "version": "1.9.0",
     "date": "2026-12-16",
     "notes": {
