@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkForUpdates, compareVersions, isNewerVersion, parseRelease, parseTagRelease, type Release, TESTFLIGHT_URL } from '../src/lib/update';
+import { checkForUpdates, compareVersions, formatUpdateTime, isNewerVersion, parseRelease, parseTagRelease, type Release, TESTFLIGHT_URL } from '../src/lib/update';
 
 const url = 'https://github.com/Desgard/comike109-map/releases/download/APP1.1/c109-map-1.2.0.apk';
 const asset = { name: 'c109-map-1.2.0.apk', size: 100, browser_download_url: url };
@@ -72,4 +72,17 @@ test('两者都失败给失败结果;热更新不可用时跳过', async () => {
   assert.deepEqual(await checkForUpdates({ major: fail, hot: fail }), { kind: 'failed' });
   assert.deepEqual(await checkForUpdates({ major: fail, hot: null }), { kind: 'failed' });
   assert.deepEqual(await checkForUpdates({ major: async () => null, hot: null }), { kind: 'latest' });
+});
+
+test('热更新发布时间格式化为本地时区的 12 位 YYYYMMDDHHmm', () => {
+  assert.equal(formatUpdateTime(new Date(2026, 11, 16, 14, 31, 59)), '202612161431');
+  assert.equal(formatUpdateTime(new Date(2027, 0, 5, 9, 7)), '202701050907');
+  assert.equal(formatUpdateTime(new Date(2026, 11, 31, 0, 0)), '202612310000');
+});
+
+test('拿不到发布时间时不显示假时间', () => {
+  assert.equal(formatUpdateTime(undefined), '');
+  assert.equal(formatUpdateTime(null), '');
+  assert.equal(formatUpdateTime(new Date(NaN)), '');
+  assert.equal(formatUpdateTime(new Date(0)), '');
 });

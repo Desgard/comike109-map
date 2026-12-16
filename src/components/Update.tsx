@@ -2,7 +2,7 @@
 import * as Updates from 'expo-updates';
 import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { RELEASES_PAGE, TESTFLIGHT_URL } from '../lib/update';
+import { formatUpdateTime, RELEASES_PAGE, TESTFLIGHT_URL } from '../lib/update';
 import { useUpdate } from '../state/update';
 import { size, theme } from '../theme';
 import { PixelBox, Txt } from './pixel';
@@ -36,14 +36,13 @@ function ContentStatus() {
   const { status } = useUpdate();
   const { t } = useI18n();
   if (__DEV__ || !Updates.isEnabled || status === 'restart') return null;
-  const id = currentlyRunning.updateId?.slice(0, 8) ?? '';
   const label = isUpdatePending
     ? t.contentPending
     : isDownloading
       ? t.contentDownloading
       : currentlyRunning.isEmbeddedLaunch
         ? t.contentEmbedded
-        : t.contentUpdated(id);
+        : t.contentUpdated(formatUpdateTime(currentlyRunning.createdAt)).trimEnd();
   return <Txt style={styles.sub}>{label}</Txt>;
 }
 

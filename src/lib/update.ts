@@ -60,6 +60,13 @@ export function compareVersions(left: string, right: string): number {
 
 export const isNewerVersion = (next: string, current: string): boolean => compareVersions(next, current) > 0;
 
+/** 热更新发布时间 → YYYYMMDDHHmm(设备本地时区);拿不到或无效返回空串。 */
+export function formatUpdateTime(date: Date | null | undefined): string {
+  if (!date || !(date.getTime() > 0)) return '';
+  const two = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}${two(date.getMonth() + 1)}${two(date.getDate())}${two(date.getHours())}${two(date.getMinutes())}`;
+}
+
 export type CheckResult =
   | { kind: 'major'; release: Release }
   /** 热更新已下载,等重启 */
