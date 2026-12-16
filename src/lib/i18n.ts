@@ -125,6 +125,7 @@ const zh = {
   circleSpot: (booth: string) => (booth ? `摊位 ${booth}` : '摊位待公布'), announcement: '出展原公告', roleSource: '活动／角色来源',
   showRoleImage: '查看角色参考图', searchRoleImage: '检索用角色参考图',
   // 图片
+  imageSave: '保存图片', imageSaving: '正在保存…', imageSaved: '已保存到相册', imageSaveDenied: '没有保存到相册的权限,请在系统设置里允许后再试', imageDownloadFailed: '图片下载失败,请检查网络后再试', imageSaveFailed: '保存失败,请稍后再试',
   imageHint: '双指缩放 · 长按更多操作', imageActions: '图片操作', imageOpenToSave: '打开原图保存', imageSaveNote: '会在浏览器里打开,长按图片即可保存', imageOpenSource: '打开图片来源', imageCancel: '取消', imageOpenFailed: '打不开这个链接,请稍后再试',
   notCached: '图片未缓存\n点此打开原图', tapToClose: (caption: string) => `${caption} · 点任意处关闭`,
   // 摄影区
@@ -324,6 +325,7 @@ const en: Strings = {
   kindCircle: 'Doujin circle', kindCorp: 'Company booth', kindPublic: 'Photo area', kindPending: 'Unconfirmed',
   circleSpot: (booth) => (booth ? `Space ${booth}` : 'Space TBA'), announcement: 'Announcement', roleSource: 'Event / character source',
   showRoleImage: 'Character reference', searchRoleImage: 'Character reference image',
+  imageSave: 'Save image', imageSaving: 'Saving…', imageSaved: 'Saved to Photos', imageSaveDenied: 'Permission to save photos is off. Allow it in system settings, then try again.', imageDownloadFailed: 'Couldn’t download the image. Check your connection and try again.', imageSaveFailed: 'Couldn’t save the image. Try again later.',
   imageHint: 'Pinch to zoom · Long-press for options', imageActions: 'Image options', imageOpenToSave: 'Open original to save', imageSaveNote: 'Opens in your browser; long-press the image there to save it', imageOpenSource: 'Open image source', imageCancel: 'Cancel', imageOpenFailed: 'Couldn’t open this link. Try again later.',
   notCached: 'Image not cached\nTap to open original', tapToClose: (caption) => `${caption} · Tap to close`,
   areaMap: (name) => `${name} map`, parkNote: 'No light stands, tripods or reflectors; no changing rooms. This sketch is approximate; follow the organiser’s map.',
@@ -514,6 +516,7 @@ const ja: Strings = {
   kindCircle: '同人サークル', kindCorp: '企業ブース出演', kindPublic: '撮影エリア', kindPending: '未確認',
   circleSpot: (booth) => (booth ? `スペース ${booth}` : 'スペース未発表'), announcement: '出展告知', roleSource: '企画・キャラの出典',
   showRoleImage: 'キャラ参考画像を見る', searchRoleImage: 'キャラ参考画像',
+  imageSave: '画像を保存', imageSaving: '保存中…', imageSaved: '写真に保存しました', imageSaveDenied: '写真への保存が許可されていません。設定で許可してからもう一度お試しください', imageDownloadFailed: '画像をダウンロードできませんでした。通信環境を確認してお試しください', imageSaveFailed: '保存できませんでした。時間をおいてお試しください',
   imageHint: 'ピンチで拡大 · 長押しでメニュー', imageActions: '画像メニュー', imageOpenToSave: '元画像を開いて保存', imageSaveNote: 'ブラウザで開きます。画像を長押しすると保存できます', imageOpenSource: '画像の出典を開く', imageCancel: 'キャンセル', imageOpenFailed: 'リンクを開けませんでした。時間をおいてお試しください',
   notCached: '画像が未保存です\nタップで元画像を開く', tapToClose: (caption) => `${caption} · タップで閉じる`,
   areaMap: (name) => `${name}の地図`, parkNote: 'ライトスタンド・三脚・レフ板の使用は禁止。更衣室はありません。略図のため、範囲は主催者の地図をご確認ください。',
@@ -704,6 +707,7 @@ const ko: Strings = {
   kindCircle: '동인 서클', kindCorp: '기업 부스 출연', kindPublic: '촬영 구역', kindPending: '미확인',
   circleSpot: (booth) => (booth ? `스페이스 ${booth}` : '스페이스 미발표'), announcement: '참가 공지', roleSource: '이벤트·캐릭터 출처',
   showRoleImage: '캐릭터 참고 이미지 보기', searchRoleImage: '캐릭터 참고 이미지',
+  imageSave: '이미지 저장', imageSaving: '저장 중…', imageSaved: '사진에 저장했어요', imageSaveDenied: '사진 저장 권한이 없어요. 시스템 설정에서 허용한 뒤 다시 시도해 주세요', imageDownloadFailed: '이미지를 받지 못했어요. 네트워크를 확인하고 다시 시도해 주세요', imageSaveFailed: '저장하지 못했어요. 잠시 후 다시 시도해 주세요',
   imageHint: '두 손가락으로 확대 · 길게 눌러 메뉴', imageActions: '이미지 메뉴', imageOpenToSave: '원본을 열어 저장', imageSaveNote: '브라우저에서 열려요. 이미지를 길게 누르면 저장할 수 있어요', imageOpenSource: '이미지 출처 열기', imageCancel: '취소', imageOpenFailed: '링크를 열 수 없어요. 잠시 후 다시 시도해 주세요',
   notCached: '이미지가 저장되지 않았어요\n탭하면 원본 이미지를 열어요', tapToClose: (caption) => `${caption} · 탭하면 닫아요`,
   areaMap: (name) => `${name} 지도`, parkNote: '라이트 스탠드, 삼각대, 반사판은 사용할 수 없어요. 탈의실은 없어요. 약도이므로 범위는 주최 측 지도를 확인해 주세요.',

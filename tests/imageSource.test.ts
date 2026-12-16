@@ -81,7 +81,7 @@ test('菜单里显示的去处', () => {
 
 test('看图菜单四语齐全,且不出现作品名', () => {
   for (const t of Object.values(STRINGS)) {
-    for (const key of ['imageHint', 'imageActions', 'imageOpenToSave', 'imageSaveNote', 'imageOpenSource', 'imageCancel', 'imageOpenFailed'] as const) {
+    for (const key of ['imageHint', 'imageActions', 'imageOpenToSave', 'imageSaveNote', 'imageOpenSource', 'imageCancel', 'imageOpenFailed', 'imageSave', 'imageSaving', 'imageSaved', 'imageSaveDenied', 'imageDownloadFailed', 'imageSaveFailed'] as const) {
       assert.ok(t[key], key);
       assert.doesNotMatch(t[key], /龙珠|Dragon Ball|ドラゴンボール|드래곤볼/i);
     }

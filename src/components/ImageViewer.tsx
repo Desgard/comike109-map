@@ -5,6 +5,7 @@ import { Animated, type LayoutChangeEvent, Linking, Modal, Pressable, StyleSheet
 import { GestureDetector, GestureHandlerRootView, useCompetingGestures, useLongPressGesture, usePanGesture, usePinchGesture, useSimultaneousGestures, useTapGesture } from 'react-native-gesture-handler';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sourceName } from '../lib/imageSource';
+import { canSaveToPhotos, saveToPhotos } from '../lib/saveImage';
 import { NO_ZOOM, panZoom, pinchZoom, type Zoom } from '../lib/zoom';
 import { size, theme } from '../theme';
 import { PixelBox, Txt } from './pixel';
@@ -39,6 +40,19 @@ function Viewer({ url, caption, source, onClose, menu, setMenu }: Props & { menu
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
   const [problem, setProblem] = useState('');
+  const [denied, setDenied] = useState(false);
+  const saving = useRef(false);
+  const save = async () => {
+    setMenu(false);
+    if (saving.current) return;
+    saving.current = true;
+    setDenied(false);
+    setProblem(t.imageSaving);
+    const result = await saveToPhotos(url);
+    saving.current = false;
+    setDenied(result === 'denied');
+    setProblem({ saved: t.imageSaved, denied: t.imageSaveDenied, download: t.imageDownloadFailed, failed: t.imageSaveFailed }[result]);
+  };
   // Modal 关闭时本组件会卸载,所以每次打开都从原始大小开始
   const zoom = useRef<Zoom>(NO_ZOOM);
   const view = useRef({ width: 0, height: 0 });
@@ -106,6 +120,7 @@ function Viewer({ url, caption, source, onClose, menu, setMenu }: Props & { menu
       </GestureDetector>
       <Pressable accessible={false} onPress={onClose} style={[styles.footer, { paddingBottom: insets.bottom + 16 }]}>
         {problem ? <Txt style={styles.problem} accessibilityLiveRegion="polite">{problem}</Txt> : null}
+        {denied ? <Button label={t.calOpenSettings} color={theme.card} onPress={() => Linking.openSettings()} /> : null}
         <Txt style={styles.text}>{t.tapToClose(caption)}</Txt>
         <Txt style={styles.hint}>{t.imageHint}</Txt>
       </Pressable>
@@ -115,8 +130,14 @@ function Viewer({ url, caption, source, onClose, menu, setMenu }: Props & { menu
             <View accessibilityViewIsModal>
               <PixelBox color={theme.bg} contentStyle={styles.items}>
                 <Txt style={styles.title} numberOfLines={2}>{caption}</Txt>
-                <Button label={t.imageOpenToSave} color={theme.yellow} onPress={() => open(url)} />
-                <Txt style={styles.note}>{t.imageSaveNote}</Txt>
+                {canSaveToPhotos ? (
+                  <Button label={t.imageSave} color={theme.yellow} onPress={save} />
+                ) : (
+                  <>
+                    <Button label={t.imageOpenToSave} color={theme.yellow} onPress={() => open(url)} />
+                    <Txt style={styles.note}>{t.imageSaveNote}</Txt>
+                  </>
+                )}
                 {source ? (
                   <>
                     <Button label={t.imageOpenSource} icon="link" color={theme.pink} onPress={() => open(source)} />
