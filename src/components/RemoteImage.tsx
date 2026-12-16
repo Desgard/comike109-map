@@ -1,8 +1,8 @@
 // 外站图片:磁盘缓存,失败时给出可点开原链接的占位;点图全屏查看。
 import { Image, type ImageProps } from 'expo-image';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { ImageViewer } from './ImageViewer';
 import { size, theme } from '../theme';
 import { Txt } from './pixel';
 import { openUrl } from './ui';
@@ -37,8 +37,8 @@ export function CropImage(props: { url: string; source: [number, number]; box: n
   );
 }
 
-export function Photo({ url, caption, onFail }: { url: string; caption: string; onFail?: () => void }) {
-  const insets = useSafeAreaInsets();
+/** source:这张图的公开来源页(见 lib/imageSource),没有可信来源就不传 */
+export function Photo({ url, caption, source, onFail }: { url: string; caption: string; source?: string; onFail?: () => void }) {
   const { t } = useI18n();
   const [failed, setFailed] = useState(false);
   const [open, setOpen] = useState(false);
@@ -68,12 +68,7 @@ export function Photo({ url, caption, onFail }: { url: string; caption: string; 
         )}
       </Pressable>
       <Txt style={{ color: theme.sub, fontSize: size.small, lineHeight: 19 }}>{caption}</Txt>
-      <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.viewer} onPress={() => setOpen(false)}>
-          <Image source={url} style={styles.full} contentFit="contain" cachePolicy="disk" />
-          <Txt style={[styles.viewerText, { paddingBottom: insets.bottom + 16 }]}>{t.tapToClose(caption)}</Txt>
-        </Pressable>
-      </Modal>
+      <ImageViewer visible={open} url={url} caption={caption} source={source} onClose={() => setOpen(false)} />
     </View>
   );
 }
@@ -84,7 +79,4 @@ const styles = StyleSheet.create({
   frame: { overflow: 'hidden', backgroundColor: theme.sunken, borderWidth: 2, borderColor: theme.ink },
   failed: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 8 },
   failedText: { color: theme.sub, fontSize: size.small, textAlign: 'center', lineHeight: 20 },
-  viewer: { flex: 1, backgroundColor: '#1A1230F5' },
-  full: { flex: 1 },
-  viewerText: { color: '#FFFFFF', textAlign: 'center', fontSize: size.small, paddingHorizontal: 24, paddingTop: 12 },
 });

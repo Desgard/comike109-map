@@ -10,6 +10,7 @@ import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, SessionFavorites, Tag } from '../../components/ui';
 import { CircleMenu } from '../../components/CircleMenu';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
+import { eventImageSource, placeImageSource } from '../../lib/imageSource';
 import { visibleNotes } from '../../lib/notes';
 import { profileOfEvent } from '../../lib/profiles';
 import { sortPeople } from '../../lib/search';
@@ -148,7 +149,7 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
     <>
       {promos.size ? (
         <Card contentStyle={styles.gallery}>
-          {[...promos].map(([url, caption]) => <Photo key={url} url={url} caption={fixed(caption)} />)}
+          {[...promos].map(([url, caption]) => <Photo key={url} url={url} caption={fixed(caption)} source={placeImageSource(url, place.entries)} />)}
         </Card>
       ) : null}
       {sortPeople(rows, sort.cos).map((e) => {
@@ -175,8 +176,8 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
             {place.kind === 'circle' ? <CircleMenu event={e} /> : null}
             {photo || e.characterImage ? (
               <View style={styles.gallery}>
-                {photo ? <Photo url={photo} caption={e.photoLabel || t.officialPhoto} /> : null}
-                {e.characterImage ? <Photo url={e.characterImage} caption={e.characterImageLabel || t.officialRoleImage} /> : null}
+                {photo ? <Photo url={photo} caption={e.photoLabel || t.officialPhoto} source={eventImageSource(photo, e)} /> : null}
+                {e.characterImage ? <Photo url={e.characterImage} caption={e.characterImageLabel || t.officialRoleImage} source={eventImageSource(e.characterImage, e)} /> : null}
               </View>
             ) : null}
             <Links e={e} />

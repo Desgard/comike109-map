@@ -125,6 +125,7 @@ const zh = {
   circleSpot: (booth: string) => (booth ? `摊位 ${booth}` : '摊位待公布'), announcement: '出展原公告', roleSource: '活动／角色来源',
   showRoleImage: '查看角色参考图', searchRoleImage: '检索用角色参考图',
   // 图片
+  imageHint: '双指缩放 · 长按更多操作', imageActions: '图片操作', imageOpenToSave: '打开原图保存', imageSaveNote: '会在浏览器里打开,长按图片即可保存', imageOpenSource: '打开图片来源', imageCancel: '取消', imageOpenFailed: '打不开这个链接,请稍后再试',
   notCached: '图片未缓存\n点此打开原图', tapToClose: (caption: string) => `${caption} · 点任意处关闭`,
   // 摄影区
   areaMap: (name: string) => `${name}地图`, parkNote: '禁止展开或使用灯架、三脚架和反光板;无更衣室。这里是位置示意,活动范围请以主办方原图为准。',
@@ -323,6 +324,7 @@ const en: Strings = {
   kindCircle: 'Doujin circle', kindCorp: 'Company booth', kindPublic: 'Photo area', kindPending: 'Unconfirmed',
   circleSpot: (booth) => (booth ? `Space ${booth}` : 'Space TBA'), announcement: 'Announcement', roleSource: 'Event / character source',
   showRoleImage: 'Character reference', searchRoleImage: 'Character reference image',
+  imageHint: 'Pinch to zoom · Long-press for options', imageActions: 'Image options', imageOpenToSave: 'Open original to save', imageSaveNote: 'Opens in your browser; long-press the image there to save it', imageOpenSource: 'Open image source', imageCancel: 'Cancel', imageOpenFailed: 'Couldn’t open this link. Try again later.',
   notCached: 'Image not cached\nTap to open original', tapToClose: (caption) => `${caption} · Tap to close`,
   areaMap: (name) => `${name} map`, parkNote: 'No light stands, tripods or reflectors; no changing rooms. This sketch is approximate; follow the organiser’s map.',
   areaNote: 'Light stands, tripods and reflectors may be restricted when crowded. Hours may change.', jstNote: 'Times are JST. Area opening hours are not coser appearance times.',
@@ -512,6 +514,7 @@ const ja: Strings = {
   kindCircle: '同人サークル', kindCorp: '企業ブース出演', kindPublic: '撮影エリア', kindPending: '未確認',
   circleSpot: (booth) => (booth ? `スペース ${booth}` : 'スペース未発表'), announcement: '出展告知', roleSource: '企画・キャラの出典',
   showRoleImage: 'キャラ参考画像を見る', searchRoleImage: 'キャラ参考画像',
+  imageHint: 'ピンチで拡大 · 長押しでメニュー', imageActions: '画像メニュー', imageOpenToSave: '元画像を開いて保存', imageSaveNote: 'ブラウザで開きます。画像を長押しすると保存できます', imageOpenSource: '画像の出典を開く', imageCancel: 'キャンセル', imageOpenFailed: 'リンクを開けませんでした。時間をおいてお試しください',
   notCached: '画像が未保存です\nタップで元画像を開く', tapToClose: (caption) => `${caption} · タップで閉じる`,
   areaMap: (name) => `${name}の地図`, parkNote: 'ライトスタンド・三脚・レフ板の使用は禁止。更衣室はありません。略図のため、範囲は主催者の地図をご確認ください。',
   areaNote: '混雑時はライトスタンド・三脚・レフ板が制限される場合があります。時間は天候や混雑で変わることがあります。', jstNote: '時刻は日本時間です。エリアの開放時間はレイヤーの出演時間ではありません。',
@@ -701,6 +704,7 @@ const ko: Strings = {
   kindCircle: '동인 서클', kindCorp: '기업 부스 출연', kindPublic: '촬영 구역', kindPending: '미확인',
   circleSpot: (booth) => (booth ? `스페이스 ${booth}` : '스페이스 미발표'), announcement: '참가 공지', roleSource: '이벤트·캐릭터 출처',
   showRoleImage: '캐릭터 참고 이미지 보기', searchRoleImage: '캐릭터 참고 이미지',
+  imageHint: '두 손가락으로 확대 · 길게 눌러 메뉴', imageActions: '이미지 메뉴', imageOpenToSave: '원본을 열어 저장', imageSaveNote: '브라우저에서 열려요. 이미지를 길게 누르면 저장할 수 있어요', imageOpenSource: '이미지 출처 열기', imageCancel: '취소', imageOpenFailed: '링크를 열 수 없어요. 잠시 후 다시 시도해 주세요',
   notCached: '이미지가 저장되지 않았어요\n탭하면 원본 이미지를 열어요', tapToClose: (caption) => `${caption} · 탭하면 닫아요`,
   areaMap: (name) => `${name} 지도`, parkNote: '라이트 스탠드, 삼각대, 반사판은 사용할 수 없어요. 탈의실은 없어요. 약도이므로 범위는 주최 측 지도를 확인해 주세요.',
   areaNote: '혼잡할 때는 라이트 스탠드, 삼각대, 반사판이 제한될 수 있어요. 시간은 날씨나 혼잡도에 따라 달라질 수 있어요.', jstNote: '시각은 일본 시간이에요. 구역 개방 시간은 코스어의 출연 시간이 아니에요.',

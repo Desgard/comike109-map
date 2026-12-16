@@ -12,6 +12,7 @@ import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, E
 import type { PersonBooth } from '../../lib/cosers';
 import { circleCode } from '../../lib/lookup';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
+import { eventImageSource, portraitSource } from '../../lib/imageSource';
 import { visibleNotes } from '../../lib/notes';
 import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, type Profile, portraitsFor, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
@@ -79,7 +80,7 @@ function CoserContent() {
 
         {portrait ? (
           <Card contentStyle={styles.gallery}>
-            <Photo key={portrait.url} url={portrait.url} caption={portrait.label} onFail={() => setFailedPhotos((f) => [...f, portrait.url])} />
+            <Photo key={portrait.url} url={portrait.url} caption={portrait.label} source={portraitSource(portrait.url, profile)} onFail={() => setFailedPhotos((f) => [...f, portrait.url])} />
           </Card>
         ) : null}
 
@@ -204,7 +205,7 @@ function AppearanceCard({ item: { place, event: e }, day }: { item: Appearance; 
           </Pressable>
           {reference ? (
             <View style={styles.gallery}>
-              <Photo url={e.characterImage} caption={e.characterImageLabel || t.searchRoleImage} />
+              <Photo url={e.characterImage} caption={e.characterImageLabel || t.searchRoleImage} source={eventImageSource(e.characterImage, e)} />
             </View>
           ) : null}
         </>
