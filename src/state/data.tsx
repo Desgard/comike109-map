@@ -6,6 +6,7 @@ import cosersSnapshot from '../data/cosers.json';
 import snapshot from '../data/snapshot.json';
 import { acceptsCosers, type CircleLink, type CoserDirectory, parseCosers, sameCosers } from '../lib/cosers';
 import { buildPlaces, isNewer, parseDataset } from '../lib/model';
+import type { EnterpriseGood } from '../lib/goods';
 import { bindDirectory } from '../lib/profiles';
 import type { Dataset, Place } from '../lib/types';
 
@@ -20,6 +21,7 @@ const TIMEOUT_MS = 20_000;
 const bundled = parseDataset(snapshot);
 const bundledCosers = parseCosers(cosersSnapshot);
 const noCircles: CircleLink[] = [];
+const noGoods: EnterpriseGood[] = [];
 
 export type Origin = 'bundled' | 'cache' | 'network';
 
@@ -28,6 +30,8 @@ interface DataValue {
   places: Place[];
   /** 同人摊位关联(X 账号、Coser 相关、品书);接口没带时用内置的 */
   circles: CircleLink[];
+  /** 企业展台品书与现场商品;接口或缓存没带时用内置的 */
+  goods: EnterpriseGood[];
   origin: Origin;
   /** 本次启动最后一次成功连上接口的时间 */
   checkedAt: number | null;
@@ -128,7 +132,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
 
   const places = useMemo(() => bindDirectory(buildPlaces(state.data.events), cosers), [state.data, cosers]);
   const circles = cosers.circles ?? bundledCosers.circles ?? noCircles;
-  const value = { ...state, places, circles, checkedAt, offline, refreshing, refresh };
+  const goods = cosers.goods ?? bundledCosers.goods ?? noGoods;
+  const value = { ...state, places, circles, goods, checkedAt, offline, refreshing, refresh };
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
 

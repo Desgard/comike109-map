@@ -69,6 +69,7 @@ const zh = {
   spacesCount: (n: number) => `${n} 个摊位 · 有已核实 Coser 的在前,其余按桌号`,
   searchScopeDay: (day: string) => `当前日期 12/${day}`, searchScopeAll: '三天', spacesCountAll: (n: number) => `${n} 个结果 · 三天,当前日期在前`, lookupNoneAll: '三天里都没有找到，请核对假名或字母。',
   personBooths: '关联同人摊位', personBoothsNote: '按公开 X 账号对上的摊位,不代表本人确认到场或出演。',
+  goods: { title: '官方品书与现场商品', note: '价格、限购和库存以官方公告与现场为准。', link: '官方品书 / 来源', picture: '官方品书图' },
   presence: {
     title: '本人公告在摊', link: '查看本人原帖', note: '以本人公告为准,现场可能临时变动。', mapLegend: '黄色桌位:本人已公告在摊时段',
     from: (time: string) => `${time} 起`,
@@ -284,6 +285,7 @@ const en: Strings = {
   spacesCount: (n) => `${n} spaces · verified cosplayers first, then by space number`,
   searchScopeDay: (day) => `This day 12/${day}`, searchScopeAll: 'All 3 days', spacesCountAll: (n) => `${n} results · all 3 days, this day first`, lookupNoneAll: 'No match on any of the three days. Check the kana or letters.',
   personBooths: 'Linked doujin spaces', personBoothsNote: 'Matched by public X account. This does not confirm that the person will attend or appear.',
+  goods: { title: 'Official catalog & venue goods', note: 'Prices, limits and stock follow the official announcement and the booth on the day.', link: 'Official catalog / source', picture: 'Official goods image' },
   presence: {
     title: 'At the space (announced by the cosplayer)', link: 'Original post', note: 'Go by the cosplayer’s own announcement; times may change on the day.', mapLegend: 'Yellow spaces: the cosplayer has announced when they will be there',
     from: (time) => `from ${time}`,
@@ -480,6 +482,7 @@ const ja: Strings = {
   spacesCount: (n) => `${n} スペース · 確認済みレイヤーが先、以降はスペース番号順`,
   searchScopeDay: (day) => `この日 12/${day}`, searchScopeAll: '3日間', spacesCountAll: (n) => `${n} 件 · 3日間、選択中の日が先`, lookupNoneAll: '3日間のどの日にも見つかりません。かな・英字を確認してください。',
   personBooths: '関連する同人スペース', personBoothsNote: '公開 X アカウントの一致によるもので、本人の参加や出演を確認するものではありません。',
+  goods: { title: '公式お品書き・会場グッズ', note: '価格・購入制限・在庫は公式告知と当日の案内に従ってください。', link: '公式お品書き・出典', picture: '公式お品書き画像' },
   presence: {
     title: '本人告知の在席時間', link: '本人の投稿を見る', note: '本人の告知が優先です。当日変わることがあります。', mapLegend: '黄色のスペース:本人が在席時間を告知済み',
     from: (time) => `${time}〜`,
@@ -676,6 +679,7 @@ const ko: Strings = {
   spacesCount: (n) => `${n}개 스페이스 · 확인된 코스어 먼저, 나머지는 번호순`,
   searchScopeDay: (day) => `선택한 날 12/${day}`, searchScopeAll: '3일 전체', spacesCountAll: (n) => `${n}개 결과 · 3일 전체, 선택한 날 먼저`, lookupNoneAll: '3일 모두 결과가 없어요. 가나나 알파벳을 확인해 주세요.',
   personBooths: '연관 동인 스페이스', personBoothsNote: '공개 X 계정이 일치하는 스페이스이며, 본인의 참석이나 출연이 확인되었다는 뜻은 아니에요.',
+  goods: { title: '공식 상품 안내 · 현장 굿즈', note: '가격, 구매 제한, 재고는 공식 공지와 현장 안내를 따라 주세요.', link: '공식 상품 안내 / 출처', picture: '공식 상품 이미지' },
   presence: {
     title: '본인 공지 부스 상주 시간', link: '본인 원문 보기', note: '본인 공지를 기준으로 해 주세요. 당일 바뀔 수 있어요.', mapLegend: '노란 스페이스: 본인이 상주 시간을 공지했어요',
     from: (time) => `${time}부터`,
