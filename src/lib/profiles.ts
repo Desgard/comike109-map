@@ -1,5 +1,5 @@
 // Coser 资料:按人归并出演、整理公开账号。移植自原网页。纯函数。
-import type { CoserDirectory } from './cosers';
+import type { CoserDirectory, PersonBooth } from './cosers';
 import { isPerk, isPin, isProgram, normalizeName } from './model';
 import { site } from './site';
 import { fold, rankSearch, searchTerms, splitAliases } from './text';
@@ -19,6 +19,8 @@ export interface Profile {
   photo?: string;
   photoLabel?: string;
   photoSource?: string;
+  /** 按 X 账号关联到的同人摊位,按日期、桌号排序;不表示本人到场 */
+  booths?: PersonBooth[];
 }
 export interface Account {
   url: string;
@@ -215,6 +217,10 @@ function mergeDirectory(all: Map<string, Profile>, byEvent: Map<string, string>,
       profile.photo = person.photo;
       profile.photoLabel = person.photoLabel;
       profile.photoSource = person.photoSource;
+    }
+    if (person.booths) {
+      const merged = new Map([...(profile.booths ?? []), ...person.booths].map((b) => [`${b[0]}/${b[1]}`, b]));
+      profile.booths = [...merged.values()].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], 'ja'));
     }
     // 名录里的 X 账号就是这个人的公开主页;已有主页的不覆盖
     if (!profile.homepage && !accountsFor(profile).some((a) => a.label === 'X')) profile.homepage = person.xAccounts.find((u) => platformFor(u) === 'X') ?? '';

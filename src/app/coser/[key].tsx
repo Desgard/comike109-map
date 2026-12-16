@@ -9,6 +9,8 @@ import { Icon, Txt } from '../../components/pixel';
 import { Photo } from '../../components/RemoteImage';
 import { Sides } from '../../components/Sides';
 import { Button, Card, CoserFavoriteButton, DayPicker, IconButton, LinkButton, Empty, SessionFavorites, Tag } from '../../components/ui';
+import type { PersonBooth } from '../../lib/cosers';
+import { circleCode } from '../../lib/lookup';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
 import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitsFor, profileIndex } from '../../lib/profiles';
@@ -83,6 +85,8 @@ function CoserContent() {
 
         <Accounts accounts={accounts} />
 
+        {profile.booths?.length ? <Booths booths={profile.booths} /> : null}
+
         <Txt style={styles.heading}>{t.appearances}</Txt>
         {!profile.events.length ? (
           <Empty text={t.noAnnouncement} />
@@ -132,6 +136,36 @@ function Accounts({ accounts }: { accounts: Account[] }) {
       ) : (
         <Txt style={styles.sub}>{t.noAccounts}</Txt>
       )}
+    </Card>
+  );
+}
+
+/** 按 X 账号关联到的同人摊位,每天每桌一行,点了去摊位查询里那一天的那一桌 */
+function Booths({ booths }: { booths: PersonBooth[] }) {
+  const router = useRouter();
+  const { t } = useI18n();
+  return (
+    <Card>
+      <Txt style={styles.heading}>{t.personBooths}</Txt>
+      {booths.map(([day, code, hall, circle]) => {
+        const where = [`12/${day}`, t.weekday[day], hall ? t.hallNames[hall] : '', code].filter(Boolean).join(' · ');
+        return (
+          <Pressable
+            key={`${day}/${code}`}
+            accessibilityRole="link"
+            accessibilityLabel={`${where} ${circle}`}
+            style={({ pressed }) => [styles.booth, pressed && { backgroundColor: theme.sunken }]}
+            onPress={() => router.push({ pathname: '/lookup', params: { day, booth: circleCode(code) } })}
+          >
+            <View style={{ flex: 1, gap: 2 }}>
+              <Txt style={{ color: theme.accent }}>{where}</Txt>
+              {circle ? <Txt style={styles.sub}>{circle}</Txt> : null}
+            </View>
+            <Txt style={{ color: theme.accent }}>›</Txt>
+          </Pressable>
+        );
+      })}
+      <Txt style={styles.sub}>{t.personBoothsNote}</Txt>
     </Card>
   );
 }
@@ -193,5 +227,6 @@ const styles = StyleSheet.create({
   time: { flexDirection: 'row', gap: 6 },
   timeText: { color: theme.cos, fontSize: size.small, flex: 1, lineHeight: 20 },
   notes: { color: theme.sub, fontSize: size.small, lineHeight: 22 },
+  booth: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, padding: 8, borderWidth: 2, borderColor: theme.sunken, backgroundColor: theme.bg },
   gallery: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
 });

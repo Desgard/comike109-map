@@ -179,3 +179,43 @@ test('内置名录:飴乃かれん 有示例 WebP,并关联原摊位', () => {
   const photos = d.people.filter((p) => p.photo).length;
   console.log(`头像 ${photos}/${d.people.length}`);
 });
+
+const booth = (id: string, date: string, boothCode: string, extra: object = {}) => ({ id, date, boothCode, circleName: 'えなこみゅ', hall: 'w1', ...extra });
+const withBooths = (ids: unknown, circleBooths: unknown[]) => ({ ...feed([{ ...person('A', ['a_cos']), circleBoothIds: ids }]), circleBooths });
+
+test('人物的同人摊位:按 circleBoothIds 取日期/桌号/馆/社团,坏值和查不到的 id 丢弃', () => {
+  const d = parseCosers(withBooths(['circle:1', 'circle:2', 'circle:3', 'circle:4', 'circle:404'], [
+    booth('circle:1', '2026-12-30', 'め21b'),
+    booth('circle:2', '2026-12-29', 'm07b', { hall: 'mars', circleName: undefined }),
+    booth('circle:3', '2027-01-01', 'め21a'),
+    booth('circle:4', '2026-12-30', '<script>'),
+  ]));
+  assert.deepEqual(d.people[0].booths, [['30', 'め21b', 'w1', 'えなこみゅ'], ['29', 'm07b', '', '']]);
+});
+
+test('人物的同人摊位:旧接口/旧缓存没有这一项时不带 booths;缓存往返不变', () => {
+  assert.equal('booths' in parseCosers(feed([person('A')])).people[0], false);
+  assert.equal('booths' in parseCosers(withBooths(['circle:1'], [])).people[0], false);
+  assert.equal('booths' in parseCosers(feed([{ ...person('A'), booths: 'bad' }])).people[0], false);
+  const a = parseCosers(withBooths(['circle:1'], [booth('circle:1', '2026-12-30', 'め21b')]));
+  assert.deepEqual(parseCosers(JSON.parse(JSON.stringify(a))), a);
+});
+
+test('同一 eventsUpdated 的旧版本缓存不盖掉带摊位的名录,更新的仍接受', () => {
+  const rich = parseCosers(withBooths(['circle:1'], [booth('circle:1', '2026-12-30', 'め21b')]));
+  assert.equal(acceptsCosers(parseCosers(feed([person('A', ['a_cos'])])), rich), false);
+  assert.equal(acceptsCosers(parseCosers(feed([person('A', ['a_cos'])], '2026-12-15T09:00:00Z')), rich), true);
+  assert.equal(acceptsCosers(rich, parseCosers(feed([person('A', ['a_cos'])]))), true);
+});
+
+test('资料页上的同人摊位:跨天、多桌分别保留并排序,不产生出演;同名不同账号不串', () => {
+  const feedWith = {
+    ...feed([{ ...person('あぷ', ['apcos__nya']), circleBoothIds: ['circle:2', 'circle:1', 'circle:3', 'circle:1'] }, person('あぷ', ['apu0u0'], ['e1'])]),
+    circleBooths: [booth('circle:1', '2026-12-29', 'め21a'), booth('circle:2', '2026-12-30', 'め21b'), booth('circle:3', '2026-12-30', 'め21a')],
+  };
+  const places = bindDirectory(buildPlaces([ev({ id: 'e1', coser: 'あぷ', profile: x('apu0u0') })]), parseCosers(feedWith));
+  const people = [...profileIndex(places).all.values()].filter((p) => p.name === 'あぷ');
+  const linked = people.find((p) => !p.events.length)!;
+  assert.deepEqual(linked.booths?.map((b) => `${b[0]} ${b[1]}`), ['29 め21a', '30 め21a', '30 め21b']);
+  assert.equal(people.find((p) => p.events.length)!.booths, undefined);
+});
