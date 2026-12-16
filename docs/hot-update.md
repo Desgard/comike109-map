@@ -5,16 +5,15 @@ App 用 `expo-updates` 从 EAS 拉 JS 和资源的更新,项目:<https://expo.de
 
 ## 首次启用
 
-**已经装在用户手机上的 1.8.5 及更早版本里没有 expo-updates,收不到任何热更新。**
-要先提升 `expo.version`(以及 versionCode / buildNumber),发一个带 expo-updates 的新包(GitHub Release / TestFlight),
-用户装上之后,针对这个版本推送的更新才会生效。
+**已经装在用户手机上的 1.8.5 及更早版本里没有 expo-updates,收不到任何热更新**,要先装 1.9.0 起的安装包。
 
 ## 推送
 
 1. 本机登录一次:`npx eas-cli login`。令牌不要写进仓库、提交或聊天。
-2. 工作区要干净,并且停在想发布的提交上(`eas update` 打包的是**当前目录里的文件**,未提交的改动也会被发出去)。
-3. `credentials/` 里要有 Firebase 配置文件(`app.config.js` 会检查)。
-4. 推送:
+2. 确认这次推给谁:`app.json` 的 `expo.runtimeVersion` 必须等于目标安装包的 runtime 号,并且从那次构建以来没有原生改动(见下面「runtimeVersion 规则」)。
+3. 工作区要干净,并且停在想发布的提交上(`eas update` 打包的是**当前目录里的文件**,未提交的改动也会被发出去)。
+4. `credentials/` 里要有 Firebase 配置文件(`app.config.js` 会检查)。
+5. 推送:
 
    ```sh
    npm run update -- "修复展台搜索"
@@ -40,27 +39,54 @@ npx eas-cli update --branch test-setup --environment production --input-dir .exp
 
 ## 什么能热更,什么必须发新包
 
-可以热更:JS / TS 代码、界面、文案与 i18n、随 JS 打包的数据和图片。
+版本号平时固定不动(现在是 1.9.0;iOS TestFlight 上新版本号会触发 Beta 审核)。三种情况:
 
-必须提升版本号并发新包:
+| 这次改了什么 | 做法 | `expo.version` | versionCode / buildNumber | `expo.runtimeVersion` |
+| --- | --- | --- | --- | --- |
+| 只有 JS / TS、界面、文案与 i18n、随 JS 打包的数据和图片 | 只推热更新 | 不动 | 不动 | **不动** |
+| 有原生改动 | 发同版本号的新构建 | 不动 | 递增 | **换新号**(`1.9.0` → `1.9.0-2` → `1.9.0-3`) |
+| 主人决定发大版本 | 发新版本 | 升(如 `1.10.0`) | 递增 | 换成新版本号(`1.10.0`) |
+
+以下都算原生改动:
 
 - 新增、删除或升级带原生代码的模块(包括新装一个 expo-* 原生库),以及 `modules/` 下的原生代码
 - Expo SDK / React Native 升级
 - 新增或修改系统权限及其说明文案、Info.plist、AndroidManifest
-- config plugin(含 `plugins/`)、`app.config.js` 里影响原生工程的部分
+- config plugin(含 `plugins/`)、`app.config.js` 里影响原生工程的部分、`firebase.json`
 - App 图标、名称、启动图、原生内嵌字体、scheme、bundle id / package
 - `updates` 配置本身(url、channel、检查策略)
 
+判断有没有动原生:和这一端**上一次构建的标签**比,看下面这些路径的 diff(版本号、构建号、纯 JS 依赖的变化不算;拿不准就当作动了):
+
+```sh
+git diff <上次构建的标签>..HEAD -- package.json package-lock.json app.json app.config.js firebase.json \
+  plugins modules assets/fonts assets/icon.png assets/splash-icon.png 'assets/android-icon-*'
+```
+
 ## runtimeVersion 规则
 
-`runtimeVersion` 是 `{ "policy": "appVersion" }`,即等于 `app.json` 的 `expo.version`。
-更新只会发给 runtimeVersion 完全相同的安装包:在 `1.9.0` 上推的更新,`1.9.1` 的包收不到。
+`app.json` 的 `expo.runtimeVersion` 是手写的字符串(现在是 `"1.9.0"`),和 `expo.version` 无关,不用 `policy`。
+更新只会发给 runtime 号完全相同的安装包;没有任何东西会自动检测原生差异。
 
-- **只要有原生改动,就必须改 `expo.version`。** 这个策略不会检测原生差异;版本号没改就推送依赖新原生代码的 JS,旧包会崩溃。
-  只改 versionCode / buildNumber 不算,runtimeVersion 不会变。
-- 代码里已经合入了还没发版的原生改动时,不要用当前版本号往 production 推;从已发版的提交(或它的修复分支)上推。
-- 只有热更内容时不要改 `expo.version`,否则现有安装包收不到。
-- Android 和 iOS 共用版本号,一次推送默认两端都发;只发一端加 `-p ios` 或 `-p android`。
+- **动了原生就必须在打包前换 runtime 号,和原生改动一起提交。** 只递增 versionCode / buildNumber 不会改变 runtime,忘了换就会把不兼容的 JS 推给旧 build,导致闪退。
+- **只改 JS 时不要换**,否则现有安装包收不到。
+- 换号之后,main 上推的更新只到新 build;还要给旧 build 修问题时,从旧 runtime 的提交(或它的修复分支)上推。
+- 换号之前,把旧 build 还需要的 JS 先推出去(尤其是「检查更新」相关的:旧 build 要靠它得知有新 APK)。
+- runtime 号是两端共用的。只有一端动了原生、又不想让另一端断掉热更新时,只给那一端加 `expo.android.runtimeVersion` 或 `expo.ios.runtimeVersion`(优先于顶层的值)。
+- 一次推送默认两端都发;只发一端加 `-p ios` 或 `-p android`。
+
+查看当前两端解析出的 runtime 号:
+
+```sh
+npx expo-updates runtimeversion:resolve --platform ios
+npx expo-updates runtimeversion:resolve --platform android
+```
+
+## 同版本号新构建怎么被发现
+
+Android 的「检查更新」先比版本号,版本号相同再比 versionCode。远端的 versionCode 写在 Latest Release 里
+APK 附件的 label 上(`c109-map-1.9.0.apk (versionCode 19)`),附件名和标签都不变,所以旧客户端照常工作;
+label 或本机 build 号读不到时只比版本号。iOS 只比版本号,新 build 由 TestFlight 自己通知。发布步骤见 `/publish` 技能。
 
 ## 渠道
 

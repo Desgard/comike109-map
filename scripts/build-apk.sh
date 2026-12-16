@@ -34,3 +34,5 @@ mkdir -p dist
 cp android/app/build/outputs/apk/release/app-release.apk "dist/c109-map-$VERSION.apk"
 "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs "dist/c109-map-$VERSION.apk" | head -2
 echo "APK: $PWD/dist/c109-map-$VERSION.apk"
+# App 内更新靠这个附件 label 认出同版本号的新构建,上传到 Release 时必须设上。
+echo "Release 附件 label: c109-map-$VERSION.apk (versionCode $(node -p 'require("./app.json").expo.android.versionCode'))"

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkForUpdates, compareVersions, formatUpdateTime, isNewerVersion, parseRelease, parseTagRelease, type Release, TESTFLIGHT_URL } from '../src/lib/update';
+import { checkForUpdates, compareVersions, formatUpdateTime, isNewerRelease, isNewerVersion, parseRelease, releaseName, parseTagRelease, type Release, TESTFLIGHT_URL } from '../src/lib/update';
 
 const url = 'https://github.com/Desgard/comike109-map/releases/download/APP1.1/c109-map-1.2.0.apk';
 const asset = { name: 'c109-map-1.2.0.apk', size: 100, browser_download_url: url };
@@ -38,6 +38,50 @@ test('iOS 只认正式 Release 的 APPx.y.z 标签,指向 TestFlight', () => {
   assert.equal(parseTagRelease({ tag_name: 'APP1.9.0', draft: true }), null);
   assert.equal(parseTagRelease({ tag_name: 'APP1.9.0', prerelease: true }), null);
   assert.equal(parseTagRelease({ message: 'API rate limit exceeded' }), null);
+});
+
+const build = (versionCode: number, version = '1.9.0') =>
+  parseRelease({ assets: [{ ...asset, name: `c109-map-${version}.apk`, label: `c109-map-${version}.apk (versionCode ${versionCode})` }] })!;
+
+test('versionCode 从附件 label 读;没有或格式不对就没有', () => {
+  assert.equal(build(19).versionCode, 19);
+  for (const label of [undefined, null, '', 'c109-map-1.9.0.apk', '(versionCode x)', '(versionCode 0)']) {
+    const r = parseRelease({ assets: [{ ...asset, label }] });
+    assert.equal(r?.version, '1.2.0');
+    assert.equal(r?.versionCode, undefined);
+  }
+});
+
+test('同版本号只有 versionCode 更高才算新版', () => {
+  assert.ok(isNewerRelease(build(19), '1.9.0', '18'));
+  assert.ok(!isNewerRelease(build(18), '1.9.0', '18'));
+  assert.ok(!isNewerRelease(build(17), '1.9.0', '18'));
+  assert.ok(isNewerRelease(build(19), '1.8.5', '17'));
+  assert.ok(isNewerRelease(build(30, '1.10.0'), '1.9.0', '29'));
+  assert.ok(!isNewerRelease(build(99, '1.8.5'), '1.9.0', '18'));
+});
+
+test('versionCode 读不到时只比版本号', () => {
+  const unlabeled = parseRelease({ assets: [{ ...asset, name: 'c109-map-1.9.0.apk', label: '' }] })!;
+  assert.ok(!isNewerRelease(unlabeled, '1.9.0', '18'));
+  assert.ok(isNewerRelease(unlabeled, '1.8.5', null));
+  for (const local of [null, '', 'abc']) assert.ok(!isNewerRelease(build(19), '1.9.0', local));
+  assert.ok(!isNewerRelease(build(19), '', '18'));
+});
+
+test('同版本号新构建的兼容约束:旧附件名不变,改名留档的包不会被选中,标签不变', () => {
+  const next = { ...asset, name: 'c109-map-1.9.0.apk', label: 'c109-map-1.9.0.apk (versionCode 19)' };
+  const json = { tag_name: 'APP1.9.0', assets: [{ ...asset, name: 'old-c109-map-1.9.0-18.apk' }, { ...asset, name: 'next-c109-map-1.9.0-20.apk' }, next] };
+  assert.equal(parseRelease(json)?.versionCode, 19);
+  assert.equal(parseTagRelease(json)?.version, '1.9.0');
+  assert.ok(!isNewerRelease(parseTagRelease(json)!, '1.9.0', '9'));
+  assert.equal(parseTagRelease({ tag_name: 'APP1.9.0-19' }), null);
+});
+
+test('同版本号的新构建在提示里带上 versionCode', () => {
+  assert.equal(releaseName(build(19), '1.9.0'), '1.9.0 (19)');
+  assert.equal(releaseName(build(19), '1.8.5'), '1.9.0');
+  assert.equal(releaseName({ version: '1.9.0', url, size: 1, notes: '' }, '1.9.0'), '1.9.0');
 });
 
 const release: Release = { version: '1.9.0', url, size: 1, notes: '' };
@@ -85,4 +129,10 @@ test('拿不到发布时间时不显示假时间', () => {
   assert.equal(formatUpdateTime(null), '');
   assert.equal(formatUpdateTime(new Date(NaN)), '');
   assert.equal(formatUpdateTime(new Date(0)), '');
+});
+
+test('热更新 runtime 是显式写死的号(x.y.z 或 x.y.z-n),不跟着 expo.version 走', () => {
+  const { expo } = require('../app.json');
+  assert.equal(typeof expo.runtimeVersion, 'string');
+  assert.match(expo.runtimeVersion, /^\d+\.\d+\.\d+(-\d+)?$/);
 });

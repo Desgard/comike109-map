@@ -105,9 +105,7 @@
     ],
     "scheme": "c109map",
     "owner": "devguajps-team",
-    "runtimeVersion": {
-      "policy": "appVersion"
-    },
+    "runtimeVersion": "1.9.0",
     "updates": {
       "url": "https://u.expo.dev/ddad0d68-6eb1-42b4-9471-b7bc843423e2",
       "checkAutomatically": "ON_LOAD",

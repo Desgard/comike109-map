@@ -8,7 +8,7 @@ import * as Updates from 'expo-updates';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 import { openUrl } from '../components/ui';
-import { checkForUpdates, isNewerVersion, LATEST_API, parseRelease, parseTagRelease, type Release } from '../lib/update';
+import { checkForUpdates, isNewerRelease, LATEST_API, parseRelease, parseTagRelease, type Release } from '../lib/update';
 
 export type UpdateStatus =
   | 'idle' | 'checking' | 'latest' | 'available' | 'downloading' | 'ready' | 'error'
@@ -39,7 +39,7 @@ async function fetchMajor(): Promise<Release | null> {
     const res = await fetch(LATEST_API, { signal: controller.signal, headers: { Accept: 'application/vnd.github+json' } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const next = (android ? parseRelease : parseTagRelease)(await res.json());
-    return next && isNewerVersion(next.version, current) ? next : null;
+    return next && isNewerRelease(next, current, Application.nativeBuildVersion) ? next : null;
   } finally {
     clearTimeout(timer);
   }

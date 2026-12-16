@@ -2,7 +2,7 @@
 import * as Updates from 'expo-updates';
 import { useRouter } from 'expo-router';
 import { Platform, Pressable, StyleSheet, View } from 'react-native';
-import { formatUpdateTime, RELEASES_PAGE, TESTFLIGHT_URL } from '../lib/update';
+import { formatUpdateTime, releaseName, RELEASES_PAGE, TESTFLIGHT_URL } from '../lib/update';
 import { useUpdate } from '../state/update';
 import { size, theme } from '../theme';
 import { PixelBox, Txt } from './pixel';
@@ -10,12 +10,12 @@ import { Button, Card, LinkButton } from './ui';
 import { useI18n } from '../state/lang';
 
 function Action() {
-  const { status, release, percent, install } = useUpdate();
+  const { current, status, release, percent, install } = useUpdate();
   const { t } = useI18n();
   if (!release) return null;
   if (Platform.OS !== 'android') return <Button label={t.openTestFlight} color={theme.pink} onPress={install} />;
   const label =
-    status === 'downloading' ? t.updatingPercent(percent) : status === 'ready' ? t.installApk : t.updateTo(release.version, Math.round(release.size / 1048576));
+    status === 'downloading' ? t.updatingPercent(percent) : status === 'ready' ? t.installApk : t.updateTo(releaseName(release, current), Math.round(release.size / 1048576));
   return (
     <>
       <Button label={label} color={theme.pink} disabled={status === 'downloading' || status === 'checking'} onPress={install} />
@@ -96,7 +96,7 @@ export function VersionCard() {
     <Card>
       <Txt style={styles.heading}>{t.version(current)}</Txt>
       <ContentStatus />
-      {release ? <Txt style={styles.sub}>{(Platform.OS === 'android' ? t.newVersion : t.newVersionIos)(release.version)}</Txt> : null}
+      {release ? <Txt style={styles.sub}>{(Platform.OS === 'android' ? t.newVersion : t.newVersionIos)(releaseName(release, current))}</Txt> : null}
       <Action />
       <Button label={status === 'checking' ? t.checking : t.checkVersion} disabled={busy} onPress={check} />
       <CheckResult />

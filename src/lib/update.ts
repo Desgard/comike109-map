@@ -1,5 +1,6 @@
 // 从 GitHub 最新 Release 里认出新版(Android 看 APK 附件,iOS 看标签),以及手动检查的顺序。纯函数。
-// 约定:附件名是 c109-map-<版本>.apk(scripts/build-apk.sh 生成的就是这个名字)。
+// 约定:附件名是 c109-map-<版本>.apk(scripts/build-apk.sh 生成的就是这个名字,旧客户端只认它)。
+// versionCode 写在附件的 label 里:「c109-map-<版本>.apk (versionCode <n>)」,用来认出同版本号的新构建。
 
 export const RELEASES_PAGE = 'https://github.com/Desgard/comike109-map/releases/latest';
 export const LATEST_API = 'https://api.github.com/repos/Desgard/comike109-map/releases/latest';
@@ -7,6 +8,8 @@ const DOWNLOAD_PREFIX = 'https://github.com/Desgard/comike109-map/releases/downl
 
 export interface Release {
   version: string;
+  /** Android 附件 label 里的 versionCode;没写就没有 */
+  versionCode?: number;
   url: string;
   size: number;
   notes: string;
@@ -15,13 +18,19 @@ export interface Release {
 export function parseRelease(input: unknown): Release | null {
   const r = input as { draft?: unknown; prerelease?: unknown; body?: unknown; assets?: unknown } | null;
   if (!r || r.draft || r.prerelease || !Array.isArray(r.assets)) return null;
-  for (const a of r.assets as { name?: unknown; size?: unknown; browser_download_url?: unknown }[]) {
+  for (const a of r.assets as { name?: unknown; label?: unknown; size?: unknown; browser_download_url?: unknown }[]) {
     const version = /^c109-map-(\d+\.\d+\.\d+)\.apk$/.exec(String(a?.name))?.[1];
     const url = String(a?.browser_download_url);
     if (!version || !url.startsWith(DOWNLOAD_PREFIX) || typeof a.size !== 'number' || a.size <= 0) continue;
-    return { version, url, size: a.size, notes: typeof r.body === 'string' ? r.body : '' };
+    const code = parseBuild(/\(versionCode (\d+)\)$/.exec(String(a.label))?.[1]);
+    return { version, ...(code && { versionCode: code }), url, size: a.size, notes: typeof r.body === 'string' ? r.body : '' };
   }
   return null;
+}
+
+function parseBuild(v: string | null | undefined): number | undefined {
+  const n = /^\d+$/.test(v ?? '') ? Number(v) : 0;
+  return Number.isSafeInteger(n) && n > 0 ? n : undefined;
 }
 
 export const TESTFLIGHT_URL = 'https://testflight.apple.com/join/TmkU1mPW';
@@ -59,6 +68,19 @@ export function compareVersions(left: string, right: string): number {
 }
 
 export const isNewerVersion = (next: string, current: string): boolean => compareVersions(next, current) > 0;
+
+/** 版本号更高,或版本号相同而 versionCode 更高。任一边的 versionCode 读不到就只比版本号。 */
+export function isNewerRelease(release: Release, version: string, build: string | null): boolean {
+  if (isNewerVersion(release.version, version)) return true;
+  // compareVersions 认不出时也返回 0,所以要先确认本机版本号认得出
+  if (!parseSemver(version) || compareVersions(release.version, version) !== 0) return false;
+  const local = parseBuild(build);
+  return !!local && !!release.versionCode && release.versionCode > local;
+}
+
+/** 提示里显示的新版名字:同版本号的新构建带上 versionCode。 */
+export const releaseName = (release: Release, current: string): string =>
+  release.versionCode && compareVersions(release.version, current) === 0 ? `${release.version} (${release.versionCode})` : release.version;
 
 /** 热更新发布时间 → YYYYMMDDHHmm(设备本地时区);拿不到或无效返回空串。 */
 export function formatUpdateTime(date: Date | null | undefined): string {
