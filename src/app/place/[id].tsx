@@ -10,6 +10,8 @@ import { Sides } from '../../components/Sides';
 import { Photo } from '../../components/RemoteImage';
 import { BoothBadge, Button, Card, CoserFavoriteButton, DayPicker, Empty, FavoriteButton, IconButton, LinkButton, Segmented, SessionFavorites, Tag } from '../../components/ui';
 import { CircleMenu } from '../../components/CircleMenu';
+import { GoodsSection } from '../../components/GoodsSection';
+import { eventProductPicture, goodsFor, withoutShownGoods } from '../../lib/goods';
 import { activeOn, isActiveState, isCatalog, isPerk, isPin, isProgram, perkKind, zoneName } from '../../lib/model';
 import { eventImageSource, placeImageSource } from '../../lib/imageSource';
 import { visibleNotes } from '../../lib/notes';
@@ -32,7 +34,7 @@ function PlaceContent() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const params = useLocalSearchParams<{ id: string; tab?: TabKey; day?: string }>();
-  const { places } = useData();
+  const { places, goods } = useData();
   const { filters } = useFilters();
   const { t, label, placeName } = useI18n();
   const tabs: [TabKey, string][] = [['cos', 'COS'], ['free', t.free], ['event', t.event], ['photo', t.groupPhoto]];
@@ -60,7 +62,8 @@ function PlaceContent() {
 
   const live = place.entries.filter((e) => !isPin(e) && activeOn(e, day));
   const cos = live.filter((e) => !isPerk(e) && !isCatalog(e));
-  const perks = live.filter(isPerk);
+  const shownGoods = place ? goodsFor(place, goods, day) : [];
+  const perks = withoutShownGoods(live.filter(isPerk), shownGoods, day);
   const buckets: Record<TabKey, EventRecord[]> = {
     cos,
     free: perks.filter((e) => perkKind(e) === 'free'),
@@ -109,6 +112,8 @@ function PlaceContent() {
         {catalog?.source ? <View style={styles.links}><LinkButton label={t.officialList} url={catalog.source} /></View> : null}
 
         <DayPicker day={day} onChange={setDay} />
+
+        {shownGoods.length ? <GoodsSection goods={shownGoods} /> : null}
 
         {corp ? (
           <>
@@ -191,7 +196,8 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
 }
 
 function PerkCard({ place, e, day }: { place: Place; e: EventRecord; day: string }) {
-  const { label } = useI18n();
+  const { t, label } = useI18n();
+  const product = eventProductPicture(e);
   return (
     <Card>
       <View style={styles.entryHead}>
@@ -203,6 +209,11 @@ function PerkCard({ place, e, day }: { place: Place; e: EventRecord; day: string
       <SessionFavorites event={e} day={day} />
       <AddToCalendar event={e} place={place} day={day} />
       {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}
+      {product ? (
+        <View style={styles.gallery}>
+          <Photo url={product[1]} caption={product[0] || t.goods.picture} source={e.source} />
+        </View>
+      ) : null}
       <Links e={e} />
     </Card>
   );

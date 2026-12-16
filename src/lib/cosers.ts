@@ -1,3 +1,4 @@
+import { type EnterpriseGood, parseGoods } from './goods';
 // Web「公开 Coser 名录」(/api/cosers):名单里的人及其已确认出展记录 id。纯函数。
 // 没有出展 id 的人只在名单,不在出演;不同人即使同艺名也按 X 账号区分,不只按姓名合并。
 
@@ -33,6 +34,8 @@ export interface CoserDirectory {
   eventsUpdated: string;
   /** 旧接口/旧缓存没有这一段,调用方回退到内置的 */
   circles?: CircleLink[];
+  /** 企业展台品书与现场商品;旧接口/旧缓存没有这一段 */
+  goods?: EnterpriseGood[];
 }
 
 const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && !!s.trim()) : []);
@@ -115,7 +118,10 @@ export function parseCosers(input: unknown): CoserDirectory {
   }
   if (!people.length) throw new Error('名录为空');
   const circles = parseCircleLinks(d as { circleBooths?: unknown; circles?: unknown });
-  return { schemaVersion: 1, people, eventsUpdated: typeof d.eventsUpdated === 'string' ? d.eventsUpdated : '', ...(circles ? { circles } : {}) };
+  // 接口叫 enterpriseGoods,本机缓存写出来叫 goods
+  const raw = d as { enterpriseGoods?: unknown; goods?: unknown };
+  const goods = parseGoods(raw.enterpriseGoods ?? raw.goods);
+  return { schemaVersion: 1, people, eventsUpdated: typeof d.eventsUpdated === 'string' ? d.eventsUpdated : '', ...(circles ? { circles } : {}), ...(goods ? { goods } : {}) };
 }
 
 /** 有没有后加的人物字段;旧版本写的缓存里一项都没有 */
@@ -132,4 +138,4 @@ export const acceptsCosers = (next: CoserDirectory, current: CoserDirectory) => 
 };
 
 /** 名录内容是否相同(用来避免无谓的重绘和写缓存) */
-export const sameCosers = (a: CoserDirectory, b: CoserDirectory) => a.eventsUpdated === b.eventsUpdated && JSON.stringify(a.people) === JSON.stringify(b.people) && JSON.stringify(a.circles) === JSON.stringify(b.circles);
+export const sameCosers = (a: CoserDirectory, b: CoserDirectory) => a.eventsUpdated === b.eventsUpdated && JSON.stringify(a.people) === JSON.stringify(b.people) && JSON.stringify(a.circles) === JSON.stringify(b.circles) && JSON.stringify(a.goods) === JSON.stringify(b.goods);
