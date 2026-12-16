@@ -194,6 +194,12 @@ export interface Target {
 
 const cellTarget = (c: Cell, name = ''): Target => ({ key: `cell/${c.booth}`, code: c.booth, name, point: { hall: c.hall as HallId, x: c.x, y: c.y }, precision: 'exact' });
 
+/** 一张同人桌位 → 目的地,名字用当天名录里的社团名;桌号不存在返回 null */
+export function spaceTarget(booth: string, cells: Cell[], directory: Map<string, Circle[]>): Target | null {
+  const cell = cells.find((c) => c.booth === booth);
+  return cell ? cellTarget(cell, [...new Set((directory.get(booth) ?? []).map((r) => r.brand))].join(' / ')) : null;
+}
+
 /** 区块在各馆里的代表点:该区块在这个馆里所有桌位中,离几何中心最近的那张桌 */
 export function blockTargets(cells: Cell[], block: string): Target[] {
   const by = new Map<string, Cell[]>();

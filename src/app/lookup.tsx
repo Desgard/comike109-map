@@ -312,6 +312,9 @@ function Lookup() {
             <>
               <Txt>{current.when !== day ? t.routeOtherDay : describe(direction(current, stops[cursor + 1]), current)}</Txt>
               <Txt style={styles.sub}>{t.routeSchematic}</Txt>
+              <Pressable accessibilityRole="button" hitSlop={6} onPress={() => router.push({ pathname: '/tour', params: { day } })}>
+                <Txt style={{ color: theme.accent }}>{t.tour.fromLookup} ›</Txt>
+              </Pressable>
               <View style={styles.rowc}>
                 <Button label={t.routePrev} color={theme.card} disabled={cursor === 0} onPress={() => visit(cursor - 1)} style={{ flex: 1 }} />
                 <Button label={t.routeNext} disabled={cursor >= stops.length - 1} onPress={() => visit(cursor + 1)} style={{ flex: 1 }} />
