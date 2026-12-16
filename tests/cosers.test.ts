@@ -5,7 +5,8 @@ import snapshot from '../src/data/snapshot.json';
 import { castItems, groupCasts } from '../src/lib/castCards';
 import { acceptsCosers, parseCosers, sameCosers } from '../src/lib/cosers';
 import { buildPlaces, parseDataset } from '../src/lib/model';
-import { accountsFor, bindDirectory, portraitsFor, profileIndex, profileKeyFor } from '../src/lib/profiles';
+import { accountsFor, bindDirectory, followerCount, followerSummary, portraitsFor, profileIndex, profileKeyFor, topFollowers } from '../src/lib/profiles';
+import { site } from '../src/lib/site';
 import type { EventRecord } from '../src/lib/types';
 
 const ev = (o: Partial<EventRecord>): EventRecord =>
@@ -218,4 +219,47 @@ test('资料页上的同人摊位:跨天、多桌分别保留并排序,不产生
   const linked = people.find((p) => !p.events.length)!;
   assert.deepEqual(linked.booths?.map((b) => `${b[0]} ${b[1]}`), ['29 め21a', '30 め21a', '30 め21b']);
   assert.equal(people.find((p) => p.events.length)!.booths, undefined);
+});
+
+const withFollowers = (name: string, handles: string[], followersX?: unknown) => ({ ...person(name, handles), followersX });
+const summaryOf = (people: unknown[], name: string) => {
+  const p = [...index([], people).all.values()].find((x) => x.name === name)!;
+  return { p, summary: followerSummary(p), top: topFollowers(p) };
+};
+
+test('followersX:只收非零整数,缓存往返不变', () => {
+  const d = parseCosers(feed([withFollowers('A', ['a'], 1234), withFollowers('B', ['b'], -157000), withFollowers('C', ['c'], 0), withFollowers('D', ['d'], '99'), withFollowers('E', ['e'], 1.5), person('F')]));
+  assert.deepEqual(d.people.map((p) => p.followersX), [1234, -157000, undefined, undefined, undefined, undefined]);
+  assert.deepEqual(parseCosers(JSON.parse(JSON.stringify(d))), d);
+});
+
+test('followersX:名录优先于随包粉丝表,没有时回退随包,都没有则不显示标签', () => {
+  const handle = Object.keys(site.xFollowers).find((h) => site.xFollowers[h] > 0)!;
+  assert.deepEqual(summaryOf([withFollowers('ZZ优先', [handle], 42)], 'ZZ优先').summary, { count: 42, approx: false });
+  assert.deepEqual(summaryOf([withFollowers('ZZ随包', [handle])], 'ZZ随包').summary, { count: site.xFollowers[handle], approx: false });
+  const none = summaryOf([withFollowers('ZZ没有', ['zz_no_such_handle_109'])], 'ZZ没有');
+  assert.equal(none.summary, null);
+  assert.equal(none.top, -1);
+});
+
+test('followersX:负数是约数;单账号落到该账号,多账号不猜是哪一个', () => {
+  const approx = summaryOf([withFollowers('ZZ约', ['zz_single_109'], -157000)], 'ZZ约');
+  assert.deepEqual(approx.summary, { count: 157000, approx: true });
+  assert.equal(approx.top, 157000);
+  assert.equal(followerCount(approx.p, accountsFor(approx.p)[0]), -157000);
+  const multi = summaryOf([withFollowers('ZZ多', ['zz_one_109', 'zz_two_109'], 5000)], 'ZZ多');
+  assert.deepEqual(multi.summary, { count: 5000, approx: false });
+  assert.ok(accountsFor(multi.p).every((a) => followerCount(multi.p, a) === null));
+});
+
+test('followersX:出演 Tab 默认排序按名录粉丝数从多到少,没有的排最后', () => {
+  const events = ['lo', 'hi', 'none'].map((id) => ev({ id, coser: `ZZ${id}`, booth: id }));
+  const person3 = (id: string, n?: number) => ({ ...person(`ZZ${id}`, [`zz_${id}_109`], [id]), followersX: n });
+  const { places, all } = index(events, [person3('lo', 100), person3('hi', -90000), person3('none')]);
+  const cards = groupCasts(
+    castItems(places, '', (e) => { const key = profileKeyFor(places, e)!; return { key, name: all.get(key)!.name }; }),
+    'followers',
+    (c) => followerSummary(all.get(c.profileKey!)!)?.count ?? 0,
+  );
+  assert.deepEqual(cards.map((c) => c.name), ['ZZhi', 'ZZlo', 'ZZnone']);
 });

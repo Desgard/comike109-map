@@ -13,7 +13,7 @@ import type { PersonBooth } from '../../lib/cosers';
 import { circleCode } from '../../lib/lookup';
 import { activeOn, isActiveState, zoneName } from '../../lib/model';
 import { visibleNotes } from '../../lib/notes';
-import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, portraitsFor, profileIndex } from '../../lib/profiles';
+import { type Account, accountHandle, accountsFor, displayPerson, followerCount, formatFollowers, koreanName, nationalityOf, type Appearance, personMeta, type Profile, portraitsFor, profileIndex } from '../../lib/profiles';
 import { splitAliases } from '../../lib/text';
 import { useData } from '../../state/data';
 import { size, theme } from '../../theme';
@@ -83,7 +83,7 @@ function CoserContent() {
           </Card>
         ) : null}
 
-        <Accounts accounts={accounts} />
+        <Accounts profile={profile} accounts={accounts} />
 
         {profile.booths?.length ? <Booths booths={profile.booths} /> : null}
 
@@ -103,7 +103,7 @@ function CoserContent() {
   );
 }
 
-function Accounts({ accounts }: { accounts: Account[] }) {
+function Accounts({ profile, accounts }: { profile: Profile; accounts: Account[] }) {
   const [open, setOpen] = useState(false);
   const { t, label: fixed } = useI18n();
   const sources = [...new Map(accounts.filter((a) => a.source).map((a) => [a.source, a.label]))];
@@ -116,8 +116,8 @@ function Accounts({ accounts }: { accounts: Account[] }) {
             {accounts.map((a) => <LinkButton key={a.url} label={`${fixed(a.label)} ${accountHandle(a)}`.trim()} url={a.url} />)}
           </View>
           {accounts.filter((a) => a.label === 'X').map((a) => {
-            const n = followerCount(a);
-            return <Txt key={a.url} style={styles.sub}>{accountHandle(a)} · {n === null ? t.xFollowersMissing : t.xFollowers(formatFollowers(n), n < 0)}</Txt>;
+            const n = followerCount(profile, a);
+            return n ? <Txt key={a.url} style={styles.sub}>{accountHandle(a)} · {t.xFollowers(formatFollowers(n), n < 0)}</Txt> : null;
           })}
           <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} hitSlop={8} style={styles.toggle} onPress={() => setOpen(!open)}>
             <Txt style={styles.sub}>{t.accountSources}</Txt>

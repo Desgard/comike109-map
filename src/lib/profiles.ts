@@ -21,6 +21,10 @@ export interface Profile {
   photoSource?: string;
   /** 按 X 账号关联到的同人摊位,按日期、桌号排序;不表示本人到场 */
   booths?: PersonBooth[];
+  /** 名录给的粉丝数(粉丝最多的账号;负数是约数)。优先于随包的 site.xFollowers */
+  followersX?: number;
+  /** 名录里只有一个 X 账号的人,粉丝数可以落到具体账号上:handle(小写) -> 粉丝数 */
+  xCounts?: Record<string, number>;
 }
 export interface Account {
   url: string;
@@ -222,6 +226,11 @@ function mergeDirectory(all: Map<string, Profile>, byEvent: Map<string, string>,
       const merged = new Map([...(profile.booths ?? []), ...person.booths].map((b) => [`${b[0]}/${b[1]}`, b]));
       profile.booths = [...merged.values()].sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1], 'ja'));
     }
+    if (person.followersX !== undefined) {
+      if (profile.followersX === undefined || Math.abs(person.followersX) > Math.abs(profile.followersX)) profile.followersX = person.followersX;
+      // 有多个账号时接口没说这个数属于哪一个,只用于整个人的标签和排序
+      if (handles.length === 1) profile.xCounts = { ...profile.xCounts, [handles[0]]: person.followersX };
+    }
     // 名录里的 X 账号就是这个人的公开主页;已有主页的不覆盖
     if (!profile.homepage && !accountsFor(profile).some((a) => a.label === 'X')) profile.homepage = person.xAccounts.find((u) => platformFor(u) === 'X') ?? '';
   }
@@ -295,31 +304,35 @@ export function profileMatches(p: Profile, query: string): boolean {
 
 // ---- X 粉丝数(热度) ----
 
-/** 某个 X 账号的粉丝数;没有记录是 null,负数表示只有约数 */
-export function followerCount(a: Account): number | null {
+/** 这个人某个 X 账号的粉丝数:名录里的优先,其次随包的;没有记录是 null,负数表示只有约数 */
+export function followerCount(p: Profile, a: Account): number | null {
   if (a.label !== 'X') return null;
   const key = handleName(a.url).toLowerCase();
+  if (p.xCounts && Object.hasOwn(p.xCounts, key)) return p.xCounts[key];
   return Object.hasOwn(site.xFollowers, key) ? site.xFollowers[key] : null;
 }
 
-/** 同一个人粉丝最多的已绑定账号的粉丝数;都没有记录是 -1(排末尾,不是零粉丝) */
-export function topFollowers(p: Profile): number {
-  const counts = accountsFor(p)
-    .map(followerCount)
+/** 整个人的粉丝数:与原网页一致取粉丝最多的已绑定账号。名录的 followersX 就是网页当前算出的这个值,优先用;没有再查随包的 */
+function bestFollowers(p: Profile): number | null {
+  if (p.followersX !== undefined) return p.followersX;
+  const known = accountsFor(p)
+    .map((a) => followerCount(p, a))
     .filter((n): n is number => Number.isInteger(n))
-    .map(Math.abs);
-  return counts.length ? Math.max(...counts) : -1;
+    .sort((a, b) => Math.abs(b) - Math.abs(a));
+  return known.length ? known[0] : null;
+}
+
+/** 排序用;都没有记录是 -1(排末尾,不是零粉丝) */
+export function topFollowers(p: Profile): number {
+  const n = bestFollowers(p);
+  return n === null ? -1 : Math.abs(n);
 }
 
 /** 12345 -> 12.3K;不到 1000 保留三位小数,免得 800 显示成 0.8K 以外的怪数 */
 /** 同一个人粉丝最多的 X 账号;没绑 X 或没有记录都返回 null(不显示标签) */
 export function followerSummary(profile: Profile): { count: number; approx: boolean } | null {
-  if (!hasXAccount(profile)) return null;
-  const known = accountsFor(profile)
-    .map(followerCount)
-    .filter((n): n is number => Number.isInteger(n))
-    .sort((a, b) => Math.abs(b) - Math.abs(a));
-  return known.length && known[0] !== 0 ? { count: Math.abs(known[0]), approx: known[0] < 0 } : null;
+  const n = bestFollowers(profile);
+  return n ? { count: Math.abs(n), approx: n < 0 } : null;
 }
 
 export function formatFollowers(count: number): string {

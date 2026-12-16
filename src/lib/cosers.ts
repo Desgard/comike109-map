@@ -8,6 +8,8 @@ export interface DirectoryPerson {
   name: string;
   /** 旧接口/旧缓存没有;没有关联时整个字段不出现 */
   booths?: PersonBooth[];
+  /** 这个人粉丝最多的 X 账号的粉丝数(与原网页同一份数据);负数是约数,缺省不代表 0 */
+  followersX?: number;
   /** X 账号主页链接(小写化比较) */
   xAccounts: string[];
   /** 连接 /api/events 里的 event.id */
@@ -108,6 +110,7 @@ export function parseCosers(input: unknown): CoserDirectory {
         : [];
     const valid = booths.filter((b): b is PersonBooth => !!b);
     if (valid.length) person.booths = valid;
+    if (Number.isSafeInteger(r.followersX) && r.followersX !== 0) person.followersX = r.followersX as number;
     people.push(person);
   }
   if (!people.length) throw new Error('名录为空');
@@ -116,7 +119,7 @@ export function parseCosers(input: unknown): CoserDirectory {
 }
 
 /** 有没有后加的人物字段;旧版本写的缓存里一项都没有 */
-const hasExtras = (d: CoserDirectory) => d.people.some((p) => p.booths);
+const hasExtras = (d: CoserDirectory) => d.people.some((p) => p.booths || p.followersX);
 
 /** 新名录能不能替换当前的:出展数据时间不更旧即可(同一时间下人物映射也可能变);
  *  但同一时间的旧版本缓存(缺后加字段)不能盖掉内置的 */
