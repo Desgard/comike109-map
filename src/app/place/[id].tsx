@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddToCalendar } from '../../components/AddToCalendar';
+import { BoothPresence } from '../../components/BoothPresence';
 import { CoserName } from '../../components/CoserName';
 import { Icon, Txt } from '../../components/pixel';
 import { Sides } from '../../components/Sides';
@@ -170,6 +171,7 @@ function CosList({ place, rows, day }: { place: Place; rows: EventRecord[]; day:
             </View>
             {person ? <Txt>{t.roleLine(roleName(e) || t.tba)}</Txt> : null}
             <Time e={e} day={day} />
+            <BoothPresence event={e} day={day} />
             <SessionFavorites event={e} day={day} />
             <AddToCalendar event={e} place={place} day={day} />
             {visibleNotes(e) ? <Txt style={styles.notes}>{visibleNotes(e)}</Txt> : null}

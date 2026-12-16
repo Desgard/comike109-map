@@ -5,6 +5,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoothPresence } from '../components/BoothPresence';
 import { type BlockLabel, hallBox, LookupMap, type MapCell } from '../components/LookupMap';
 import { Icon, PixelBox, PixelInput, Txt } from '../components/pixel';
 import { PickerModal } from '../components/PickerModal';
@@ -14,6 +15,7 @@ import {
   ALL_HALLS, CELL, circlePage, DAYS3, dayPage, type HallId, isCircleHall, isHall, loadDirectory, loadLookup, openOn, PIN_KEY, type Pin, parsePins,
   parseSpaceId, searchDays, searchSpaces, spaceId, spacesOn, upsertPin,
 } from '../lib/lookup';
+import { hasPresence } from '../lib/presence';
 import { fold } from '../lib/text';
 import { direction, type Direction, GATES, type Gate, defaultTickets, legsIn, planRoute, sheetOf, type Stop, TICKETS, type Ticket, type Tickets } from '../lib/route';
 import { site } from '../lib/site';
@@ -92,7 +94,7 @@ function Lookup() {
 
   const cells = useMemo<MapCell[]>(() => {
     if (isCircleHall(hall)) {
-      return spaces.filter((s) => s.hall === hall).map((s) => ({ booth: s.booth, x: s.x, y: s.y, w: CELL, h: CELL, filled: s.circles.length > 0 || s.places.length > 0, saved: ids.has(s.id) }));
+      return spaces.filter((s) => s.hall === hall).map((s) => ({ booth: s.booth, x: s.x, y: s.y, w: CELL, h: CELL, filled: s.circles.length > 0 || s.places.length > 0, saved: ids.has(s.id), presence: s.places.some((p) => hasPresence(p.entries, day)) }));
     }
     return companies
       .filter((p) => site.officialPositions[p.booth][0] === hall)
@@ -101,7 +103,7 @@ function Lookup() {
         const [w, h] = lookup.sizes[p.booth] ?? [11, 10];
         return { booth: p.booth, x, y, w, h, filled: true, saved: ids.has(p.id) };
       });
-  }, [hall, spaces, companies, ids, lookup]);
+  }, [hall, spaces, companies, ids, lookup, day]);
   const blocks = useMemo<BlockLabel[]>(() => {
     const by = new Map<string, { x: number; y: number; n: number }>();
     for (const s of spaces) if (s.hall === hall) {
@@ -319,7 +321,7 @@ function Lookup() {
         </PixelBox>
       ) : null}
 
-      <Txt style={styles.info}>{marking ? t.pinMarking : isCircleHall(hall) ? t.lookupInfoCircle(day) : t.lookupInfoCorp}</Txt>
+      <Txt style={styles.info}>{marking ? t.pinMarking : isCircleHall(hall) ? t.lookupInfoCircle(day) : t.lookupInfoCorp}{!marking && cells.some((c) => c.presence) ? `\n${t.presence.mapLegend}` : ''}</Txt>
 
       {showList ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
@@ -390,11 +392,14 @@ function Lookup() {
                 ))}
                 {space.circles.length ? null : <Txt style={styles.sub}>{t.lookupNoCircles}</Txt>}
                 {space.places.map((p) => (
-                  <Pressable key={p.id} accessibilityRole="button" style={styles.entry} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id, day } })}>
-                    <Txt style={{ color: theme.cos }}>{t.verifiedHere} · {p.name}</Txt>
-                    <Txt style={styles.sub}>{p.entries.filter((e) => e.dates.includes(day)).map((e) => e.coser).join(t.sep)}</Txt>
-                    <Txt style={{ color: theme.accent }}>{t.openPlaceCard} ›</Txt>
-                  </Pressable>
+                  <View key={p.id} style={{ gap: 6 }}>
+                    <Pressable accessibilityRole="button" style={styles.entry} onPress={() => router.push({ pathname: '/place/[id]', params: { id: p.id, day } })}>
+                      <Txt style={{ color: theme.cos }}>{t.verifiedHere} · {p.name}</Txt>
+                      <Txt style={styles.sub}>{p.entries.filter((e) => e.dates.includes(day)).map((e) => e.coser).join(t.sep)}</Txt>
+                      <Txt style={{ color: theme.accent }}>{t.openPlaceCard} ›</Txt>
+                    </Pressable>
+                    {p.entries.map((e) => <BoothPresence key={e.id} event={e} day={day} />)}
+                  </View>
                 ))}
                 <View style={styles.links}>
                   <LinkButton label={t.circleLabo(day)} url={dayPage(day)} />

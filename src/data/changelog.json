@@ -9,7 +9,8 @@
         "Coser 详情显示按 X 账号关联的同人摊位,点一下跳到那张桌位(不代表本人到场)",
         "摊位搜索可以一次搜三天",
         "更多 Coser 显示 X 粉丝数",
-        "「资料」页显示在线更新的发布时间,「关于作者」新增 ClanTri"
+        "「资料」页显示在线更新的发布时间,「关于作者」新增 ClanTri",
+        "Web 同步:Coser 本人发帖写了在摊时段的,Coser 详情和摊位详情显示时段与原帖链接,摊位地图上用黄色标出(以本人公告为准)"
       ],
       "en": [
         "Long-press an image and tap “Save image” to save it straight to your photos (on iPhone the app only asks to add photos and never reads your library)",
@@ -17,7 +18,8 @@
         "Cosplayer pages show doujin spaces linked by X account; tap one to open that table (attendance not confirmed)",
         "Space search can cover all three days at once",
         "More cosplayers show their X follower count",
-        "The Info tab shows when your over-the-air content was published, and ClanTri joins the authors list"
+        "The Info tab shows when your over-the-air content was published, and ClanTri joins the authors list",
+        "Synced from Web: when a cosplayer has posted when they will be at their space, their page and the space details show the time and the original post, and the space is yellow on the map (go by their announcement)"
       ],
       "ja": [
         "画像を長押しして「画像を保存」で、そのまま写真に保存できます(iPhone では写真の追加だけを許可に求め、ライブラリは読み取りません)",
@@ -25,7 +27,8 @@
         "レイヤー詳細に X アカウントで関連する同人スペースを表示。タップでその机へ(参加を確認するものではありません)",
         "スペース検索は3日間をまとめて検索できます",
         "X のフォロワー数を表示するレイヤーが増えました",
-        "資料タブにオンライン更新の公開日時を表示。作者紹介に ClanTri を追加"
+        "資料タブにオンライン更新の公開日時を表示。作者紹介に ClanTri を追加",
+        "Web版から同期:本人が在席時間を投稿している場合、レイヤー詳細とスペース詳細に時間と元投稿を表示し、地図では黄色で示します(本人の告知が優先)"
       ],
       "ko": [
         "이미지를 길게 누르고 「이미지 저장」을 누르면 바로 사진에 저장돼요 (iPhone에서는 사진 추가 권한만 요청하고 앨범은 읽지 않아요)",
@@ -33,7 +36,8 @@
         "코스어 상세에 X 계정으로 연결된 동인 스페이스 표시. 누르면 해당 책상으로 이동해요 (참석 확정 아님)",
         "스페이스를 3일 한 번에 검색할 수 있어요",
         "X 팔로워 수를 표시하는 코스어가 늘었어요",
-        "자료 탭에 온라인 업데이트 게시 시각 표시, 제작자 소개에 ClanTri 추가"
+        "자료 탭에 온라인 업데이트 게시 시각 표시, 제작자 소개에 ClanTri 추가",
+        "Web 동기화: 코스어 본인이 부스 상주 시간을 올린 경우 코스어 상세와 스페이스 상세에 시간과 원문 링크를 표시하고, 지도에서는 노란색으로 표시해요 (본인 공지 기준)"
       ]
     }
   },
