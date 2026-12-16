@@ -25,6 +25,8 @@ export interface MapCell {
   /** 当天公开名录里有社团,或本站有记录 */
   filled: boolean;
   saved: boolean;
+  /** 本人公告过当天的在摊时段 */
+  presence?: boolean;
 }
 export interface BlockLabel {
   letter: string;
@@ -162,8 +164,8 @@ const Backdrop = memo(function Backdrop({ hall, box }: { hall: HallId; box: Box 
 /** 所有格子按状态合成 4 条路径:空位、有社团、收藏、选中 */
 const Cells = memo(function Cells({ cells, selected, circle }: { cells: MapCell[]; selected: string; circle: boolean }) {
   const paths = useMemo(() => {
-    const out = { empty: '', filled: '', saved: '' };
-    for (const c of cells) out[c.saved ? 'saved' : c.filled ? 'filled' : 'empty'] += rectPath(c);
+    const out = { empty: '', filled: '', saved: '', presence: '' };
+    for (const c of cells) out[c.saved ? 'saved' : c.presence ? 'presence' : c.filled ? 'filled' : 'empty'] += rectPath(c);
     return out;
   }, [cells]);
   const chosen = cells.find((c) => c.booth === selected);
@@ -173,6 +175,7 @@ const Cells = memo(function Cells({ cells, selected, circle }: { cells: MapCell[
       <Path d={paths.empty} fill={theme.sunken} stroke={theme.ink} strokeWidth={stroke} />
       <Path d={paths.filled} fill={circle ? theme.card : theme.booth} stroke={theme.ink} strokeWidth={stroke} />
       <Path d={paths.saved} fill={theme.pink} stroke={theme.ink} strokeWidth={stroke} />
+      {paths.presence ? <Path d={paths.presence} fill="#FFD974" stroke="#9C5C00" strokeWidth={stroke * 2} /> : null}
       {chosen ? <Path d={rectPath(chosen)} fill={theme.yellow} stroke={theme.ink} strokeWidth={stroke * 2} /> : null}
     </>
   );
