@@ -2,7 +2,7 @@
 // 单馆地图 + 馆切换(原网页是一张全馆联图,这里按馆看,换馆换层用文字指引)。
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type BlockLabel, hallBox, LookupMap, type MapCell } from '../components/LookupMap';
@@ -12,7 +12,7 @@ import { Sides } from '../components/Sides';
 import { Button, Chips, Empty, FavoriteButton, IconButton, LinkButton, Segmented } from '../components/ui';
 import {
   ALL_HALLS, CELL, circlePage, DAYS3, dayPage, type HallId, isCircleHall, isHall, loadDirectory, loadLookup, openOn, PIN_KEY, type Pin, parsePins,
-  parseSpaceId, searchSpaces, spaceId, spacesOn, upsertPin,
+  parseSpaceId, searchDays, searchSpaces, spaceId, spacesOn, upsertPin,
 } from '../lib/lookup';
 import { fold } from '../lib/text';
 import { direction, type Direction, GATES, type Gate, defaultTickets, legsIn, planRoute, sheetOf, type Stop, TICKETS, type Ticket, type Tickets } from '../lib/route';
@@ -62,6 +62,7 @@ function Lookup() {
   const [selected, setSelected] = useState(startCell?.booth ?? '');
   const [focusToken, setFocusToken] = useState(startCell ? 'start' : '');
   const [query, setQuery] = useState('');
+  const [searchScope, setSearchScope] = useState<'day' | 'all'>('day');
   const [filter, setFilter] = useState<Filter>('all');
   const [limit, setLimit] = useState(150);
   const [doors, setDoors] = useState(true);
@@ -183,13 +184,19 @@ function Lookup() {
   };
 
   // ---- 搜索与列表 ----
-  interface Row { key: string; hall: HallId; booth: string; title: string; sub: string; saved: boolean }
+  interface Row { key: string; hall: HallId; booth: string; title: string; sub: string; saved: boolean; day?: string }
+  // 三天搜索:另外两天的名录用到才整理;deferred 让选项先亮起来
+  const across = useDeferredValue(searchScope === 'all' && !!query.trim());
+  const daySpaces = useMemo(
+    () => (across ? searchDays(day).map((d) => (d === day ? spaces : spacesOn(lookup.cells, loadDirectory(d), places, d))) : null),
+    [across, day, spaces, lookup, places],
+  );
   const rows = useMemo<Row[]>(() => {
     const raw = query.trim();
     const out: Row[] = [];
-    const spaceRow = (s: (typeof spaces)[number]): Row => ({ key: s.id, hall: s.hall as HallId, booth: s.booth, title: s.booth, sub: s.brand, saved: ids.has(s.id) });
+    const spaceRow = (s: (typeof spaces)[number]): Row => ({ key: s.id, hall: s.hall as HallId, booth: s.booth, title: s.booth, sub: s.brand, saved: ids.has(s.id), day: s.day });
     if (raw) {
-      out.push(...searchSpaces(spaces, raw).map(spaceRow));
+      for (const list of daySpaces ?? [spaces]) for (const s of searchSpaces(list, raw)) out.push(spaceRow(s));
       const term = fold(raw);
       for (const p of companies) {
         if (fold([p.booth, p.name, p.original, placeName(p)].join(' ')).includes(term)) out.push({ key: p.id, hall: site.officialPositions[p.booth][0], booth: p.booth, title: p.booth, sub: placeName(p), saved: ids.has(p.id) });
@@ -204,7 +211,7 @@ function Lookup() {
       for (const p of pins) out.push({ key: `pin:${p.key}`, hall: p.side, booth: `pin:${p.key}`, title: t.pinDefault, sub: p.name, saved: false });
     }
     return out;
-  }, [query, filter, spaces, companies, pins, ids, placeName, t]);
+  }, [query, filter, spaces, daySpaces, companies, pins, ids, placeName, t]);
   const showList = !!query.trim() || filter !== 'all';
 
   const pickRow = (r: Row) => {
@@ -217,6 +224,10 @@ function Lookup() {
         setDraft(pin);
       }
       return;
+    }
+    if (r.day && r.day !== day) {
+      setDay(r.day);
+      if (guiding && scope === 'today') setStartDay(r.day);
     }
     focus(r.hall, r.booth);
   };
@@ -275,6 +286,7 @@ function Lookup() {
           </Pressable>
         ) : null}
       </PixelBox>
+      {query.trim() ? <Chips<'day' | 'all'> value={searchScope} options={[['day', t.searchScopeDay(day)], ['all', t.searchScopeAll]]} onChange={(v) => { setSearchScope(v); setLimit(150); }} /> : null}
       <Chips value={hall} options={ALL_HALLS.map((h): [HallId, string] => [h, hn(h)])} onChange={(h) => { setHall(h); setSelected(''); setFilter('all'); setQuery(''); setDraft(null); setMarking(false); }} />
       <Chips<Filter> value={filter} options={[['all', t.lookupAll], ['fav', t.lookupFav], ['pins', t.lookupPins]]} onChange={(f) => { setFilter(f); setQuery(''); setLimit(150); }} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tools} style={{ flexGrow: 0 }}>
@@ -311,9 +323,10 @@ function Lookup() {
 
       {showList ? (
         <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: 24 }}>
-          {rows.length ? null : <Empty text={query.trim() ? t.lookupNone : filter === 'fav' ? t.lookupNoFav : t.lookupNoPins} />}
+          {rows.length ? null : <Empty text={query.trim() ? (across ? t.lookupNoneAll : t.lookupNone) : filter === 'fav' ? t.lookupNoFav : t.lookupNoPins} />}
           {rows.slice(0, limit).map((r) => (
             <Pressable key={r.key} accessibilityRole="button" onPress={() => pickRow(r)} style={styles.row}>
+              {across && r.day ? <Txt style={styles.rowDay}>12/{r.day}</Txt> : null}
               <Txt style={{ width: 60 }}>{r.title}</Txt>
               <Txt style={{ flex: 1 }} numberOfLines={2}>{r.sub}</Txt>
               <Txt style={styles.sub}>{r.saved ? '♥ ' : ''}{hn(r.hall)}</Txt>
@@ -431,6 +444,7 @@ const styles = StyleSheet.create({
   sub: { color: theme.sub, fontSize: size.small },
   info: { color: theme.sub, fontSize: size.small, paddingHorizontal: 16, paddingBottom: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 16, paddingVertical: 10, borderTopWidth: 2, borderTopColor: theme.sunken },
+  rowDay: { color: theme.cos, fontSize: size.small, width: 46 },
   card: { marginHorizontal: 10, marginBottom: 8 },
   entry: { gap: 3, padding: 8, borderWidth: 2, borderColor: theme.sunken, backgroundColor: theme.bg },
   links: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },

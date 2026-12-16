@@ -11,6 +11,8 @@ export type HallId = (typeof ALL_HALLS)[number];
 export const isHall = (v: unknown): v is HallId => ALL_HALLS.includes(v as HallId);
 export const isCircleHall = (h: string) => (CIRCLE_HALLS as readonly string[]).includes(h);
 export const DAYS3 = ['29', '30', '31'] as const;
+/** 三天搜索的日期顺序:当前日期在前,其余按日期 */
+export const searchDays = (day: string): string[] => [day, ...DAYS3.filter((d) => d !== day)];
 
 /** 网格:馆 -> [宽, 高, {区块 -> [编号锚点[[起始号, x, y]…], 缺号]}] */
 export type Grid = Record<string, [number, number, Record<string, [[number, number, number][], number[]]>]>;

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import cosersSnapshot from '../src/data/cosers.json';
 import { type CircleLink, parseCircleLinks, parseCosers, sameCosers } from '../src/lib/cosers';
-import { type Cell, type Circle, loadDirectory, loadLookup } from '../src/lib/lookup';
+import { type Cell, type Circle, loadDirectory, loadLookup, searchDays } from '../src/lib/lookup';
 import { buildPlaces } from '../src/lib/model';
-import { compareBooth, filterSpaceRows, type SpaceFilter, spaceRows } from '../src/lib/spaceList';
+import { compareBooth, filterSpaceRows, searchSpaceDays, type SpaceFilter, spaceRows } from '../src/lib/spaceList';
 import type { EventRecord } from '../src/lib/types';
 
 const cell = (booth: string, hall: string): Cell => ({ booth, hall, block: booth[0], x: 0, y: 0 });
@@ -89,4 +89,27 @@ test('名录带 / 不带摊位关联;仅关联变化也算变化;内置名录带
   const b = parseCosers({ ...feed, circles: [[1, 'a', 1]] });
   assert.equal(sameCosers(a, b), false);
   assert.ok((parseCosers(cosersSnapshot).circles?.length ?? 0) > 1000);
+});
+
+test('三天搜索:当前日期在前,其余按日期', () => {
+  assert.deepEqual(searchDays('29'), ['29', '30', '31']);
+  assert.deepEqual(searchDays('30'), ['30', '29', '31']);
+  assert.deepEqual(searchDays('31'), ['31', '29', '30']);
+});
+
+test('三天搜索:每条结果带各自的日期与收藏键,馆/已核实筛选照常生效,空词不出结果', () => {
+  const days = searchDays('30').map((d) => rows([ev({ dates: ['31'] })], d));
+  const hit = searchSpaceDays(days, { ...none, query: 'めろん' });
+  assert.deepEqual(hit.map((r) => r.id), ['space/30/め13', 'space/29/め13', 'space/31/め13']);
+  assert.deepEqual(searchSpaceDays(days, { ...none, query: 'めろん', verified: true }).map((r) => r.day), ['31']);
+  assert.deepEqual(searchSpaceDays(days, { ...none, query: 'めろん', hall: 's1' }), []);
+  assert.deepEqual(searchSpaceDays(days, { ...none, query: '  ' }), []);
+});
+
+test('三天搜索:内置名录里只在某一天出摊的社团,从别的日期也搜得到', () => {
+  const load = (d: string) => spaceRows(loadLookup().cells, loadDirectory(d), [], new Map(), d);
+  const target = load('31').flatMap((r) => r.circles).find((c) => c.brand.length > 6 && !['29', '30'].some((d) => load(d).some((r) => r.search.includes(c.brand.toLowerCase()))))!;
+  const f = { ...none, query: target.brand };
+  const found = searchSpaceDays(searchDays('29').map(load), f);
+  assert.ok(found.some((r) => r.day === '31' && r.circles.some((c) => c.id === target.id)));
 });

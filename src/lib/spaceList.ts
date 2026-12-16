@@ -41,6 +41,12 @@ export interface SpaceFilter {
   query: string;
 }
 
+/** 跨日搜索:每天各自筛选后按传入的日期顺序拼接。没有搜索词不出结果(三天范围只用于搜索)。 */
+export function searchSpaceDays(days: SpaceRow[][], f: SpaceFilter): SpaceRow[] {
+  if (!f.query.trim()) return [];
+  return days.flatMap((rows) => filterSpaceRows(rows, f));
+}
+
 export function filterSpaceRows(rows: SpaceRow[], f: SpaceFilter): SpaceRow[] {
   const scoped = !f.hall && !f.verified ? rows : rows.filter((r) => (!f.hall || r.hall === f.hall) && (!f.verified || r.cosers.length > 0));
   const q = f.query.trim().replace(/^@/, '');

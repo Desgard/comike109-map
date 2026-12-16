@@ -3,9 +3,9 @@ import { useRouter } from 'expo-router';
 import { memo, type ReactElement, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import type { CircleLink } from '../lib/cosers';
-import { CIRCLE_HALLS, circlePage, loadDirectory, loadLookup } from '../lib/lookup';
+import { CIRCLE_HALLS, circlePage, loadDirectory, loadLookup, searchDays } from '../lib/lookup';
 import { displayPerson } from '../lib/profiles';
-import { filterSpaceRows, type SpaceRow, spaceRows } from '../lib/spaceList';
+import { filterSpaceRows, searchSpaceDays, type SpaceRow, spaceRows } from '../lib/spaceList';
 import type { Place } from '../lib/types';
 import { useData } from '../state/data';
 import { useI18n } from '../state/lang';
@@ -37,6 +37,9 @@ export function SpaceList({ day, banner }: { day: string; banner?: ReactElement 
   const [query, setQuery] = useState('');
   const [pulling, setPulling] = useState(false);
   const [rows, setRows] = useState<SpaceRow[] | null>(null);
+  const [scope, setScope] = useState<'day' | 'all'>('day');
+  const [dayRows, setDayRows] = useState<{ day: string; places: Place[]; circles: CircleLink[]; rows: SpaceRow[][] } | null>(null);
+  const across = scope === 'all' && !!query.trim();
   const list = useRef<FlatList<SpaceRow>>(null);
 
   useEffect(() => {
@@ -50,13 +53,33 @@ export function SpaceList({ day, banner }: { day: string; banner?: ReactElement 
     return () => clearTimeout(id);
   }, [places, circles, day]);
   const ready = rows && (!rows.length || rows[0].day === day) ? rows : null;
-  const visible = useMemo(() => (ready ? filterSpaceRows(ready, { hall, verified, query }) : []), [ready, hall, verified, query]);
+  // 三天搜索要用到另外两天的名录:用到才解析,一拍只整理一天,中间让界面喘口气
+  useEffect(() => {
+    if (!across) return;
+    const days = searchDays(day);
+    const done: SpaceRow[][] = [];
+    let id: ReturnType<typeof setTimeout>;
+    const step = () => {
+      done.push(rowsFor(places, circles, days[done.length]));
+      if (done.length === days.length) setDayRows({ day, places, circles, rows: done });
+      else id = setTimeout(step, 30);
+    };
+    id = setTimeout(step, 30);
+    return () => clearTimeout(id);
+  }, [across, places, circles, day]);
+  const allReady = dayRows && dayRows.day === day && dayRows.places === places && dayRows.circles === circles ? dayRows.rows : null;
+  const loaded = across ? !!allReady : !!ready;
+  const visible = useMemo(() => {
+    const f = { hall, verified, query };
+    if (across) return allReady ? searchSpaceDays(allReady, f) : [];
+    return ready ? filterSpaceRows(ready, f) : [];
+  }, [across, allReady, ready, hall, verified, query]);
   useEffect(() => {
     list.current?.scrollToOffset({ offset: 0, animated: false });
-  }, [day, hall, verified, query]);
+  }, [day, hall, verified, query, across]);
 
   const links = cacheFor(places, circles).links;
-  const renderItem = useCallback(({ item }: { item: SpaceRow }) => <Row space={item} links={links} />, [links]);
+  const renderItem = useCallback(({ item }: { item: SpaceRow }) => <Row space={item} links={links} across={across} />, [links, across]);
 
   return (
     <>
@@ -70,6 +93,7 @@ export function SpaceList({ day, banner }: { day: string; banner?: ReactElement 
             </Pressable>
           ) : null}
         </PixelBox>
+        {text ? <Chips<'day' | 'all'> value={scope} options={[['day', t.searchScopeDay(day)], ['all', t.searchScopeAll]]} onChange={setScope} /> : null}
       </View>
       <FlatList
         ref={list}
@@ -88,10 +112,10 @@ export function SpaceList({ day, banner }: { day: string; banner?: ReactElement 
             {banner}
             <Chips value={hall} options={[['', t.spaces.allHalls], ...CIRCLE_HALLS.map((h): [string, string] => [h, t.hallNames[h]])]} onChange={setHall} />
             <Chips value={verified ? 'yes' : ''} options={[['', t.allTypes], ['yes', t.spaces.verifiedOnly]]} onChange={(v) => setVerified(!!v)} />
-            {ready ? <Txt style={styles.note}>{t.spacesCount(visible.length)}</Txt> : null}
+            {loaded ? <Txt style={styles.note}>{across ? t.spacesCountAll(visible.length) : t.spacesCount(visible.length)}</Txt> : null}
           </View>
         }
-        ListEmptyComponent={ready ? <Empty text={t.spaces.empty} /> : <ActivityIndicator style={{ marginTop: 40 }} color={theme.accent} />}
+        ListEmptyComponent={loaded ? <Empty text={t.spaces.empty} /> : <ActivityIndicator style={{ marginTop: 40 }} color={theme.accent} />}
         refreshControl={
           <RefreshControl
             colors={[theme.accent]}
@@ -108,7 +132,7 @@ export function SpaceList({ day, banner }: { day: string; banner?: ReactElement 
   );
 }
 
-const Row = memo(function Row({ space, links }: { space: SpaceRow; links: ReadonlyMap<number, CircleLink> }) {
+const Row = memo(function Row({ space, links, across }: { space: SpaceRow; links: ReadonlyMap<number, CircleLink>; across: boolean }) {
   const router = useRouter();
   const { t } = useI18n();
   const open = () => router.push({ pathname: '/lookup', params: { day: space.day, booth: space.booth } });
@@ -118,7 +142,8 @@ const Row = memo(function Row({ space, links }: { space: SpaceRow; links: Readon
         <View style={styles.head}>
           <Pressable accessibilityRole="button" style={styles.where} onPress={open}>
             <Txt style={styles.booth}>{space.booth}</Txt>
-            <Txt style={styles.sub}>{t.hallNames[space.hall]} · 12/{space.day}</Txt>
+            {across ? <Tag label={`12/${space.day} ${t.weekday[space.day]}`} color={theme.other} /> : null}
+            <Txt style={styles.sub}>{t.hallNames[space.hall]}{across ? '' : ` · 12/${space.day}`}</Txt>
           </Pressable>
           <FavoriteButton id={space.id} size={28} />
         </View>
