@@ -12,7 +12,7 @@ Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官
   <img src="docs/promo/1-home.png" width="210" alt="主页:查询展台、摊位、出演、名单">
   <img src="docs/promo/2-favorites.png" width="210" alt="收藏 Coser 和展台,自动生成日程排期">
   <img src="docs/promo/3-nav.png" width="210" alt="通过地图和当前位置导航到展台(距离与方向为估算)">
-  <img src="docs/promo/4-download.png" width="210" alt="下载:iOS TestFlight、Android APK 1.9.0、Web 二维码">
+  <img src="docs/promo/4-download.png" width="210" alt="下载:iOS TestFlight、Android APK 1.9.2、Web 二维码">
 </p>
 <p align="center">查询 · 收藏与日程 · 导航 · 下载</p>
 
