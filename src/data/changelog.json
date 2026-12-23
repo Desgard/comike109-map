@@ -12,7 +12,8 @@
         "「资料」页显示在线更新的发布时间,「关于作者」新增 ClanTri",
         "Web 同步:Coser 本人发帖写了在摊时段的,Coser 详情和摊位详情显示时段与原帖链接,摊位地图上用黄色标出(以本人公告为准)",
         "Web 同步:企业展台详情显示官方品书与现场商品,带商品图和官方来源链接(价格与库存以官方和现场为准)",
-        "Web 同步:收藏页一键生成逛展路线,按入场票种选起点,排出入口、摊位顺序和跨馆顺序,在全馆联图上沿通道画出,每一站可交给「当前位置」带你走(路线仅供参考)"
+        "Web 同步:收藏页一键生成逛展路线,按入场票种选起点,排出入口、摊位顺序和跨馆顺序,在全馆联图上沿通道画出,每一站可交给「当前位置」带你走(路线仅供参考)",
+        "应用显示名改为「コ米ケ109」,「资料」页新增口号「不要米的 c109 信息！」(桌面图标名称需安装新包后才变)"
       ],
       "en": [
         "Long-press an image and tap “Save image” to save it straight to your photos (on iPhone the app only asks to add photos and never reads your library)",
@@ -23,7 +24,8 @@
         "The Info tab shows when your over-the-air content was published, and ClanTri joins the authors list",
         "Synced from Web: when a cosplayer has posted when they will be at their space, their page and the space details show the time and the original post, and the space is yellow on the map (go by their announcement)",
         "Synced from Web: corporate booth details show the official catalog and venue goods, with product images and a link to the official source (prices and stock follow the official announcement)",
-        "Synced from Web: build a visit route from your saved booths in one tap — pick your ticket type, get the entrance, booth order and hall order drawn along the aisles on a whole-venue map, and hand any stop to the Here tab (routes are a rough guide)"
+        "Synced from Web: build a visit route from your saved booths in one tap — pick your ticket type, get the entrance, booth order and hall order drawn along the aisles on a whole-venue map, and hand any stop to the Here tab (routes are a rough guide)",
+        "The app display name is now “コ米ケ109”, and the Info tab shows a new slogan, “不要米的 c109 信息！” (the home-screen icon name changes only with a new installer)"
       ],
       "ja": [
         "画像を長押しして「画像を保存」で、そのまま写真に保存できます(iPhone では写真の追加だけを許可に求め、ライブラリは読み取りません)",
@@ -34,7 +36,8 @@
         "資料タブにオンライン更新の公開日時を表示。作者紹介に ClanTri を追加",
         "Web版から同期:本人が在席時間を投稿している場合、レイヤー詳細とスペース詳細に時間と元投稿を表示し、地図では黄色で示します(本人の告知が優先)",
         "Web版から同期:企業ブース詳細に公式お品書きと会場グッズを表示。商品画像と公式の出典リンク付き(価格と在庫は公式告知と当日の案内に従ってください)",
-        "Web版から同期:お気に入りから巡回ルートをワンタップ作成。券種に合わせた入口、ブース順、ホール順を会場全体図の通路上に表示し、各地点は「現在地」で案内できます(ルートは目安です)"
+        "Web版から同期:お気に入りから巡回ルートをワンタップ作成。券種に合わせた入口、ブース順、ホール順を会場全体図の通路上に表示し、各地点は「現在地」で案内できます(ルートは目安です)",
+        "アプリの表示名を「コ米ケ109」に変更し、「情報」タブにスローガン「不要米的 c109 信息！」を追加しました(ホーム画面のアイコン名は新しいインストールパッケージで変わります)"
       ],
       "ko": [
         "이미지를 길게 누르고 「이미지 저장」을 누르면 바로 사진에 저장돼요 (iPhone에서는 사진 추가 권한만 요청하고 앨범은 읽지 않아요)",
@@ -45,7 +48,8 @@
         "자료 탭에 온라인 업데이트 게시 시각 표시, 제작자 소개에 ClanTri 추가",
         "Web 동기화: 코스어 본인이 부스 상주 시간을 올린 경우 코스어 상세와 스페이스 상세에 시간과 원문 링크를 표시하고, 지도에서는 노란색으로 표시해요 (본인 공지 기준)",
         "Web 동기화: 기업 부스 상세에 공식 상품 안내와 현장 굿즈를 상품 이미지, 공식 출처 링크와 함께 표시해요 (가격과 재고는 공식 공지와 현장 기준)",
-        "Web 동기화: 즐겨찾기로 관람 경로를 한 번에 생성. 티켓에 맞는 입구, 부스 순서, 홀 순서를 전체 지도의 통로 위에 그려 주고, 각 지점은 「현재 위치」에서 안내받을 수 있어요 (경로는 참고용)"
+        "Web 동기화: 즐겨찾기로 관람 경로를 한 번에 생성. 티켓에 맞는 입구, 부스 순서, 홀 순서를 전체 지도의 통로 위에 그려 주고, 각 지점은 「현재 위치」에서 안내받을 수 있어요 (경로는 참고용)",
+        "앱 표시 이름을 「コ米ケ109」로 바꾸고, 정보 탭에 슬로건 「不要米的 c109 信息！」을 추가했어요(홈 화면 아이콘 이름은 새 설치 파일에서 바뀌어요)"
       ]
     }
   },
