@@ -81,6 +81,7 @@ function InfoContent() {
         <CatEgg />
         <View style={{ flex: 1, gap: 6 }}>
           <Txt style={styles.heading}>Comic Market 109</Txt>
+          <Txt style={styles.body}>{t.slogan}</Txt>
           <View style={styles.venueRow}>
             <Txt style={styles.body}>{t.eventDates}</Txt>
             <Pressable accessibilityRole="link" accessibilityLabel={t.openInMaps(t.venue)} onPress={() => openUrl(VENUE_MAP_URL)} style={styles.venue}>

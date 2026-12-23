@@ -44,13 +44,13 @@ async function writableCalendar() {
   // 没登录任何账户的 Android 设备:建一个只存在本机的日历
   try {
     const id = await Calendar.createCalendarAsync({
-      title: 'コ咪ケ109',
+      title: 'コ米ケ109',
       name: 'c109map',
       color: '#FF8FB1',
       entityType: Calendar.EntityTypes.EVENT,
-      source: { isLocalAccount: true, name: 'コ咪ケ109', type: 'local' } as Calendar.Source,
+      source: { isLocalAccount: true, name: 'コ米ケ109', type: 'local' } as Calendar.Source,
       accessLevel: Calendar.CalendarAccessLevel.OWNER,
-      ownerAccount: 'コ咪ケ109',
+      ownerAccount: 'コ米ケ109',
     });
     return { id, allowsModifications: true };
   } catch {

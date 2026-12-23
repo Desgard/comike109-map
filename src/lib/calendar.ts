@@ -12,7 +12,7 @@ const JST_HOURS = 9;
 
 export const VENUE_NAME = '東京ビッグサイト(東京国際展示場)';
 export const VENUE_ADDRESS = '東京都江東区有明3-11-1';
-export const APP_NAME = 'コ咪ケ109';
+export const APP_NAME = 'コ米ケ109';
 
 export const REMINDER_CHOICES = [5, 15, 30] as const;
 export type ReminderMinutes = (typeof REMINDER_CHOICES)[number];

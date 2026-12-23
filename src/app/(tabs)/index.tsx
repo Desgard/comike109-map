@@ -133,7 +133,7 @@ function ListContent() {
       <View style={styles.header}>
         <Mascot width={40} />
         <View style={{ flex: 1, gap: 4 }}>
-          <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ咪ケ109</Txt>
+          <Txt style={styles.title} numberOfLines={1} adjustsFontSizeToFit>コ米ケ109</Txt>
           <Txt style={styles.updated} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>{offline ? t.offlinePrefix : ''}{t.updated(formatJst(data.updated))}</Txt>
         </View>
         {/* 日期与大分类四个分段共用;摊位没有「三天」,未选日期时看 29 日 */}

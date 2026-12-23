@@ -59,7 +59,7 @@ test('事件字段:真实 Coser(あゆの)', () => {
   assert.equal(draft.startDate.toISOString(), '2026-12-29T03:00:00.000Z');
   assert.equal(draft.url, undefined);
   const lines = draft.notes.split('\n');
-  for (const prefix of ['Coser: あゆの', '角色: アイマリン', '位置: ', '摊号: 1422', '时间: 12/29 12:00–12:30 JST', '图片链接: https://www.sanyobussan.co.jp/', '地图: https://maps.example/x', '来源: コ咪ケ109']) assert.ok(lines.some((l) => l.startsWith(prefix)), prefix);
+  for (const prefix of ['Coser: あゆの', '角色: アイマリン', '位置: ', '摊号: 1422', '时间: 12/29 12:00–12:30 JST', '图片链接: https://www.sanyobussan.co.jp/', '地图: https://maps.example/x', '来源: コ米ケ109']) assert.ok(lines.some((l) => l.startsWith(prefix)), prefix);
   assert.ok(!lines.some((l) => l.startsWith('舞台')), '没有舞台信息就不写');
   assert.equal(lines.at(-1), '非官方导览,以官方公告为准');
 });
