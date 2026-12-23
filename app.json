@@ -2,7 +2,7 @@
   "expo": {
     "name": "コ米ケ109",
     "slug": "c109-map",
-    "version": "1.9.1",
+    "version": "1.9.2",
     "orientation": "portrait",
     "platforms": [
       "ios",
@@ -29,7 +29,7 @@
       "permissions": [
         "android.permission.REQUEST_INSTALL_PACKAGES"
       ],
-      "versionCode": 19,
+      "versionCode": 20,
       "blockedPermissions": [
         "com.google.android.gms.permission.AD_ID",
         "android.permission.ACTIVITY_RECOGNITION",
@@ -117,7 +117,7 @@
     ],
     "scheme": "c109map",
     "owner": "devguajps-team",
-    "runtimeVersion": "1.9.1",
+    "runtimeVersion": "1.9.2",
     "updates": {
       "url": "https://u.expo.dev/ddad0d68-6eb1-42b4-9471-b7bc843423e2",
       "checkAutomatically": "ON_LOAD",
