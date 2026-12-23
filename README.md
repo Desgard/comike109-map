@@ -1,4 +1,6 @@
-# コ咪ケ109
+# コ米ケ109
+
+> 不要米的 c109 信息！
 
 Comic Market 109(2026-12-29 ~ 31)展台地图 App,动漫像素风界面。非官方应用。支持 Android 和 iOS(含折叠屏 iPhone Duo)。
 
@@ -70,7 +72,7 @@ npm run apk        # 产物:dist/c109-map-<版本>.apk
 
 - 首次打包会在 `credentials/` 生成签名密钥(已 gitignore)。**请备份**:以后的更新必须用同一把,否则朋友要卸载重装(收藏会丢)。
 - 发版到 GitHub:在 Claude Code 里输入 `/publish`。步骤写在 [`.claude/skills/publish/SKILL.md`](.claude/skills/publish/SKILL.md),其他 agent 照着这个文件做即可。
-- 版本号平时不动:只改 JS 走热更新,动原生时只调高 `versionCode` / `buildNumber` 并换 `expo.runtimeVersion`,大版本才调高 `expo.version`(见 [`docs/hot-update.md`](docs/hot-update.md))。`expo.version`(x.y.z)是唯一的版本号:标签 `APPx.y.z`、Release 标题 `コ咪ケ109 APP x.y.z`、附件 `c109-map-x.y.z.apk`(APP1.0 ~ APP1.3 是旧编号,保持原样)。
+- 版本号平时不动:只改 JS 走热更新,动原生时只调高 `versionCode` / `buildNumber` 并换 `expo.runtimeVersion`,大版本才调高 `expo.version`(见 [`docs/hot-update.md`](docs/hot-update.md))。`expo.version`(x.y.z)是唯一的版本号:标签 `APPx.y.z`、Release 标题 `コ米ケ109 APP x.y.z`、附件 `c109-map-x.y.z.apk`(APP1.0 ~ APP1.3 是旧编号,保持原样)。
 - **App 内更新**(1.3.0 起,仅 Android):启动时查本仓库的最新 GitHub Release,附件 `c109-map-<版本>.apk` 的版本号更高、或版本号相同而附件 label 里的 versionCode 更高,就提示下载安装。所以发版要发正式 Release(不能是草稿或预发布)、标为 Latest,附件保持脚本生成的文件名,并用同一把签名密钥。
 - 用户第一次更新要允许本应用"安装未知应用";Google Play Protect 可能提示没见过这个应用,可扫描后安装,或在"更多详情"里选不扫描直接安装。装 1.2.0 及更早版本的人需要手动装一次新版。
 

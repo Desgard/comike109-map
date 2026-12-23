@@ -44,7 +44,8 @@ test('时段文字和展台名随语言切换', () => {
 });
 
 test('英文词条里不混中文', () => {
-  const texts = Object.values(STRINGS.en).flatMap((v) =>
+  // slogan 是品牌口号,四种语言保持原文
+  const texts = Object.entries(STRINGS.en).filter(([k]) => k !== 'slogan').map(([, v]) => v).flatMap((v) =>
     typeof v === 'function' ? [String((v as (...a: unknown[]) => unknown)('1', 2))] : typeof v === 'object' ? Object.values(v).map(String) : [v],
   );
   for (const s of texts) assert.doesNotMatch(s, /\p{Script=Han}/u, s);
@@ -82,7 +83,7 @@ test('韩语词条:不留中文/日文假名,函数词条能正常调用', () =>
     return [String(v)];
   };
   // 应用名、スペース符号示例、区名属于原文,先剔除再检查假名
-  const allowed = /コ咪ケ|ア01|ね42|き|イ·N·O/gu;
+  const allowed = /コ米ケ|ア01|ね42|き|イ·N·O/gu;
   for (const [k, v] of Object.entries(STRINGS.ko)) {
     for (const s of call(v)) assert.doesNotMatch(s.replace(allowed, ''), /[\u3040-\u30ff]/u, `${k}: ${s}`);
   }

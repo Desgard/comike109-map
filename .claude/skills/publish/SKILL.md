@@ -57,7 +57,7 @@ git diff <上次构建的标签>..HEAD -- package.json package-lock.json app.jso
 | --- | --- | --- |
 | 安卓标签 | `APP<版本>` | `APP<版本>-b<n>`(只是 git 标签,不建 Release) |
 | iOS 标签 | `IOS<版本>-b<n>` | `IOS<版本>-b<n>` |
-| Release | 新建 `APP<版本>`,标题 `コ咪ケ109 APP <版本>` | 沿用已有的 `APP<版本>`,标题不变,换附件、改说明 |
+| Release | 新建 `APP<版本>`,标题 `コ米ケ109 APP <版本>` | 沿用已有的 `APP<版本>`,标题不变,换附件、改说明 |
 | 附件名 | `c109-map-<版本>.apk` | `c109-map-<版本>.apk`(上一个构建改名为 `old-c109-map-<版本>-<旧n>.apk`) |
 | 附件 label | `c109-map-<版本>.apk (versionCode <n>)` | 同左,`<n>` 是新 versionCode |
 
@@ -86,7 +86,7 @@ APP1.0 ~ APP1.3 是旧的独立编号(和 App 版本号无关),保持原样,不�
 - 第 8 步换成下面这段。先传新包并核对,最后两次改名才让它生效,中间任何一步失败,线上仍是旧包:
 
   ```sh
-  git tag -a APP<版本>-b<n> -m "コ咪ケ109 APP <版本> (versionCode <n>)"
+  git tag -a APP<版本>-b<n> -m "コ米ケ109 APP <版本> (versionCode <n>)"
   git push origin APP<版本>-b<n>
 
   UP=$(mktemp -d); cp "$APK" "$UP/next-c109-map-<版本>-<n>.apk"
@@ -200,10 +200,10 @@ SHA-256:`<第 5 步的值>`
 ### 8. 打标签、发 Release
 
 ```sh
-git tag -a APP<版本> -m "コ咪ケ109 APP <版本>"
+git tag -a APP<版本> -m "コ米ケ109 APP <版本>"
 git push origin APP<版本>
 gh release create APP<版本> "$APK#c109-map-<版本>.apk (versionCode <n>)" --verify-tag --latest \
-  --title "コ咪ケ109 APP <版本>" --notes-file <说明文件>
+  --title "コ米ケ109 APP <版本>" --notes-file <说明文件>
 ```
 
 ### 9. 核实

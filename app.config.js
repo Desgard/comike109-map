@@ -19,7 +19,7 @@ module.exports = ({ config }) => {
   config.android.googleServicesFile = firebaseFiles.android;
   config.ios.googleServicesFile = firebaseFiles.ios;
 
-  // Expo 会把「コ咪ケ109」转成纯数字 Xcode target，保留原工程名。
+  // Expo 会把「コ米ケ109」转成纯数字 Xcode target，保留原工程名。
   const name = config.name;
   config.name = 'C109MAP';
   config.ios.infoPlist.CFBundleDisplayName = name;

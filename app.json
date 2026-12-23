@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "コ咪ケ109",
+    "name": "コ米ケ109",
     "slug": "c109-map",
     "version": "1.9.1",
     "orientation": "portrait",
@@ -54,7 +54,7 @@
       [
         "expo-calendar",
         {
-          "calendarPermission": "コ咪ケ109 需要访问日历,仅用于把你选择的演出时段写入你的系统日历,并设置提醒。全程在本机完成,不会上传日历内容。",
+          "calendarPermission": "コ米ケ109 需要访问日历,仅用于把你选择的演出时段写入你的系统日历,并设置提醒。全程在本机完成,不会上传日历内容。",
           "remindersPermission": false
         }
       ],
